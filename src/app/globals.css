@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-bg-main: #050B09;
+  --color-bg-secondary: #0B1511;
+  --color-bg-card: #101B16;
+  --color-accent-primary: #62E6AE;
+  --color-accent-secondary: #9BEBC7;
+  --color-text-main: #F4F5F2;
+  --color-text-muted: #A5B0AA;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #050B09;
+    color: #F4F5F2;
+  }
+
+  body {
+    background-color: #050B09;
+    color: #F4F5F2;
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid #62E6AE;
+    outline-offset: 2px;
+  }
+}
+
+/* Layered horizontal flowing wave animations */
+@keyframes wave-drift-slow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes wave-drift-medium {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wave-drift-fast {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes hp-float-slow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes hp-orbit-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.18);
+  }
+}
+
+@keyframes hp-orbit-dash {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -48;
+  }
+}
+
+.hp-wave-slow {
+  animation: wave-drift-slow 38s linear infinite;
+  will-change: transform;
+}
+
+.hp-wave-medium {
+  animation: wave-drift-medium 28s linear infinite;
+  will-change: transform;
+}
+
+.hp-wave-fast {
+  animation: wave-drift-fast 20s linear infinite;
+  will-change: transform;
+}
+
+.hp-float-slow {
+  animation: hp-float-slow 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hp-orbit-pulse {
+  animation: hp-orbit-pulse 4.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hp-orbit-dash {
+  stroke-dasharray: 6 10;
+  animation: hp-orbit-dash 14s linear infinite;
+}
+
+.hp-wave-glow {
+  filter: drop-shadow(0 0 8px rgba(98, 230, 174, 0.34));
+}
+
+.hp-wave-soft {
+  filter: drop-shadow(0 0 14px rgba(98, 230, 174, 0.2));
+}
+
+@keyframes hp-particle-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.22);
+  }
+}
+
+.hp-wave-particle {
+  animation: hp-particle-pulse 4.5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hp-wave-particle-delay-1 {
+  animation-delay: -1.4s;
+}
+
+.hp-wave-particle-delay-2 {
+  animation-delay: -2.9s;
+}
+
+@media (max-width: 768px) {
+  .hp-wave-medium {
+    display: none;
+  }
+  .hp-wave-slow {
+    animation-duration: 52s;
+  }
+  .hp-wave-glow,
+  .hp-wave-soft {
+    filter: none;
+  }
+  .hp-float-slow,
+  .hp-orbit-pulse,
+  .hp-orbit-dash,
+  .hp-wave-particle {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hp-wave-slow,
+  .hp-wave-medium,
+  .hp-wave-fast,
+  .hp-float-slow,
+  .hp-orbit-pulse,
+  .hp-orbit-dash,
+  .hp-wave-particle {
+    animation: none !important;
+  }
+}

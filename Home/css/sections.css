@@ -1,0 +1,901 @@
+/* ==========================================================================
+   HackPrep Homepage — Module Previews, GreenTrack Demo, Workflow,
+   Resources, FAQ Accordion, Final CTA, Footer & Responsive Rules
+   ========================================================================== */
+
+.section {
+    padding: 84px 0;
+    position: relative;
+}
+
+.section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+}
+
+/* ==========================================================================
+   5. What You Can Do With HackPrep — 6 Distinct Module Previews
+   ========================================================================== */
+
+.modules-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.module-showcase {
+    background: linear-gradient(160deg, rgba(16, 27, 22, 0.9) 0%, rgba(9, 17, 14, 0.94) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xl);
+    padding: 28px;
+    box-shadow: var(--shadow-card);
+    backdrop-filter: blur(14px);
+    display: grid;
+    grid-template-columns: minmax(0, 0.4fr) minmax(0, 0.6fr);
+    gap: 28px;
+    align-items: center;
+    transition: border-color var(--transition-micro);
+}
+
+.module-showcase:hover {
+    border-color: var(--border-medium);
+}
+
+.module-showcase--reversed {
+    grid-template-columns: minmax(0, 0.6fr) minmax(0, 0.4fr);
+}
+
+.module-showcase--reversed .module-showcase__copy {
+    order: 2;
+}
+
+.module-showcase--reversed .module-showcase__visual {
+    order: 1;
+}
+
+.module-showcase__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.module-showcase__title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.module-showcase__desc {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.module-showcase__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.module-showcase__visual {
+    background-color: rgba(5, 11, 9, 0.72);
+    border: 1px solid rgba(160, 210, 185, 0.14);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+}
+
+/* Module 1: Explore Projects (Read-Only Interactive Concepts) */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.filter-pill {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(16, 27, 22, 0.75);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all var(--transition-micro);
+}
+
+.filter-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--border-medium);
+}
+
+.filter-pill.is-active {
+    background-color: var(--accent-primary);
+    border-color: var(--accent-primary);
+    color: var(--text-on-accent);
+}
+
+.mini-projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mini-project-card {
+    background-color: rgba(16, 27, 22, 0.82);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color var(--transition-micro), transform var(--transition-micro);
+}
+
+.mini-project-card:hover {
+    border-color: var(--border-accent);
+    transform: translateY(-2px);
+}
+
+.mini-project-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mini-project-card__domain {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent-secondary);
+}
+
+.mini-project-card__diff {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(98, 230, 174, 0.1);
+    color: var(--accent-primary);
+}
+
+.mini-project-card__title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 4px 0;
+}
+
+.mini-project-card__desc {
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.mini-project-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(160, 210, 185, 0.1);
+}
+
+.mini-project-card__btn {
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-primary);
+}
+
+.mini-project-card__btn:hover {
+    background-color: rgba(98, 230, 174, 0.1);
+}
+
+.save-icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+}
+
+.save-icon-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-subtle);
+}
+
+/* Module 2: Project Builder Mini Interface */
+.builder-demo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+}
+
+.builder-demo__col {
+    background-color: rgba(16, 27, 22, 0.75);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.builder-preset-btn {
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background-color: rgba(5, 11, 9, 0.65);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    transition: all var(--transition-micro);
+}
+
+.builder-preset-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-medium);
+}
+
+.builder-preset-btn.is-active {
+    border-color: var(--accent-primary);
+    background-color: rgba(98, 230, 174, 0.1);
+    color: var(--text-primary);
+}
+
+/* Module 3: Project Workspace Kanban Preview */
+.kanban-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.kanban-col {
+    background-color: rgba(16, 27, 22, 0.7);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.kanban-col__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.kanban-card {
+    background-color: rgba(5, 11, 9, 0.82);
+    border: 1px solid rgba(160, 210, 185, 0.14);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.kanban-card__title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.kanban-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.priority-pill {
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    font-size: 0.68rem;
+    font-weight: 600;
+    background-color: rgba(98, 230, 174, 0.12);
+    color: var(--accent-secondary);
+}
+
+/* Module 4: Resource Hub Directory Preview */
+.resource-hub-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.hub-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: var(--radius-md);
+    background-color: rgba(16, 27, 22, 0.82);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.hub-tag__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--accent-primary);
+}
+
+/* Module 5: Team Hub Sample Profiles */
+.team-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.team-profile-card {
+    background-color: rgba(16, 27, 22, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.team-profile-card__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.avatar-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #62E6AE, #2B8A64);
+    color: var(--text-on-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+
+/* Module 6: Dashboard Illustrative Sample Overview */
+.dashboard-preview {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.dash-stat {
+    background-color: rgba(16, 27, 22, 0.8);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+}
+
+.dash-stat__label {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+}
+
+.dash-stat__val {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.dash-activity {
+    grid-column: 1 / -1;
+    background-color: rgba(16, 27, 22, 0.78);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: var(--radius-pill);
+    background-color: rgba(160, 210, 185, 0.14);
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background-color: var(--accent-primary);
+}
+
+/* ==========================================================================
+   6. See a Project Take Shape (GreenTrack Interactive Stages)
+   ========================================================================== */
+
+.greentrack-shell {
+    background: linear-gradient(155deg, rgba(16, 27, 22, 0.92) 0%, rgba(8, 16, 13, 0.95) 100%);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-xl);
+    padding: 32px;
+    box-shadow: var(--shadow-panel);
+}
+
+.greentrack-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+}
+
+.stage-timeline {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 24px;
+}
+
+.stage-btn {
+    text-align: left;
+    padding: 16px;
+    border-radius: var(--radius-lg);
+    background-color: rgba(5, 11, 9, 0.7);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: all var(--transition-micro);
+}
+
+.stage-btn:hover {
+    border-color: var(--border-medium);
+    background-color: rgba(16, 27, 22, 0.85);
+}
+
+.stage-btn.is-active {
+    border-color: var(--accent-primary);
+    background-color: rgba(98, 230, 174, 0.1);
+}
+
+.stage-btn__step {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent-primary);
+    text-transform: uppercase;
+}
+
+.stage-btn__title {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.stage-btn__caption {
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.stage-detail-panel {
+    background-color: rgba(5, 11, 9, 0.76);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.stage-detail-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stage-detail-item {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(16, 27, 22, 0.75);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.875rem;
+    color: var(--text-primary);
+}
+
+/* ==========================================================================
+   7. How HackPrep Works (Connected Visual Process)
+   ========================================================================== */
+
+.workflow-track {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 24px;
+    padding-top: 8px;
+}
+
+.workflow-connector {
+    position: absolute;
+    top: 34px;
+    left: 8%;
+    right: 8%;
+    height: 2px;
+    background-color: rgba(160, 210, 185, 0.16);
+    z-index: 0;
+}
+
+.workflow-connector__fill {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(98, 230, 174, 0.3), var(--accent-primary), rgba(98, 230, 174, 0.3));
+    transform-origin: left center;
+    transform: scaleX(0);
+    transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.workflow-track.is-revealed .workflow-connector__fill {
+    transform: scaleX(1);
+}
+
+.workflow-step {
+    position: relative;
+    z-index: 1;
+}
+
+.workflow-node {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 30% 30%, rgba(98, 230, 174, 0.22), rgba(11, 21, 17, 0.96));
+    border: 1px solid rgba(98, 230, 174, 0.45);
+    color: var(--accent-primary);
+    margin-bottom: 18px;
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.workflow-step__title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.workflow-step__desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   8. Resource Discovery Preview (Public Read-Only + Bookmark Gate)
+   ========================================================================== */
+
+.resource-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.resource-category-card {
+    background: linear-gradient(160deg, rgba(16, 27, 22, 0.9) 0%, rgba(9, 17, 14, 0.94) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 16px;
+    transition: border-color var(--transition-micro), transform var(--transition-micro);
+}
+
+.resource-category-card:hover {
+    border-color: var(--border-accent);
+    transform: translateY(-2px);
+}
+
+.resource-category-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.resource-category-card__title {
+    font-size: 1.0625rem;
+    font-weight: 700;
+}
+
+.resource-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resource-ext-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background-color: rgba(5, 11, 9, 0.68);
+    border: 1px solid rgba(160, 210, 185, 0.12);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    transition: color var(--transition-micro), border-color var(--transition-micro);
+}
+
+.resource-ext-link:hover {
+    color: var(--accent-primary);
+    border-color: var(--border-accent);
+}
+
+/* ==========================================================================
+   9. FAQ Accordion
+   ========================================================================== */
+
+.faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 880px;
+}
+
+.faq-item {
+    background-color: rgba(16, 27, 22, 0.85);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: border-color var(--transition-micro);
+}
+
+.faq-item.is-open {
+    border-color: var(--border-accent);
+}
+
+.faq-trigger {
+    width: 100%;
+    min-height: 58px;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+    font-family: var(--font-display);
+    font-size: 1.025rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.faq-trigger__icon {
+    flex-shrink: 0;
+    transition: transform var(--transition-panel);
+    color: var(--accent-primary);
+}
+
+.faq-item.is-open .faq-trigger__icon {
+    transform: rotate(45deg);
+}
+
+.faq-panel {
+    display: none;
+    padding: 0 24px 20px;
+    font-size: 0.94rem;
+    color: var(--text-secondary);
+    line-height: 1.6;
+}
+
+.faq-item.is-open .faq-panel {
+    display: block;
+}
+
+/* ==========================================================================
+   10. Final CTA Panel & 11. Footer
+   ========================================================================== */
+
+.cta-panel {
+    background:
+        radial-gradient(ellipse 65% 90% at 85% 50%, rgba(98, 230, 174, 0.14) 0%, transparent 70%),
+        linear-gradient(135deg, rgba(16, 27, 22, 0.94) 0%, rgba(8, 16, 13, 0.96) 100%);
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-xl);
+    padding: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    box-shadow: var(--shadow-panel);
+}
+
+.cta-panel__title {
+    font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.cta-panel__desc {
+    font-size: 1rem;
+    max-width: 52ch;
+}
+
+.footer {
+    border-top: 1px solid var(--border-subtle);
+    padding: 64px 0 32px;
+    margin-top: 24px;
+    background: linear-gradient(180deg, rgba(5, 11, 9, 0.4) 0%, rgba(5, 11, 9, 0.96) 100%);
+}
+
+.footer__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 1fr));
+    gap: 32px;
+    padding-bottom: 40px;
+    border-bottom: 1px solid rgba(160, 210, 185, 0.1);
+}
+
+.footer__desc {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    max-width: 32ch;
+    line-height: 1.6;
+}
+
+.footer__heading {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 14px;
+}
+
+.footer__links {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.footer__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    text-align: left;
+    transition: color var(--transition-micro);
+}
+
+.footer__link:hover {
+    color: var(--accent-primary);
+}
+
+.footer__bottom {
+    padding-top: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+
+@media (max-width: 1200px) {
+    .navbar__nav,
+    .navbar__actions .btn {
+        display: none;
+    }
+
+    .navbar__toggle {
+        display: inline-flex;
+    }
+
+    .hero__grid {
+        grid-template-columns: 1fr;
+        gap: 40px;
+    }
+
+    .module-showcase,
+    .module-showcase--reversed {
+        grid-template-columns: 1fr;
+    }
+
+    .module-showcase--reversed .module-showcase__copy,
+    .module-showcase--reversed .module-showcase__visual {
+        order: initial;
+    }
+
+    .resource-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .footer__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 860px) {
+    .hero-product__body,
+    .builder-demo,
+    .kanban-grid,
+    .team-preview-grid,
+    .stage-timeline,
+    .stage-detail-panel,
+    .workflow-track,
+    .mini-projects-grid,
+    .dashboard-preview,
+    .resource-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .workflow-connector {
+        display: none;
+    }
+
+    .workflow-track {
+        border-left: 2px solid rgba(98, 230, 174, 0.28);
+        padding-left: 24px;
+    }
+
+    .cta-panel {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 32px 24px;
+    }
+}
+
+@media (max-width: 640px) {
+    .section {
+        padding: 64px 0;
+    }
+
+    .hero {
+        padding: 36px 0 28px;
+    }
+
+    .hero-product__topbar {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .module-showcase,
+    .greentrack-shell {
+        padding: 20px;
+    }
+
+    .footer__grid {
+        grid-template-columns: 1fr;
+    }
+}

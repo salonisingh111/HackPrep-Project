@@ -3,403 +3,322 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HackPrep | Your Hackathon Journey Starts Here</title>
-    <meta name="description" content="HackPrep is a hackathon preparation platform where students can discover project ideas, access resources, find teammates, and manage their hackathon journey.">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>HackPrep — From Hackathon Idea to Project-Ready</title>
+    <meta name="description" content="Plan your ideas, find your teammates, explore resources and build your next hackathon project — all in one place.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/waves.css">
     <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/sections.css">
 </head>
 <body>
-    <!-- Navbar -->
-    <nav class="home-navbar">
-        <div class="home-navbar-container">
-            <div class="home-navbar-logo">
-                <a href="#">🚀 HackPrep</a>
-            </div>
-            <ul class="home-navbar-links">
-                <li><a href="#" class="active">Home</a></li>
-                <li><a href="#" class="home-protected">Project Builder</a></li>
-                <li><a href="#" class="home-protected">Resources</a></li>
-                <li><a href="#" class="home-protected">Teams</a></li>
-                <li><a href="#" class="home-protected">Dashboard</a></li>
-            </ul>
-            <div class="home-navbar-actions">
-                <button class="home-theme-toggle" aria-label="Toggle theme">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                </button>
-                <button class="home-btn-login home-protected">Login</button>
-                <button class="home-btn-signup home-protected">Sign Up</button>
-            </div>
+    <!-- Flowing Multi-Layer SVG Waves -->
+    <div class="wave-stage" aria-hidden="true">
+        <div class="wave-layer wave-layer--hero" data-parallax-y="0.06" data-parallax-x="-0.025">
+            <svg class="wave-svg wave-track wave-track--slow" viewBox="0 0 2880 520" preserveAspectRatio="none">
+                <g>
+                    <path class="wave-stroke-glow" d="M0,290 C360,110 360,110 720,270 C1080,430 1080,430 1440,290 C1800,110 1800,110 2160,270 C2520,430 2520,430 2880,290" fill="none" stroke="rgba(98, 230, 174, 0.34)" stroke-width="1.5"/>
+                    <path class="wave-stroke-soft" d="M0,210 C360,360 360,360 720,210 C1080,60 1080,60 1440,210 C1800,360 1800,360 2160,210 C2520,60 2520,60 2880,210" fill="none" stroke="rgba(155, 235, 199, 0.22)" stroke-width="1.05"/>
+                </g>
+            </svg>
         </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <header class="home-hero">
-        <div class="home-hero-container">
-            <div class="home-hero-content" data-animate="fade-up">
-                <h1 class="home-hero-heading">Your Hackathon <br><span class="home-highlight">Journey Starts Here</span></h1>
-                <p class="home-hero-subheading">Everything you need to plan, build and win hackathons from one integrated platform. Stop scrambling and start shipping.</p>
-                <div class="home-hero-buttons">
-                    <button class="home-btn-primary home-protected">Get Started →</button>
-                    <button class="home-btn-secondary home-protected">Explore Resources</button>
-                </div>
-            </div>
-            <div class="home-hero-illustration" data-animate="fade-up" data-delay="0.2s">
-                <div class="home-hero-mockup home-animate-float">
-                    <div class="home-mockup-header">
-                        <span class="home-dot red"></span>
-                        <span class="home-dot yellow"></span>
-                        <span class="home-dot green"></span>
-                    </div>
-                    <div class="home-mockup-body">
-                        <div class="home-mockup-full-scroll">
-                            <!-- Group 1: Dashboard -->
-                            <div class="mockup-screen">
-                                <div class="mockup-sidebar">
-                                    <div class="mockup-avatar"></div>
-                                    <div class="mockup-nav-item"></div>
-                                    <div class="mockup-nav-item active"></div>
-                                    <div class="mockup-nav-item"></div>
-                                </div>
-                                <div class="mockup-content">
-                                    <div class="mockup-header-bar">
-                                        <div class="mockup-search"></div>
-                                    </div>
-                                    <div class="mockup-cards">
-                                        <div class="mockup-card">
-                                            <div class="mockup-circle"></div>
-                                            <div class="mockup-line short"></div>
-                                        </div>
-                                        <div class="mockup-card">
-                                            <div class="mockup-circle"></div>
-                                            <div class="mockup-line short"></div>
-                                        </div>
-                                    </div>
-                                    <div class="mockup-text-block">
-                                        <div class="mockup-line long"></div>
-                                        <div class="mockup-line med"></div>
-                                        <div class="mockup-line xl"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Group 2: Code Editor -->
-                            <div class="mockup-screen">
-                                <div class="mockup-editor-window">
-                                    <div class="mockup-editor-header">
-                                        <span>main.js</span>
-                                        <span>style.css</span>
-                                    </div>
-                                    <div class="mockup-editor-body">
-                                        <div class="mockup-code-line"><span class="purple">import</span> <span class="blue">React</span> <span class="purple">from</span> 'react';</div>
-                                        <div class="mockup-code-line"><span class="purple">const</span> <span class="blue">App</span> = () => {</div>
-                                        <div class="mockup-code-line indent"><span class="purple">return</span> (</div>
-                                        <div class="mockup-code-line indent-2">&lt;<span class="blue">HackPrep</span> /&gt;</div>
-                                        <div class="mockup-code-line indent">);</div>
-                                        <div class="mockup-code-line">};</div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Group 3: Analytics -->
-                            <div class="mockup-screen">
-                                <div class="mockup-analytics">
-                                    <div class="mockup-chart-bar" style="height: 40%"></div>
-                                    <div class="mockup-chart-bar" style="height: 70%"></div>
-                                    <div class="mockup-chart-bar" style="height: 50%"></div>
-                                    <div class="mockup-chart-bar" style="height: 90%"></div>
-                                    <div class="mockup-chart-bar" style="height: 60%"></div>
-                                </div>
-                            </div>
-
-                            <!-- Duplicate Group 1 for seamless scroll loop -->
-                            <div class="mockup-screen">
-                                <div class="mockup-sidebar">
-                                    <div class="mockup-avatar"></div>
-                                    <div class="mockup-nav-item"></div>
-                                    <div class="mockup-nav-item active"></div>
-                                    <div class="mockup-nav-item"></div>
-                                </div>
-                                <div class="mockup-content">
-                                    <div class="mockup-header-bar">
-                                        <div class="mockup-search"></div>
-                                    </div>
-                                    <div class="mockup-cards">
-                                        <div class="mockup-card">
-                                            <div class="mockup-circle"></div>
-                                            <div class="mockup-line short"></div>
-                                        </div>
-                                        <div class="mockup-card">
-                                            <div class="mockup-circle"></div>
-                                            <div class="mockup-line short"></div>
-                                        </div>
-                                    </div>
-                                    <div class="mockup-text-block">
-                                        <div class="mockup-line long"></div>
-                                        <div class="mockup-line med"></div>
-                                        <div class="mockup-line xl"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="wave-layer wave-layer--mid" data-parallax-y="-0.05" data-parallax-x="0.03">
+            <svg class="wave-svg wave-track wave-track--medium" viewBox="0 0 2880 480" preserveAspectRatio="none">
+                <g>
+                    <path class="wave-stroke-glow" d="M0,240 C360,90 360,90 720,240 C1080,390 1080,390 1440,240 C1800,90 1800,90 2160,240 C2520,390 2520,390 2880,240" fill="none" stroke="rgba(98, 230, 174, 0.24)" stroke-width="1.2"/>
+                </g>
+            </svg>
         </div>
-    </header>
-
-    <!-- Why HackPrep -->
-    <section class="home-features">
-        <div class="home-features-container">
-            <div class="home-section-header" data-animate="fade-up">
-                <h2 class="home-section-title">Why HackPrep?</h2>
-                <p class="home-section-subtitle">The complete ecosystem for hackers, by hackers.</p>
-            </div>
-            <div class="home-features-grid">
-                <div class="home-feature-card home-protected" data-animate="fade-up" data-delay="0.1s">
-                    <div class="home-feature-icon-wrapper">
-                        <!-- Cube Icon -->
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                    </div>
-                    <h3 class="home-feature-title">Project Builder</h3>
-                    <p class="home-feature-desc">Generate complete blueprints including tech stacks and timelines in seconds.</p>
-                </div>
-                <div class="home-feature-card home-protected" data-animate="fade-up" data-delay="0.2s">
-                    <div class="home-feature-icon-wrapper">
-                        <!-- Hexagon Icon -->
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
-                    </div>
-                    <h3 class="home-feature-title">Resource Hub</h3>
-                    <p class="home-feature-desc">Discover APIs, AI tools, GitHub repositories and learning resources.</p>
-                </div>
-                <div class="home-feature-card home-protected" data-animate="fade-up" data-delay="0.3s">
-                    <div class="home-feature-icon-wrapper">
-                        <!-- Users Outline Icon -->
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    </div>
-                    <h3 class="home-feature-title">Team Hub</h3>
-                    <p class="home-feature-desc">Find teammates with the required skills to build your dream team.</p>
-                </div>
-                <div class="home-feature-card home-protected" data-animate="fade-up" data-delay="0.4s">
-                    <div class="home-feature-icon-wrapper">
-                        <!-- Layout Icon -->
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                    </div>
-                    <h3 class="home-feature-title">Dashboard</h3>
-                    <p class="home-feature-desc">Manage saved projects, resources and hackathon progress.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Workflow -->
-    <section class="home-workflow">
-        <div class="home-workflow-container">
-            <div class="home-workflow-steps">
-                <div class="home-workflow-item" data-animate="fade-up" data-delay="0.1s">
-                    <div class="home-workflow-icon">💡</div>
-                    <span class="home-workflow-label">IDEA</span>
-                </div>
-                <div class="home-workflow-arrow" data-animate="fade-up" data-delay="0.15s">→</div>
-                <div class="home-workflow-item" data-animate="fade-up" data-delay="0.2s">
-                    <div class="home-workflow-icon">📄</div>
-                    <span class="home-workflow-label">BLUEPRINT</span>
-                </div>
-                <div class="home-workflow-arrow" data-animate="fade-up" data-delay="0.25s">→</div>
-                <div class="home-workflow-item" data-animate="fade-up" data-delay="0.3s">
-                    <div class="home-workflow-icon">📁</div>
-                    <span class="home-workflow-label">RESOURCES</span>
-                </div>
-                <div class="home-workflow-arrow" data-animate="fade-up" data-delay="0.35s">→</div>
-                <div class="home-workflow-item" data-animate="fade-up" data-delay="0.4s">
-                    <div class="home-workflow-icon">👥</div>
-                    <span class="home-workflow-label">TEAM</span>
-                </div>
-                <div class="home-workflow-arrow" data-animate="fade-up" data-delay="0.45s">→</div>
-                <div class="home-workflow-item" data-animate="fade-up" data-delay="0.5s">
-                    <div class="home-workflow-icon">📊</div>
-                    <span class="home-workflow-label">DASHBOARD</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Quick Access -->
-    <section class="home-quick-access">
-        <div class="home-quick-access-container">
-            <h2 class="home-section-title-left" data-animate="fade-up">Quick Access <span class="home-subtitle-light">(Preview)</span></h2>
-            <div class="home-quick-access-grid">
-                <div class="home-quick-card home-protected" data-animate="slide-up" data-delay="0.1s">
-                    <div class="home-quick-header">
-                        <div class="home-quick-icon orange">💡</div>
-                        <h3 class="home-quick-title">Project Builder</h3>
-                    </div>
-                    <p class="home-quick-desc">Generate project ideas and blueprints.</p>
-                    <div class="home-quick-lock">🔒 Login required</div>
-                </div>
-                <div class="home-quick-card home-protected" data-animate="slide-up" data-delay="0.2s">
-                    <div class="home-quick-header">
-                        <div class="home-quick-icon blue">📄</div>
-                        <h3 class="home-quick-title">Resources</h3>
-                    </div>
-                    <p class="home-quick-desc">Find APIs & tools and datasets.</p>
-                    <div class="home-quick-lock">🔒 Login required</div>
-                </div>
-                <div class="home-quick-card home-protected" data-animate="slide-up" data-delay="0.3s">
-                    <div class="home-quick-header">
-                        <div class="home-quick-icon purple">👥</div>
-                        <h3 class="home-quick-title">Teams</h3>
-                    </div>
-                    <p class="home-quick-desc">Find teammates for your next idea.</p>
-                    <div class="home-quick-lock">🔒 Login required</div>
-                </div>
-                <div class="home-quick-card home-protected" data-animate="slide-up" data-delay="0.4s">
-                    <div class="home-quick-header">
-                        <div class="home-quick-icon green">📊</div>
-                        <h3 class="home-quick-title">Dashboard</h3>
-                    </div>
-                    <p class="home-quick-desc">Track your progress and submissions.</p>
-                    <div class="home-quick-lock">🔒 Login required</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Trending Project Ideas -->
-    <section class="home-trending">
-        <div class="home-trending-container">
-            <div class="home-trending-header" data-animate="fade-up">
-                <div>
-                    <h2 class="home-section-title-left">Trending Project Ideas</h2>
-                    <p class="home-section-subtitle-left">Top generated blueprints this week.</p>
-                </div>
-                <a href="#" class="home-view-all home-protected">View All</a>
-            </div>
-            <div class="home-trending-grid">
-                <!-- Card 1 -->
-                <div class="home-trend-card" data-animate="fade-up" data-delay="0.1s">
-                    <div class="home-trend-top">
-                        <div class="home-trend-icon green-bg">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
-                        </div>
-                        <div class="home-trend-info">
-                            <h3 class="home-trend-title">MediConnect</h3>
-                            <span class="home-trend-domain">Healthcare</span>
-                        </div>
-                    </div>
-                    <div class="home-trend-badge intermediate">INTERMEDIATE</div>
-                    <div class="home-trend-spacer"></div>
-                    <button class="home-trend-preview home-protected">Preview →</button>
-                </div>
-                <!-- Card 2 -->
-                <div class="home-trend-card" data-animate="fade-up" data-delay="0.2s">
-                    <div class="home-trend-top">
-                        <div class="home-trend-icon blue-bg">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                        </div>
-                        <div class="home-trend-info">
-                            <h3 class="home-trend-title">EduTrack</h3>
-                            <span class="home-trend-domain">Education</span>
-                        </div>
-                    </div>
-                    <div class="home-trend-badge beginner">BEGINNER</div>
-                    <div class="home-trend-spacer"></div>
-                    <button class="home-trend-preview home-protected">Preview →</button>
-                </div>
-                <!-- Card 3 -->
-                <div class="home-trend-card" data-animate="fade-up" data-delay="0.3s">
-                    <div class="home-trend-top">
-                        <div class="home-trend-icon green-bg-2">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"></path><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path></svg>
-                        </div>
-                        <div class="home-trend-info">
-                            <h3 class="home-trend-title">GreenBuddy</h3>
-                            <span class="home-trend-domain">Environment</span>
-                        </div>
-                    </div>
-                    <div class="home-trend-badge intermediate">INTERMEDIATE</div>
-                    <div class="home-trend-spacer"></div>
-                    <button class="home-trend-preview home-protected">Preview →</button>
-                </div>
-                <!-- Card 4 -->
-                <div class="home-trend-card" data-animate="fade-up" data-delay="0.4s">
-                    <div class="home-trend-top">
-                        <div class="home-trend-icon orange-bg">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>
-                        </div>
-                        <div class="home-trend-info">
-                            <h3 class="home-trend-title">FinMate</h3>
-                            <span class="home-trend-domain">Finance</span>
-                        </div>
-                    </div>
-                    <div class="home-trend-badge advanced">ADVANCED</div>
-                    <div class="home-trend-spacer"></div>
-                    <button class="home-trend-preview home-protected">Preview →</button>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="home-footer">
-        <div class="home-footer-container">
-            <div class="home-footer-left">
-                <div class="home-footer-logo">
-                    🚀 HackPrep
-                </div>
-                <p class="home-footer-desc">Your all-in-one platform to plan, build, collaborate and win hackathons.</p>
-                <div class="home-footer-socials">
-                    <a href="#" aria-label="GitHub"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg></a>
-                    <a href="#" aria-label="Twitter"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path></svg></a>
-                    <a href="#" aria-label="LinkedIn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg></a>
-                    <a href="#" aria-label="Discord"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"></path></svg></a>
-                </div>
-            </div>
-            <div class="home-footer-links">
-                <a href="#">About Us</a>
-                <a href="#">Contact Us</a>
-                <a href="#">Privacy Policy</a>
-                <a href="#">Terms of Service</a>
-            </div>
-        </div>
-        <div class="home-footer-bottom">
-            <p>&copy; 2026 HackPrep. All rights reserved.</p>
-        </div>
-    </footer>
-
-    <!-- Login Modal -->
-    <div class="home-modal-overlay" id="homeLoginModal">
-        <div class="home-modal-content">
-            <button class="home-modal-close" aria-label="Close modal">×</button>
-            <div class="home-modal-header">
-                <div class="home-modal-logo">🚀 HackPrep</div>
-                <h2>Welcome Back</h2>
-                <p>Login to access your hackathon workspace.</p>
-            </div>
-            <form class="home-modal-form">
-                <div class="home-form-group">
-                    <label for="email">Email</label>
-                    <input type="email" id="email" placeholder="you@example.com" required>
-                </div>
-                <div class="home-form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="••••••••" required>
-                </div>
-                <div class="home-form-options">
-                    <a href="#" class="home-forgot-pw">Forgot Password?</a>
-                </div>
-                <button type="submit" class="home-btn-primary home-btn-full">Login</button>
-            </form>
-            <div class="home-modal-divider">
-                <span>OR</span>
-            </div>
-            <button class="home-btn-google">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
-                Continue with Google
-            </button>
-            <p class="home-modal-footer">Don't have an account? <a href="#">Sign Up</a></p>
-        </div>
+        <div class="wave-vignette"></div>
     </div>
 
-    <script src="js/home.js"></script>
+    <div class="page-shell">
+        <!-- Navigation Bar: Home + 5 Independent Modules -->
+        <header class="navbar" id="navbar">
+            <div class="container navbar__inner">
+                <a href="home.html" class="brand" aria-label="HackPrep Home">
+                    <span class="brand__mark" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                    </span>
+                    <span>HackPrep</span>
+                </a>
+
+                <nav class="navbar__nav" aria-label="Primary Navigation">
+                    <ul class="navbar__links">
+                        <li><a href="home.html" class="navbar__link is-active">Home</a></li>
+                        <li><a href="dashboard.html" class="navbar__link" data-auth-target="/dashboard" data-auth-feature="Dashboard">Dashboard</a></li>
+                        <li><a href="project-builder.html" class="navbar__link" data-auth-target="/project-builder" data-auth-feature="Project Builder">Project Builder</a></li>
+                        <li><a href="team-hub.html" class="navbar__link" data-auth-target="/team-hub" data-auth-feature="Team Hub">Team Hub</a></li>
+                        <li><a href="resource-hub.html" class="navbar__link" data-auth-target="/resource-hub" data-auth-feature="Resource Hub">Resource Hub</a></li>
+                        <li><a href="project-workspace.html" class="navbar__link" data-auth-target="/project-workspace" data-auth-feature="Project Workspace">Project Workspace</a></li>
+                    </ul>
+                </nav>
+
+                <div class="navbar__actions">
+                    <a href="login.html" class="btn btn--ghost btn--sm" data-auth-target="/dashboard" data-auth-mode="login" data-auth-feature="HackPrep Account">Log In</a>
+                    <a href="signup.html" class="btn btn--primary btn--sm" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Get Started</a>
+                    <button type="button" class="icon-btn navbar__toggle" id="mobileMenuToggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Responsive Mobile Navigation Drawer -->
+        <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+            <nav aria-label="Mobile Navigation">
+                <ul class="mobile-menu__links">
+                    <li><a href="home.html" class="mobile-menu__link is-active" data-mobile-link>Home</a></li>
+                    <li><a href="dashboard.html" class="mobile-menu__link" data-mobile-link data-auth-target="/dashboard" data-auth-feature="Dashboard">Dashboard</a></li>
+                    <li><a href="project-builder.html" class="mobile-menu__link" data-mobile-link data-auth-target="/project-builder" data-auth-feature="Project Builder">Project Builder</a></li>
+                    <li><a href="team-hub.html" class="mobile-menu__link" data-mobile-link data-auth-target="/team-hub" data-auth-feature="Team Hub">Team Hub</a></li>
+                    <li><a href="resource-hub.html" class="mobile-menu__link" data-mobile-link data-auth-target="/resource-hub" data-auth-feature="Resource Hub">Resource Hub</a></li>
+                    <li><a href="project-workspace.html" class="mobile-menu__link" data-mobile-link data-auth-target="/project-workspace" data-auth-feature="Project Workspace">Project Workspace</a></li>
+                </ul>
+            </nav>
+            <div class="mobile-menu__actions">
+                <a href="login.html" class="btn btn--ghost" data-auth-target="/dashboard" data-auth-mode="login" data-auth-feature="HackPrep Account">Log In</a>
+                <a href="signup.html" class="btn btn--primary" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Get Started</a>
+            </div>
+        </div>
+
+        <main id="top">
+            <!-- Section 1: Hero -->
+            <section class="hero" aria-labelledby="hero-heading">
+                <div class="container">
+                    <div class="hero__grid">
+                        <div data-reveal>
+                            <div class="hero__badge">
+                                <span class="hero__badge-dot" aria-hidden="true"></span>
+                                <span>Hackathon Preparation Platform</span>
+                            </div>
+
+                            <h1 id="hero-heading" class="hero__title">
+                                From Hackathon Idea to <span class="hero__title-accent">Project-Ready.</span>
+                            </h1>
+
+                            <p class="hero__description">
+                                Plan your ideas, find your teammates, explore resources and build your next hackathon project — all in one place.
+                            </p>
+
+                            <div class="hero__ctas">
+                                <a href="signup.html" class="btn btn--primary" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Get Started →</a>
+                                <a href="#what-is-hackprep" class="btn btn--glass">Explore HackPrep</a>
+                            </div>
+                        </div>
+
+                        <div class="hero-product" data-reveal>
+                            <div class="hero-product__topbar">
+                                <div class="hero-product__brand">
+                                    <span class="hero__badge-dot" aria-hidden="true"></span>
+                                    <span>Sign in to HackPrep</span>
+                                </div>
+                            </div>
+                            <div style="padding: 24px;">
+                                <p class="hp-text" style="margin-bottom: 18px;">
+                                    Log in or create an account to unlock Dashboard, Project Builder, Team Hub, Resource Hub, and Project Workspace.
+                                </p>
+                                <div style="display: flex; flex-wrap: wrap; gap: 12px;">
+                                    <a href="login.html" class="btn btn--primary" data-auth-target="/dashboard" data-auth-mode="login" data-auth-feature="HackPrep Account">Log In</a>
+                                    <a href="signup.html" class="btn btn--glass" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Sign Up</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: What is HackPrep? -->
+            <section id="what-is-hackprep" class="section" aria-labelledby="what-heading">
+                <div class="container">
+                    <div class="greentrack-shell" data-reveal>
+                        <span class="eyebrow">What Is HackPrep?</span>
+                        <h2 id="what-heading" class="section-title">Organized hackathon preparation from first idea to submission.</h2>
+                        <p class="section-subtitle">
+                            HackPrep brings hackathon ideation, project planning, teammate discovery, developer resources, and project execution together so students and beginner developers can prepare in one structured place.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 3: How HackPrep Works -->
+            <section class="section" aria-labelledby="how-heading">
+                <div class="container">
+                    <div class="section-header" data-reveal>
+                        <div>
+                            <span class="eyebrow">User Journey</span>
+                            <h2 id="how-heading" class="section-title">How HackPrep Works</h2>
+                            <p class="section-subtitle">Five clear steps connecting early preparation with team execution.</p>
+                        </div>
+                    </div>
+
+                    <div class="workflow-track" data-reveal>
+                        <div class="workflow-step">
+                            <div class="workflow-node">01</div>
+                            <h3 class="workflow-step__title">Discover an idea</h3>
+                            <p class="workflow-step__desc">Find an existing concept or bring your own hackathon idea.</p>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="workflow-node">02</div>
+                            <h3 class="workflow-step__title">Plan the project</h3>
+                            <p class="workflow-step__desc">Break the idea into features, architecture, and a realistic stack.</p>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="workflow-node">03</div>
+                            <h3 class="workflow-step__title">Find teammates</h3>
+                            <p class="workflow-step__desc">Connect with collaborators who bring complementary skills.</p>
+                        </div>
+                        <div class="workflow-step">
+                            <div class="workflow-node">04</div>
+                            <h3 class="workflow-step__title">Explore useful resources</h3>
+                            <p class="workflow-step__desc">Open the Resource Hub module for APIs, tools, and winning archives.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 4: Explore Our Five Modules (Introductory Links Only) -->
+            <section class="section" aria-labelledby="modules-heading">
+                <div class="container">
+                    <div class="section-header" data-reveal>
+                        <div>
+                            <span class="eyebrow">Core Platform</span>
+                            <h2 id="modules-heading" class="section-title">Explore Our Five Modules</h2>
+                            <p class="section-subtitle">Each module opens on its own dedicated page after signing in.</p>
+                        </div>
+                    </div>
+
+                    <div class="resource-grid" data-reveal>
+                        <article class="resource-category-card">
+                            <div>
+                                <h3 class="resource-category-card__title">Dashboard</h3>
+                                <p class="hp-text" style="margin-top: 8px;">Manage your profile, projects, activities, notifications and deadlines.</p>
+                            </div>
+                            <a href="dashboard.html" class="resource-ext-link" data-auth-target="/dashboard" data-auth-feature="Dashboard"><span>Explore Dashboard</span><span>→</span></a>
+                        </article>
+
+                        <article class="resource-category-card">
+                            <div>
+                                <h3 class="resource-category-card__title">Project Builder</h3>
+                                <p class="hp-text" style="margin-top: 8px;">Generate project ideas, analyze concepts, create blueprints and evaluate feasibility.</p>
+                            </div>
+                            <a href="project-builder.html" class="resource-ext-link" data-auth-target="/project-builder" data-auth-feature="Project Builder"><span>Explore Project Builder</span><span>→</span></a>
+                        </article>
+
+                        <article class="resource-category-card">
+                            <div>
+                                <h3 class="resource-category-card__title">Team Hub</h3>
+                                <p class="hp-text" style="margin-top: 8px;">Discover teammates, create teams, find complementary skills and collaborate.</p>
+                            </div>
+                            <a href="team-hub.html" class="resource-ext-link" data-auth-target="/team-hub" data-auth-feature="Team Hub"><span>Explore Team Hub</span><span>→</span></a>
+                        </article>
+
+                        <article class="resource-category-card">
+                            <div>
+                                <h3 class="resource-category-card__title">Resource Hub</h3>
+                                <p class="hp-text" style="margin-top: 8px;">Dedicated module for developer resources, APIs, tools, datasets and hackathon archives.</p>
+                            </div>
+                            <a href="resource-hub.html" class="resource-ext-link" data-auth-target="/resource-hub" data-auth-feature="Resource Hub"><span>Explore Resource Hub</span><span>→</span></a>
+                        </article>
+
+                        <article class="resource-category-card">
+                            <div>
+                                <h3 class="resource-category-card__title">Project Workspace</h3>
+                                <p class="hp-text" style="margin-top: 8px;">Organize tasks, track progress, manage milestones and prepare submissions.</p>
+                            </div>
+                            <a href="project-workspace.html" class="resource-ext-link" data-auth-target="/project-workspace" data-auth-feature="Project Workspace"><span>Explore Project Workspace</span><span>→</span></a>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 5: FAQ -->
+            <section class="section" aria-labelledby="faq-heading">
+                <div class="container">
+                    <div class="section-header" data-reveal>
+                        <div>
+                            <span class="eyebrow">FAQ</span>
+                            <h2 id="faq-heading" class="section-title">Frequently Asked Questions</h2>
+                        </div>
+                    </div>
+
+                    <div class="faq-list" data-reveal>
+                        <div class="faq-item is-open">
+                            <button type="button" class="faq-trigger" aria-expanded="true">
+                                <span>What is HackPrep?</span>
+                                <span class="faq-trigger__icon">+</span>
+                            </button>
+                            <div class="faq-panel">HackPrep is a hackathon preparation platform connecting five separate modules: Dashboard, Project Builder, Team Hub, Resource Hub, and Project Workspace.</div>
+                        </div>
+                        <div class="faq-item">
+                            <button type="button" class="faq-trigger" aria-expanded="false">
+                                <span>Do I need an account to open the modules?</span>
+                                <span class="faq-trigger__icon">+</span>
+                            </button>
+                            <div class="faq-panel">Yes. The homepage introduces HackPrep publicly, and logging in or signing up is required before opening any of the five application modules.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Final CTA -->
+            <section class="section" aria-labelledby="cta-heading">
+                <div class="container">
+                    <div class="cta-panel" data-reveal>
+                        <div>
+                            <h2 id="cta-heading" class="cta-panel__title">Ready to Build Your Next Hackathon Project?</h2>
+                            <p class="cta-panel__desc">Turn your idea into a structured, collaborative and build-ready project.</p>
+                        </div>
+                        <a href="signup.html" class="btn btn--primary" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Get Started →</a>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="container">
+                <div class="footer__grid">
+                    <div>
+                        <a href="home.html" class="brand" aria-label="HackPrep Home">
+                            <span class="brand__mark" aria-hidden="true">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                            </span>
+                            <span>HackPrep</span>
+                        </a>
+                        <p class="footer__desc">An all-in-one Hackathon Preparation and Project Development Platform.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="footer__heading">Modules</h3>
+                        <ul class="footer__links">
+                            <li><a href="dashboard.html" class="footer__link" data-auth-target="/dashboard" data-auth-feature="Dashboard">Dashboard</a></li>
+                            <li><a href="project-builder.html" class="footer__link" data-auth-target="/project-builder" data-auth-feature="Project Builder">Project Builder</a></li>
+                            <li><a href="team-hub.html" class="footer__link" data-auth-target="/team-hub" data-auth-feature="Team Hub">Team Hub</a></li>
+                            <li><a href="resource-hub.html" class="footer__link" data-auth-target="/resource-hub" data-auth-feature="Resource Hub">Resource Hub</a></li>
+                            <li><a href="project-workspace.html" class="footer__link" data-auth-target="/project-workspace" data-auth-feature="Project Workspace">Project Workspace</a></li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3 class="footer__heading">Account</h3>
+                        <ul class="footer__links">
+                            <li><a href="home.html" class="footer__link">Home</a></li>
+                            <li><a href="login.html" class="footer__link" data-auth-target="/dashboard" data-auth-mode="login" data-auth-feature="HackPrep Account">Log In</a></li>
+                            <li><a href="signup.html" class="footer__link" data-auth-target="/dashboard" data-auth-mode="signup" data-auth-feature="HackPrep Account">Sign Up</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="footer__bottom">
+                    <p>&copy; 2026 HackPrep.</p>
+                    <p>Landing Page Intro · Independent Module Architecture</p>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script type="module" src="js/home.js"></script>
 </body>
 </html>

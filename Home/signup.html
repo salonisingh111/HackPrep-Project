@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — HackPrep</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/waves.css">
+    <link rel="stylesheet" href="css/home.css">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+    <div class="wave-stage" aria-hidden="true">
+        <div class="wave-layer wave-layer--hero" data-parallax-y="0.06" data-parallax-x="-0.025">
+            <svg class="wave-svg wave-track wave-track--slow" viewBox="0 0 2880 520" preserveAspectRatio="none">
+                <g>
+                    <path class="wave-stroke-glow" d="M0,290 C360,110 360,110 720,270 C1080,430 1080,430 1440,290 C1800,110 1800,110 2160,270 C2520,430 2520,430 2880,290" fill="none" stroke="rgba(98, 230, 174, 0.35)" stroke-width="1.5"/>
+                    <path class="wave-stroke-soft" d="M0,210 C360,360 360,360 720,210 C1080,60 1080,60 1440,210 C1800,360 1800,360 2160,210 C2520,60 2520,60 2880,210" fill="none" stroke="rgba(155, 235, 199, 0.2)" stroke-width="1.05"/>
+                </g>
+            </svg>
+        </div>
+        <div class="wave-vignette"></div>
+    </div>
+
+    <div class="page-shell">
+        <header class="navbar">
+            <div class="container navbar__inner">
+                <a href="home.html" class="brand" aria-label="HackPrep Home">
+                    <span class="brand__mark" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                    </span>
+                    <span>HackPrep</span>
+                </a>
+                <div class="navbar__actions">
+                    <a href="home.html" class="btn btn--ghost btn--sm">← Back to Home</a>
+                    <a href="login.html" class="btn btn--primary btn--sm">Log In</a>
+                </div>
+            </div>
+        </header>
+
+        <main class="auth-main">
+            <section class="auth-card" aria-labelledby="signupTitle">
+                <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+                    <a href="login.html" class="auth-tab">Log In</a>
+                    <a href="signup.html" class="auth-tab is-active" aria-current="page">Sign Up</a>
+                </div>
+
+                <div class="auth-context-pill" id="authNextPill" hidden></div>
+
+                <h1 id="signupTitle" class="auth-card__title">Create your account</h1>
+                <p class="auth-card__subtitle">Join HackPrep to plan blueprints, form teams, and track hackathon builds.</p>
+
+                <form id="authForm" class="auth-form" data-auth-mode="signup" novalidate>
+                    <div class="auth-field">
+                        <label class="auth-label" for="authFullName">Full Name</label>
+                        <input id="authFullName" class="auth-input" type="text" autocomplete="name" placeholder="Saloni Singh" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="authEmail">Email</label>
+                        <input id="authEmail" class="auth-input" type="email" autocomplete="email" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="authPassword">Password</label>
+                        <div class="auth-input-wrap">
+                            <input id="authPassword" class="auth-input auth-input--password" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>
+                            <button type="button" id="togglePasswordBtn" class="auth-eye-btn" aria-label="Show password">Show</button>
+                        </div>
+                    </div>
+
+                    <div class="auth-field">
+                        <label class="auth-label" for="authConfirmPassword">Confirm Password</label>
+                        <input id="authConfirmPassword" class="auth-input" type="password" autocomplete="new-password" placeholder="Re-enter your password" required>
+                    </div>
+
+                    <div id="authErrorBox" class="auth-alert auth-alert--error" role="alert"></div>
+                    <div id="authInfoBox" class="auth-alert auth-alert--info" role="status"></div>
+
+                    <button type="submit" id="authSubmitBtn" class="btn btn--primary" style="width: 100%; border-radius: 12px;">
+                        Create Account
+                    </button>
+                </form>
+
+                <p class="auth-footer-note">
+                    Already have an account? <a href="login.html">Log In</a>
+                </p>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="js/auth-pages.js"></script>
+</body>
+</html>

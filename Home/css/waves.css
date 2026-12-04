@@ -1,0 +1,176 @@
+/* ==========================================================================
+   Animated Multi-Layer Background Waves & Luminous Particles
+   Scroll-linked parallax via CSS custom properties updated via rAF
+   ========================================================================== */
+
+.wave-stage {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse 80% 55% at 72% 16%, rgba(28, 92, 65, 0.24) 0%, transparent 65%),
+        radial-gradient(ellipse 65% 45% at 18% 45%, rgba(20, 74, 52, 0.16) 0%, transparent 65%),
+        radial-gradient(ellipse 70% 50% at 60% 85%, rgba(24, 84, 60, 0.18) 0%, transparent 70%),
+        var(--bg-main);
+}
+
+/* Soft ambient atmospheric vignette to preserve foreground contrast */
+.wave-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 40%, transparent 35%, rgba(5, 11, 9, 0.65) 100%);
+    z-index: 4;
+}
+
+.wave-layer {
+    position: absolute;
+    left: -12%;
+    width: 124%;
+    will-change: transform;
+    transform: translate3d(var(--scroll-x, 0px), var(--scroll-y, 0px), 0);
+}
+
+.wave-layer--hero {
+    top: -4vh;
+    height: 76vh;
+    min-height: 520px;
+    z-index: 1;
+}
+
+.wave-layer--mid {
+    top: 30vh;
+    height: 70vh;
+    min-height: 480px;
+    z-index: 2;
+}
+
+.wave-layer--deep {
+    top: 56vh;
+    height: 68vh;
+    min-height: 460px;
+    z-index: 3;
+}
+
+.wave-svg {
+    width: 200%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+    will-change: transform;
+}
+
+/* Continuous seamless horizontal wave drift tracks (2x width tiled paths) */
+.wave-track {
+    will-change: transform;
+}
+
+.wave-track--slow {
+    animation: waveDriftSlow 34s linear infinite;
+}
+
+.wave-track--medium {
+    animation: waveDriftMedium 24s linear infinite reverse;
+}
+
+.wave-track--fast {
+    animation: waveDriftFast 18s linear infinite;
+}
+
+.wave-stroke-glow {
+    filter: drop-shadow(0 0 8px rgba(98, 230, 174, 0.32));
+}
+
+.wave-stroke-soft {
+    filter: drop-shadow(0 0 14px rgba(98, 230, 174, 0.18));
+}
+
+/* Subtle glowing points along wave curves */
+.wave-particle {
+    fill: #9BEBC7;
+    opacity: 0.72;
+    animation: particlePulse 4.5s ease-in-out infinite;
+}
+
+.wave-particle--delay-1 {
+    animation-delay: -1.4s;
+}
+
+.wave-particle--delay-2 {
+    animation-delay: -2.9s;
+}
+
+.wave-particle--mint {
+    fill: #62E6AE;
+    opacity: 0.85;
+}
+
+@keyframes waveDriftSlow {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes waveDriftMedium {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes waveDriftFast {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@keyframes particlePulse {
+    0%, 100% {
+        opacity: 0.25;
+        transform: scale(0.85);
+    }
+    50% {
+        opacity: 0.9;
+        transform: scale(1.2);
+    }
+}
+
+/* Mobile optimization: reduce filter & particle complexity while preserving waves */
+@media (max-width: 768px) {
+    .wave-stroke-glow,
+    .wave-stroke-soft {
+        filter: none;
+    }
+
+    .wave-layer--mid {
+        opacity: 0.55;
+    }
+
+    .wave-particle {
+        animation: none;
+        opacity: 0.45;
+    }
+}
+
+/* Accessibility: respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    .wave-track--slow,
+    .wave-track--medium,
+    .wave-track--fast,
+    .wave-particle {
+        animation: none !important;
+    }
+
+    .wave-layer {
+        transform: none !important;
+    }
+}

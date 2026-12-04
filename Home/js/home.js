@@ -1,126 +1,96 @@
 /**
- * home.js
- * 
- * Main JavaScript file for the HackPrep Home Page.
- * Handles interactive elements such as the theme toggle, Login Modal, and scroll animations.
+ * HackPrep Landing Page Script
+ * Handles wave parallax, navbar mobile drawer, FAQ accordion, scroll reveals,
+ * and authentication redirect triggers for all five independent modules.
  */
+import { initWaveParallax } from './waves.js';
+import { initAuthBridge } from './auth-bridge.js';
 
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // === Login Modal Functionality ===
-    const loginModal = document.getElementById('homeLoginModal');
-    const protectedLinks = document.querySelectorAll('.home-protected');
-    const modalCloseBtn = document.querySelector('.home-modal-close');
-    const bodyElement = document.body;
-
-    // Open modal when any protected feature is clicked
-    protectedLinks.forEach(link => {
-        link.addEventListener('click', (e) => {
-            e.preventDefault(); // Prevent default navigation
-            openModal();
-        });
-    });
-
-    // Close modal when close button is clicked
-    if (modalCloseBtn) {
-        modalCloseBtn.addEventListener('click', closeModal);
-    }
-
-    // Close modal when clicking on the overlay (outside the modal content)
-    if (loginModal) {
-        loginModal.addEventListener('click', (e) => {
-            if (e.target === loginModal) {
-                closeModal();
-            }
-        });
-    }
-
-    // Close modal on escape key press
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && loginModal.classList.contains('active')) {
-            closeModal();
-        }
-    });
-
-    function openModal() {
-        if (loginModal) {
-            loginModal.classList.add('active');
-            bodyElement.classList.add('home-modal-open');
-        }
-    }
-
-    function closeModal() {
-        if (loginModal) {
-            loginModal.classList.remove('active');
-            bodyElement.classList.remove('home-modal-open');
-        }
-    }
-
-
-    // === Form Submission (Prevent Default) ===
-    const loginForm = document.querySelector('.home-modal-form');
-    if (loginForm) {
-        loginForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            // Typically you would handle authentication here.
-            // For now, it just prevents page reload.
-            console.log("Login submitted");
-        });
-    }
-
-    // === Theme Toggle Functionality (Optional/Basic) ===
-    const themeToggleBtn = document.querySelector('.home-theme-toggle');
-    
-    if (themeToggleBtn) {
-        themeToggleBtn.addEventListener('click', () => {
-            console.log("Theme toggle clicked");
-            // Theme toggling logic would go here
-        });
-    }
-
-
-    // === Scroll Animations & Navbar Glass Effect ===
-    const navbar = document.querySelector('.home-navbar');
-    
-    // Check scroll position on load and scroll
-    function checkScroll() {
-        if (window.scrollY > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
-    }
-    
-    window.addEventListener('scroll', checkScroll);
-    checkScroll(); // Init on load
-
-
-    // Intersection Observer for fade/slide animations
-    const animatedElements = document.querySelectorAll('[data-animate]');
-    
-    const animationObserver = new IntersectionObserver((entries, observer) => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                const el = entry.target;
-                
-                // Apply optional delay if defined in data-delay attribute
-                const delay = el.getAttribute('data-delay');
-                if (delay) {
-                    el.style.transitionDelay = delay;
-                }
-                
-                el.classList.add('home-animate-visible');
-                
-                // Unobserve after animating if you only want it to happen once
-                observer.unobserve(el);
-            }
-        });
-    }, {
-        threshold: 0.1, // Trigger when 10% of the element is visible
-        rootMargin: '0px 0px -50px 0px' // Slightly offset the trigger point
-    });
-    
-    animatedElements.forEach(el => {
-        animationObserver.observe(el);
-    });
+    initWaveParallax();
+    initAuthBridge();
+    initNavbarAndMobileMenu();
+    initFaqAccordion();
+    initScrollReveals();
 });
+
+function initNavbarAndMobileMenu() {
+    const navbar = document.getElementById('navbar');
+    const toggleBtn = document.getElementById('mobileMenuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const mobileLinks = Array.from(document.querySelectorAll('[data-mobile-link]'));
+
+    const updateNavbarScroll = () => {
+        if (navbar) {
+            navbar.classList.toggle('is-scrolled', window.scrollY > 20);
+        }
+    };
+
+    const setMenuOpen = (isOpen) => {
+        if (!toggleBtn || !mobileMenu) return;
+        mobileMenu.classList.toggle('is-open', isOpen);
+        mobileMenu.setAttribute('aria-hidden', String(!isOpen));
+        toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    };
+
+    if (toggleBtn && mobileMenu) {
+        toggleBtn.addEventListener('click', () => {
+            setMenuOpen(!mobileMenu.classList.contains('is-open'));
+        });
+
+        mobileLinks.forEach((link) => {
+            link.addEventListener('click', () => setMenuOpen(false));
+        });
+    }
+
+    window.addEventListener('scroll', updateNavbarScroll, { passive: true });
+    updateNavbarScroll();
+}
+
+function initFaqAccordion() {
+    const items = Array.from(document.querySelectorAll('.faq-item'));
+    if (items.length === 0) return;
+
+    items.forEach((item) => {
+        const trigger = item.querySelector('.faq-trigger');
+        if (!trigger) return;
+
+        trigger.addEventListener('click', () => {
+            const isCurrentlyOpen = item.classList.contains('is-open');
+            items.forEach((other) => {
+                other.classList.remove('is-open');
+                const otherBtn = other.querySelector('.faq-trigger');
+                if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
+            });
+
+            if (!isCurrentlyOpen) {
+                item.classList.add('is-open');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+        });
+    });
+}
+
+function initScrollReveals() {
+    const revealEls = Array.from(document.querySelectorAll('[data-reveal]'));
+    if (revealEls.length === 0) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionQuery.matches || !('IntersectionObserver' in window)) {
+        revealEls.forEach((el) => el.classList.add('is-revealed'));
+        return;
+    }
+
+    const observer = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('is-revealed');
+                observer.unobserve(entry.target);
+            });
+        },
+        { threshold: 0.1, rootMargin: '0px 0px -36px 0px' }
+    );
+
+    revealEls.forEach((el) => observer.observe(el));
+}
