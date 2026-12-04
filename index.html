@@ -1,14 +1,437 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="refresh" content="0; url=Home/home.html">
-    <title>HackPrep Redirect</title>
-    <script>
-        window.location.href = "Home/home.html";
-    </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HackPrep — Your Hackathon Journey Starts Here</title>
+  <meta name="description" content="HackPrep helps students and beginner developers discover hackathon project ideas, create structured blueprints, find teammates, and access curated resources.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components/wave-background.css">
+  <link rel="stylesheet" href="css/components/animations.css">
+  <link rel="stylesheet" href="css/components/buttons.css">
+  <link rel="stylesheet" href="css/components/navbar.css">
+  <link rel="stylesheet" href="css/components/hero.css">
+  <link rel="stylesheet" href="css/components/hero-mockup.css">
+  <link rel="stylesheet" href="css/components/card.css">
+  <link rel="stylesheet" href="css/components/features.css">
+  <link rel="stylesheet" href="css/components/modal.css">
+  <link rel="stylesheet" href="css/components/badge.css">
+  <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-    <p>Redirecting to <a href="Home/home.html">HackPrep Home</a>...</p>
+  <!-- Animated Wave Background Layer -->
+  <div class="wave-background-container" aria-hidden="true">
+    <canvas id="waveCanvas" class="wave-background-canvas"></canvas>
+  </div>
+
+  <!-- Header & Navigation -->
+  <header>
+    <nav class="navbar" aria-label="Primary Navigation">
+      <div class="container navbar-container">
+        <a href="#hero" class="navbar-brand" id="brandLogo">
+          <span class="brand-sparkle" aria-hidden="true">✦</span>
+          <span>HackPrep</span>
+        </a>
+
+        <ul class="navbar-nav" id="navbarList">
+          <li><a href="#hero" class="nav-link is-active" id="navHome">Home</a></li>
+          <li><a href="#projects" class="nav-link" id="navProjects">Explore Projects</a></li>
+          <li><a href="#resources" class="nav-link" id="navResources">Resources</a></li>
+          <li><a href="#teams" class="nav-link" id="navTeams">Teams</a></li>
+          <li><a href="#how-it-works" class="nav-link" id="navHowItWorks">How It Works</a></li>
+          <li class="mobile-only-auth"><a href="#" class="nav-link" id="navMobileLogin">Log In</a></li>
+        </ul>
+
+        <div class="navbar-actions">
+          <button class="navbar-search-btn" id="navbarSearchBtn" aria-label="Search project ideas" title="Search project ideas">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+          <div id="navbarAuthAction" class="navbar-auth-action">
+            <button class="btn-nav-login" id="navLoginBtn" type="button">Log In</button>
+            <button class="btn-primary" id="navGetStartedBtn" type="button" style="min-height: 40px; padding: 0 18px;">
+              Get Started
+            </button>
+          </div>
+          <button class="navbar-toggle" id="navbarToggleBtn" aria-label="Toggle Navigation Menu" aria-expanded="false">
+            ☰
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section id="hero" class="hero">
+      <div class="container hero-grid">
+        <!-- Hero Left Column -->
+        <div class="hero-content">
+          <div class="hero-eyebrow-pill animate-hero-eyebrow">
+            <span class="hero-eyebrow-dot" aria-hidden="true"></span>
+            <span>BUILD. LEARN. COLLABORATE.</span>
+          </div>
+
+          <h1 class="hero-heading animate-hero-title">
+            Your hackathon journey <span class="hero-accent">starts here.</span>
+          </h1>
+
+          <p class="hero-description animate-hero-desc">
+            Discover project ideas, create structured blueprints, find teammates and access the right resources — all in one place.
+          </p>
+
+          <div class="hero-cta-group animate-hero-cta">
+            <a href="#projects" class="btn-primary" id="heroExploreBtn">Explore Projects →</a>
+            <a href="#how-it-works" class="btn-secondary" id="heroSeeHowBtn">See How It Works</a>
+          </div>
+
+          <!-- Four Capability Indicators -->
+          <div class="hero-capabilities-row animate-hero-capabilities">
+            <div class="hero-capability-item">
+              <span class="hero-capability-icon" aria-hidden="true">💡</span>
+              <span>Project Ideas</span>
+            </div>
+            <div class="hero-capability-item">
+              <span class="hero-capability-icon" aria-hidden="true">👥</span>
+              <span>Find Teammates</span>
+            </div>
+            <div class="hero-capability-item">
+              <span class="hero-capability-icon" aria-hidden="true">📚</span>
+              <span>Curated Resources</span>
+            </div>
+            <div class="hero-capability-item">
+              <span class="hero-capability-icon" aria-hidden="true">⚡</span>
+              <span>Build Projects</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hero Right Column: Interactive Project Builder Preview -->
+        <div class="mockup-wrapper animate-hero-preview float-gentle">
+          <!-- Floating badge: Find Teammates -->
+          <div class="mockup-floating-badge badge-top-right">
+            <span aria-hidden="true">👥</span>
+            <span>Find Teammates</span>
+          </div>
+
+          <!-- Floating badge: Explore Resources -->
+          <div class="mockup-floating-badge badge-bottom-left">
+            <span aria-hidden="true">📚</span>
+            <span>Curated Resources</span>
+          </div>
+
+          <!-- Main Blueprint Studio Window -->
+          <div class="mockup-window" id="heroMockupCard">
+            <!-- App Header -->
+            <div class="mockup-app-header">
+              <div class="mockup-window-controls" aria-hidden="true">
+                <span class="mockup-dot"></span>
+                <span class="mockup-dot"></span>
+                <span class="mockup-dot"></span>
+              </div>
+              <div class="mockup-header-title">
+                <span style="color: var(--accent-mint);">✦</span>
+                <span>HackPrep Studio</span>
+              </div>
+              <span class="mockup-header-pill">Preview</span>
+            </div>
+
+            <!-- Stepper -->
+            <div class="mockup-stepper">
+              <span class="step-indicator active">
+                <span class="step-circle">1</span> Idea
+              </span>
+              <span style="color: var(--border-subtle);" aria-hidden="true">───</span>
+              <span class="step-indicator">
+                <span class="step-circle">2</span> Analysis
+              </span>
+              <span style="color: var(--border-subtle);" aria-hidden="true">───</span>
+              <span class="step-indicator">
+                <span class="step-circle">3</span> Blueprint
+              </span>
+            </div>
+
+            <!-- Content Grid -->
+            <div class="mockup-content">
+              <!-- Left Form Column -->
+              <div>
+                <div class="mockup-field-group">
+                  <label class="mockup-label" for="heroMockupTextarea">
+                    <span>Project Idea</span>
+                    <span id="heroMockupCounter">36/300</span>
+                  </label>
+                  <textarea class="mockup-textarea" id="heroMockupTextarea" placeholder="Describe your hackathon idea...">Campus food rescue and surplus meal distribution app</textarea>
+                </div>
+
+                <div class="mockup-field-group">
+                  <label class="mockup-label" for="heroMockupDomain">Domain</label>
+                  <select class="mockup-select" id="heroMockupDomain" aria-label="Select domain">
+                    <option value="AI / ML">AI / ML</option>
+                    <option value="Web Development">Web Development</option>
+                    <option value="Environment" selected>Environment</option>
+                    <option value="Social Impact">Social Impact</option>
+                    <option value="FinTech">FinTech</option>
+                    <option value="HealthTech">HealthTech</option>
+                  </select>
+                </div>
+
+                <div class="mockup-field-group">
+                  <span class="mockup-label">Difficulty</span>
+                  <div class="mockup-pills" role="group" aria-label="Difficulty level selection">
+                    <button class="mockup-pill-btn" type="button">Beginner</button>
+                    <button class="mockup-pill-btn is-active" type="button">Intermediate</button>
+                    <button class="mockup-pill-btn" type="button">Advanced</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right Tech Stack & Blueprint Action Column -->
+              <div class="mockup-right-panel">
+                <div>
+                  <div class="mockup-stack-title">Recommended Stack</div>
+                  <div class="mockup-stack-tags" id="heroMockupStackTags">
+                    <span class="mockup-stack-tag">Python</span>
+                    <span class="mockup-stack-tag">Flask</span>
+                    <span class="mockup-stack-tag">SQLite</span>
+                    <span class="mockup-stack-tag">Chart.js</span>
+                  </div>
+                </div>
+
+                <button class="mockup-gen-btn" id="heroMockupGenBtn" type="button">
+                  Generate Blueprint →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Project Ideas Section -->
+    <section id="projects" class="section reveal-on-scroll">
+      <div class="container">
+        <div class="section-header-row">
+          <div class="section-header">
+            <span class="section-tag">
+              <span aria-hidden="true">✦</span> EXPLORE
+            </span>
+            <h2 class="section-title">Popular Project Ideas</h2>
+            <p class="section-desc">Find a starting point for your next build with structured architecture blueprints.</p>
+          </div>
+          <a href="#projects" class="section-action-link" id="viewAllProjectsLink">
+            View All Projects →
+          </a>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="project-filter-row" id="projectFilters" role="tablist" aria-label="Filter project ideas by category">
+          <!-- Populated dynamically by project-directory.js -->
+        </div>
+
+        <!-- 4-Card Responsive Grid -->
+        <div class="popular-cards-grid" id="popularCardsGrid" aria-live="polite">
+          <!-- Populated dynamically with GreenTrack, EduTrack, MediConnect, FinMate -->
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section workflow-section reveal-on-scroll">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">
+            <span aria-hidden="true">✦</span> HOW IT WORKS
+          </span>
+          <h2 class="section-title">A simple path to hackathon success.</h2>
+          <p class="section-desc">Go from an idea to a ready-to-build project with clear guidance and the right resources.</p>
+        </div>
+
+        <div class="workflow-container">
+          <!-- Connecting Animated Flowing Path on Desktop -->
+          <svg class="workflow-connector-svg" preserveAspectRatio="none" viewBox="0 0 1000 4" aria-hidden="true">
+            <line x1="0" y1="2" x2="1000" y2="2" class="workflow-connector-path" />
+            <line x1="0" y1="2" x2="1000" y2="2" class="workflow-connector-glow" />
+          </svg>
+
+          <div class="workflow-timeline">
+            <!-- Step 1: Discover -->
+            <div class="workflow-step">
+              <div class="workflow-icon-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+                  <path d="M9 18h6"/>
+                  <path d="M10 22h4"/>
+                </svg>
+              </div>
+              <span class="workflow-step-num">STEP 01</span>
+              <h3 class="workflow-step-title">Discover</h3>
+              <p class="workflow-step-desc">Explore curated project ideas or bring your own hackathon concept.</p>
+            </div>
+
+            <!-- Step 2: Plan -->
+            <div class="workflow-step">
+              <div class="workflow-icon-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="16" y1="13" x2="8" y2="13"/>
+                  <line x1="16" y1="17" x2="8" y2="17"/>
+                </svg>
+              </div>
+              <span class="workflow-step-num">STEP 02</span>
+              <h3 class="workflow-step-title">Plan</h3>
+              <p class="workflow-step-desc">Create a structured blueprint with architecture diagrams and tech stacks.</p>
+            </div>
+
+            <!-- Step 3: Collaborate -->
+            <div class="workflow-step">
+              <div class="workflow-icon-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                  <circle cx="9" cy="7" r="4"/>
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+              </div>
+              <span class="workflow-step-num">STEP 03</span>
+              <h3 class="workflow-step-title">Collaborate</h3>
+              <p class="workflow-step-desc">Find teammates with complementary skills and curated learning tools.</p>
+            </div>
+
+            <!-- Step 4: Build & Track -->
+            <div class="workflow-step">
+              <div class="workflow-icon-badge" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+                  <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+                  <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+                </svg>
+              </div>
+              <span class="workflow-step-num">STEP 04</span>
+              <h3 class="workflow-step-title">Build &amp; Track</h3>
+              <p class="workflow-step-desc">Organize sprint tasks, hit milestones, and ship your project with confidence.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Site Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="#hero" class="navbar-brand" style="margin-bottom: 12px;">
+            <span class="brand-sparkle" aria-hidden="true">✦</span>
+            <span>HackPrep</span>
+          </a>
+          <p style="max-width: 320px; line-height: 1.6;">
+            A hackathon preparation platform helping students and beginner developers turn ideas into structured project blueprints.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Platform</h3>
+          <ul class="footer-links">
+            <li><a href="#hero">Overview</a></li>
+            <li><a href="#projects">Popular Projects</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Explore</h3>
+          <ul class="footer-links">
+            <li><a href="#resources" id="footerResourcesLink">Curated Resources</a></li>
+            <li><a href="#teams" id="footerTeamsLink">Team Matchmaking</a></li>
+            <li><a href="https://github.com/salonisingh111/HackPrep-Project" target="_blank" rel="noopener noreferrer">GitHub Repository</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Navigation</h3>
+          <ul class="footer-links">
+            <li><a href="#hero">Back to Top ↑</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 HackPrep. Open platform for hackathon builders.</p>
+        <p style="color: var(--text-dim);">Built for hackers, by hackers.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Developer Auth Modal -->
+  <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="authTitle">Developer Authentication</h2>
+        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+      </div>
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authUsername" class="form-label">Developer Handle / Username</label>
+          <input type="text" id="authUsername" class="form-input" placeholder="e.g. alex_dev" required>
+        </div>
+        <div class="form-feedback" id="authFeedback"></div>
+        <button type="submit" class="btn-primary" style="width: 100%; margin-top: var(--space-2);">
+          Connect Session
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Blueprint Specification Detail Modal -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="modalDetailTitle">
+    <div class="modal-panel" style="max-width: 600px;">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modalDetailTitle">Blueprint Specification</h2>
+          <span class="card-meta" id="modalDetailDomain" style="display: block; margin-top: 4px;"></span>
+        </div>
+        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+      </div>
+      <div>
+        <p id="modalDetailSummary" style="margin-bottom: var(--space-3); color: var(--text-primary);"></p>
+        <div style="margin-bottom: var(--space-3);">
+          <span style="font-family: var(--font-family-mono); color: var(--accent-mint); display: block; margin-bottom: 4px; font-size: 12px; letter-spacing: 0.04em;">TARGET ARCHITECTURE</span>
+          <code id="modalDetailArchitecture" style="background: var(--bg-surface); padding: 8px 12px; border-radius: 6px; display: block; font-size: 13px; border: 1px solid var(--border-subtle); color: var(--text-primary);"></code>
+        </div>
+        <div style="margin-bottom: var(--space-3);">
+          <span style="font-family: var(--font-family-mono); color: var(--text-muted); display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.04em;">RECOMMENDED STACK</span>
+          <div class="badge-group" id="modalDetailStack"></div>
+        </div>
+        <div>
+          <span style="font-family: var(--font-family-mono); color: var(--text-primary); display: block; margin-bottom: 6px; font-size: 12px; letter-spacing: 0.04em;">ROADMAP MILESTONES</span>
+          <ul id="modalDetailMilestones" style="list-style: none; padding: 0;"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feature Notice Modal -->
+  <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title" id="infoModalTitle">Feature Notice</h2>
+        <button class="modal-close-btn" aria-label="Close dialog">✕</button>
+      </div>
+      <p id="infoModalMessage" style="color: var(--text-muted); line-height: 1.6; margin-bottom: var(--space-3);"></p>
+      <button class="btn-primary" id="infoModalDismissBtn" style="width: 100%;">
+        Got it
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

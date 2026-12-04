@@ -1,0 +1,83 @@
+/* HackPrep Button System */
+button,
+.btn-primary,
+.btn-secondary {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  min-height: var(--min-touch-target);
+  min-width: var(--min-touch-target);
+  padding: 0 var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  text-decoration: none;
+  transition: all var(--transition-micro);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Primary CTA - Soft Mint */
+.btn-primary {
+  background-color: var(--accent-mint);
+  color: #050B09;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--accent-secondary);
+  color: #050B09;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px var(--accent-mint-glow);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Secondary CTA - Outlined / Dark Surface */
+.btn-secondary {
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--border-highlight);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.btn-secondary:active:not(:disabled) {
+  background-color: var(--bg-card);
+}
+
+/* Circle Icon Button (Min 44x44px touch target) */
+.btn-circle {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-micro);
+}
+
+.btn-circle:hover {
+  border-color: var(--accent-mint);
+  color: var(--accent-mint);
+  background-color: var(--bg-card-hover);
+}
