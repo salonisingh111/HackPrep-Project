@@ -2,9 +2,9 @@ import Link from "next/link";
 import { ArrowLeft, Layers } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { IdeaHandoffBanner } from "./IdeaHandoffBanner";
 
 interface ToolPlaceholderProps {
   toolName: string;
@@ -41,6 +41,7 @@ export async function ToolPlaceholder({
             <CardDescription>{summary}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            <IdeaHandoffBanner />
             <div className="rounded-xl border border-[#9BEBC7]/15 bg-[#050B09]/80 p-4 text-sm text-[#A5B0AA]">
               Dedicated route for <strong className="text-[#F4F5F2]">{toolName}</strong>. Server-side
               Gemini integration and interactive workspace state will be built directly on this route.
@@ -54,7 +55,6 @@ export async function ToolPlaceholder({
           </CardContent>
         </Card>
       </main>
-      <Footer />
     </>
   );
 }

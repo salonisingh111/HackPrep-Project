@@ -6,7 +6,6 @@ import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -122,7 +121,6 @@ export default function ForgotPasswordPage() {
           </CardContent>
         </Card>
       </main>
-      <Footer />
     </>
   );
 }

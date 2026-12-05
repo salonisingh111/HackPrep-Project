@@ -1,5 +1,4 @@
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { LoginCard } from "@/components/auth/LoginCard";
 import { sanitizeRedirectPath } from "@/lib/supabase/config";
 
@@ -28,7 +27,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           />
         </div>
       </main>
-      <Footer />
     </>
   );
 }

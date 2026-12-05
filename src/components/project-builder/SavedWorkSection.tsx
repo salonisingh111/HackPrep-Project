@@ -1,5 +1,9 @@
+"use client";
+
+import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, FolderPlus } from "lucide-react";
+import { readLocalSavedIdeas } from "@/lib/project-builder/local-saved-ideas";
 
 export interface SavedProjectRow {
   id: string;
@@ -13,6 +17,22 @@ interface SavedWorkSectionProps {
 }
 
 export function SavedWorkSection({ projects }: SavedWorkSectionProps) {
+  const [displayProjects, setDisplayProjects] = React.useState<SavedProjectRow[]>(projects);
+
+  React.useEffect(() => {
+    if (projects.length > 0) {
+      setDisplayProjects(projects);
+      return;
+    }
+    const localRows = readLocalSavedIdeas().slice(0, 5).map((item) => ({
+      id: item.id,
+      title: item.title,
+      idea_summary: item.tagline,
+      updated_at: item.updatedAt,
+    }));
+    setDisplayProjects(localRows);
+  }, [projects]);
+
   return (
     <section aria-labelledby="saved-work-heading" className="space-y-5">
       <div className="flex flex-col items-start gap-3 md:flex-row md:items-end md:justify-between">
@@ -43,9 +63,9 @@ export function SavedWorkSection({ projects }: SavedWorkSectionProps) {
           <div className="col-span-1 text-right">Open</div>
         </div>
 
-        {projects.length > 0 ? (
+        {displayProjects.length > 0 ? (
           <div className="divide-y divide-[#9BEBC7]/10">
-            {projects.map((project) => (
+            {displayProjects.map((project) => (
               <div
                 key={project.id}
                 className="grid gap-3 px-6 py-4 md:grid-cols-12 md:items-center"
@@ -54,7 +74,7 @@ export function SavedWorkSection({ projects }: SavedWorkSectionProps) {
                   <p className="text-sm font-semibold text-[#F4F5F2]">{project.title}</p>
                   <p className="truncate text-xs text-[#A5B0AA]">{project.idea_summary}</p>
                 </div>
-                <div className="text-xs text-[#A5B0AA] md:col-span-2">Blueprint</div>
+                <div className="text-xs text-[#A5B0AA] md:col-span-2">Idea</div>
                 <div className="text-xs text-[#A5B0AA] md:col-span-2">
                   {new Date(project.updated_at).toLocaleDateString()}
                 </div>

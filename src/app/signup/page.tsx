@@ -1,5 +1,4 @@
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { SignUpForm } from "@/components/auth/SignUpForm";
 import { sanitizeRedirectPath } from "@/lib/supabase/config";
 
@@ -25,7 +24,6 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
           <SignUpForm redirectTo={redirectTo} />
         </div>
       </main>
-      <Footer />
     </>
   );
 }

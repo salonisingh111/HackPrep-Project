@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowLeft, Layers } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -60,7 +59,6 @@ export async function ModulePlaceholder({
           </CardContent>
         </Card>
       </main>
-      <Footer />
     </>
   );
 }
