@@ -8,30 +8,12 @@ interface CookieEntry {
   options: CookieOptions;
 }
 
-const PROTECTED_PREFIXES = [
-  "/dashboard",
-  "/project-builder",
-  "/team-hub",
-  "/resource-hub",
-  "/project-workspace",
-];
-
-function buildLoginRedirect(request: NextRequest, targetPath: string): NextResponse {
-  const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = "/login";
-  loginUrl.search = "";
-  loginUrl.searchParams.set("redirectTo", targetPath);
-  return NextResponse.redirect(loginUrl);
-}
-
 export async function updateSupabaseSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
-  const pathname = request.nextUrl.pathname;
-  const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
-
   const { url, anonKey, isConfigured } = getSupabasePublicConfig();
+
   if (!isConfigured) {
-    return isProtected ? buildLoginRedirect(request, pathname) : response;
+    return response;
   }
 
   const supabase = createServerClient(url, anonKey, {
@@ -49,13 +31,8 @@ export async function updateSupabaseSession(request: NextRequest): Promise<NextR
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (isProtected && !user) {
-    return buildLoginRedirect(request, pathname);
-  }
+  // Refresh session cookies when configured; direct page access is open for now.
+  await supabase.auth.getUser();
 
   return response;
 }

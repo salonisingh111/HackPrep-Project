@@ -46,8 +46,8 @@ export function Navbar({ initialUserEmail = null }: NavbarProps) {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-[#9BEBC7]/10 bg-[#050B09]/80 backdrop-blur-md">
-        <div className="mx-auto flex min-h-[76px] w-[min(92vw,1340px)] items-center justify-between gap-4">
+      <header className="fixed left-0 top-0 z-50 w-full border-b border-[#9BEBC7]/15 bg-[#050B09]/90 backdrop-blur-md">
+        <div className="mx-auto flex h-[76px] w-[min(92vw,1340px)] items-center justify-between gap-4">
           <BrandLogo />
 
           <nav aria-label="Main Navigation" className="hidden items-center gap-1 lg:flex">
@@ -71,9 +71,9 @@ export function Navbar({ initialUserEmail = null }: NavbarProps) {
             })}
           </nav>
 
-          <div className="hidden items-center gap-2.5 lg:flex">
+          <div className="flex items-center gap-2 sm:gap-2.5">
             {userEmail ? (
-              <>
+              <div className="hidden items-center gap-2.5 md:flex">
                 <span className="max-w-[180px] truncate text-xs text-[#A5B0AA]" title={userEmail}>
                   {userEmail}
                 </span>
@@ -81,7 +81,7 @@ export function Navbar({ initialUserEmail = null }: NavbarProps) {
                   <LogOut className="h-4 w-4" />
                   Log Out
                 </Button>
-              </>
+              </div>
             ) : (
               <>
                 <Button
@@ -89,32 +89,33 @@ export function Navbar({ initialUserEmail = null }: NavbarProps) {
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsLoginModalOpen(true)}
+                  className="hidden md:inline-flex"
                 >
                   Log In
                 </Button>
-                <Button asChild size="sm">
+                <Button asChild size="sm" className="px-3.5 sm:px-4">
                   <Link href="/signup">Get Started</Link>
                 </Button>
               </>
             )}
-          </div>
 
-          <button
-            type="button"
-            aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={isMobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#9BEBC7]/15 bg-[#101B16] text-[#F4F5F2] transition-colors duration-150 hover:border-[#62E6AE]/45 lg:hidden"
-          >
-            {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+            <button
+              type="button"
+              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#9BEBC7]/15 bg-[#101B16] text-[#F4F5F2] transition-colors duration-150 hover:border-[#62E6AE]/45 lg:hidden"
+            >
+              {isMobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {isMobileMenuOpen && (
           <div
             id="mobile-nav-drawer"
-            className="border-t border-[#9BEBC7]/15 bg-[#050B09]/95 px-4 py-4 backdrop-blur-lg lg:hidden"
+            className="max-h-[calc(100vh-76px)] overflow-y-auto border-t border-[#9BEBC7]/15 bg-[#050B09]/95 px-4 py-4 backdrop-blur-lg lg:hidden"
           >
             <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
