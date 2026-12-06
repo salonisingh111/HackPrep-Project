@@ -1,18 +1,28 @@
+import { HeroAuthCard } from "./hero/HeroAuthCard";
 import { HeroContent } from "./hero/HeroContent";
-import { PlatformVisualization } from "./hero/PlatformVisualization";
+import { HeroFeatureStrip } from "./hero/HeroFeatureStrip";
 
-export function HeroSection() {
+interface HeroSectionProps {
+  initialUserEmail?: string | null;
+}
+
+export function HeroSection({ initialUserEmail = null }: HeroSectionProps) {
   return (
-    <section aria-labelledby="hero-heading" className="relative overflow-hidden py-12 lg:py-20">
-      <div className="mx-auto grid w-[min(92vw,1340px)] items-center gap-12 lg:grid-cols-[0.94fr_1.06fr] lg:gap-10">
+    <section
+      aria-labelledby="hero-heading"
+      className="relative flex flex-col justify-between overflow-hidden pb-6 pt-6 lg:min-h-screen lg:pb-6 lg:pt-8"
+    >
+      <div className="mx-auto my-auto grid w-[min(92vw,1340px)] items-center gap-10 lg:grid-cols-[1.06fr_0.94fr] lg:gap-12">
         <div>
           <HeroContent />
         </div>
 
         <div>
-          <PlatformVisualization />
+          <HeroAuthCard initialUserEmail={initialUserEmail} />
         </div>
       </div>
+
+      <HeroFeatureStrip />
     </section>
   );
 }

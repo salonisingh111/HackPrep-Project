@@ -91,6 +91,27 @@
   }
 }
 
+@keyframes hp-orbit-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hp-accent-sweep {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scaleX(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1.03);
+  }
+}
+
 .hp-wave-slow {
   animation: wave-drift-slow 38s linear infinite;
   will-change: transform;
@@ -120,6 +141,23 @@
 .hp-orbit-dash {
   stroke-dasharray: 6 10;
   animation: hp-orbit-dash 14s linear infinite;
+}
+
+.hp-orbit-rotate-slow {
+  animation: hp-orbit-rotate 46s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hp-orbit-rotate-reverse {
+  animation: hp-orbit-rotate 62s linear infinite reverse;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hp-accent-sweep {
+  animation: hp-accent-sweep 4.5s ease-in-out infinite;
+  transform-origin: left center;
 }
 
 .hp-wave-glow {
@@ -170,6 +208,9 @@
   .hp-float-slow,
   .hp-orbit-pulse,
   .hp-orbit-dash,
+  .hp-orbit-rotate-slow,
+  .hp-orbit-rotate-reverse,
+  .hp-accent-sweep,
   .hp-wave-particle {
     animation: none;
   }
@@ -185,6 +226,9 @@
   .hp-float-slow,
   .hp-orbit-pulse,
   .hp-orbit-dash,
+  .hp-orbit-rotate-slow,
+  .hp-orbit-rotate-reverse,
+  .hp-accent-sweep,
   .hp-wave-particle {
     animation: none !important;
   }

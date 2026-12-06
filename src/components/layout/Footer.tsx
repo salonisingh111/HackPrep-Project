@@ -19,9 +19,9 @@ export function Footer() {
             <h3 className="mb-4 text-sm font-semibold text-[#F4F5F2]">Modules</h3>
             <ul className="space-y-1">
               {NAV_ITEMS.filter((item) => item.href !== "/").map((item) => (
-                <li key={item.href}>
+                <li key={item.label}>
                   <Link
-                    href={item.href}
+                    href="#modules"
                     className="inline-flex min-h-[40px] items-center text-sm text-[#A5B0AA] transition-colors duration-150 hover:text-[#62E6AE]"
                   >
                     {item.label}
@@ -44,7 +44,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/login"
+                  href="#hero-login"
                   className="inline-flex min-h-[40px] items-center text-sm text-[#A5B0AA] transition-colors duration-150 hover:text-[#62E6AE]"
                 >
                   Log In
@@ -52,7 +52,7 @@ export function Footer() {
               </li>
               <li>
                 <Link
-                  href="/signup"
+                  href="#hero-login"
                   className="inline-flex min-h-[40px] items-center text-sm text-[#A5B0AA] transition-colors duration-150 hover:text-[#62E6AE]"
                 >
                   Sign Up

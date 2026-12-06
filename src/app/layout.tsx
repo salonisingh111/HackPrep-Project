@@ -25,7 +25,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[#050B09] text-[#F4F5F2] antialiased selection:bg-[#62E6AE]/25 selection:text-[#F4F5F2]">
         <WaveBackground />
-        <div className="relative z-10 flex min-h-screen flex-col pt-[76px]">{children}</div>
+        <div className="relative z-10 flex min-h-screen flex-col">{children}</div>
       </body>
     </html>
   );

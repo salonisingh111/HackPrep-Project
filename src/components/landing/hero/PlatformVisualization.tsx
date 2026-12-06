@@ -1,78 +1,63 @@
-import {
-  BookOpen,
-  ChartNoAxesColumnIncreasing,
-  ClipboardCheck,
-  Lightbulb,
-  Users,
-} from "lucide-react";
-import { CentralPlatformCard } from "./CentralPlatformCard";
-import { ModuleFloatingCard } from "./ModuleFloatingCard";
-import { OrbitalConnections } from "./OrbitalConnections";
+"use client";
 
-const FLOATING_MODULES = [
-  {
-    title: "Project Builder",
-    description: "Turn ideas into actionable plans.",
-    href: "/project-builder",
-    icon: Lightbulb,
-    desktopPosition: "md:absolute md:left-4 md:top-3 md:z-20 md:w-[215px]",
-  },
-  {
-    title: "Team Hub",
-    description: "Find and build your team.",
-    href: "/team-hub",
-    icon: Users,
-    desktopPosition: "md:absolute md:right-3 md:top-6 md:z-20 md:w-[205px]",
-  },
-  {
-    title: "Resource Hub",
-    description: "Explore tools and resources.",
-    href: "/resource-hub",
-    icon: BookOpen,
-    desktopPosition: "md:absolute md:left-0 md:top-[196px] md:z-20 md:w-[205px]",
-  },
-  {
-    title: "Project Workspace",
-    description: "Manage tasks and track progress.",
-    href: "/project-workspace",
-    icon: ClipboardCheck,
-    desktopPosition: "md:absolute md:right-0 md:top-[206px] md:z-20 md:w-[215px]",
-  },
-  {
-    title: "Dashboard",
-    description: "Your hackathon control center.",
-    href: "/dashboard",
-    icon: ChartNoAxesColumnIncreasing,
-    desktopPosition:
-      "md:absolute md:bottom-3 md:left-1/2 md:z-20 md:w-[235px] md:-translate-x-1/2",
-  },
-] as const;
+import * as React from "react";
+import { UniverseCoreNode } from "./UniverseCoreNode";
+import { UniverseOrbitalSvg } from "./UniverseOrbitalSvg";
+import { UniverseReadout } from "./UniverseReadout";
+import { UniverseStageNode } from "./UniverseStageNode";
+import { JOURNEY_STAGES, type JourneyStageId } from "./journey-data";
 
 export function PlatformVisualization() {
+  const [activeStageId, setActiveStageId] = React.useState<JourneyStageId>("idea");
+
+  const activeStage =
+    JOURNEY_STAGES.find((stage) => stage.id === activeStageId) ?? JOURNEY_STAGES[0];
+
   return (
-    <div
-      aria-label="HackPrep connected platform and five module links"
-      className="relative flex flex-col items-center gap-6 md:min-h-[480px] md:justify-center lg:min-h-[510px]"
-    >
-      <OrbitalConnections />
+    <div aria-label="The HackPrep Project Universe interactive visualization" className="relative">
+      {/* Ambient radial lighting behind the orbital universe */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#62E6AE]/10 blur-3xl"
+      />
 
-      <div className="relative z-10 w-full md:-mt-6">
-        <CentralPlatformCard />
-      </div>
+      {/* Desktop / Tablet Orbital Universe */}
+      <div className="relative mx-auto hidden aspect-[640/470] w-full max-w-[560px] xl:max-w-[590px] md:block">
+        <UniverseOrbitalSvg activeStageId={activeStageId} />
 
-      {/* Desktop/Tablet orbital floating placement; clean responsive grid on mobile */}
-      <div className="relative z-20 grid w-full grid-cols-1 gap-3 sm:grid-cols-2 md:contents">
-        {FLOATING_MODULES.map((mod) => (
-          <ModuleFloatingCard
-            key={mod.href}
-            title={mod.title}
-            description={mod.description}
-            href={mod.href}
-            icon={mod.icon}
-            className={mod.desktopPosition}
+        <div className="absolute left-1/2 top-[47.7%] -translate-x-1/2 -translate-y-1/2">
+          <UniverseCoreNode />
+        </div>
+
+        {JOURNEY_STAGES.map((stage) => (
+          <UniverseStageNode
+            key={stage.id}
+            stage={stage}
+            isActive={stage.id === activeStageId}
+            onSelect={setActiveStageId}
+            className={`absolute z-20 w-[168px] -translate-x-1/2 -translate-y-1/2 xl:w-[196px] ${stage.positionClass}`}
           />
         ))}
       </div>
+
+      {/* Mobile Simplified Connected Orbital Stack */}
+      <div className="flex flex-col items-center gap-6 py-2 md:hidden">
+        <UniverseCoreNode />
+
+        <div className="relative w-full space-y-2.5 pl-4 before:absolute before:bottom-4 before:left-1 before:top-4 before:w-px before:bg-gradient-to-b before:from-[#62E6AE]/60 before:via-[#9BEBC7]/30 before:to-transparent">
+          {JOURNEY_STAGES.map((stage) => (
+            <UniverseStageNode
+              key={stage.id}
+              stage={stage}
+              isActive={stage.id === activeStageId}
+              onSelect={setActiveStageId}
+              className="w-full"
+            />
+          ))}
+        </div>
+      </div>
+
+      <UniverseReadout activeStage={activeStage} />
     </div>
   );
 }

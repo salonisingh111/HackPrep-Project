@@ -31,7 +31,6 @@ export async function updateSupabaseSession(request: NextRequest): Promise<NextR
     },
   });
 
-  // Refresh session cookies when configured; direct page access is open for now.
   await supabase.auth.getUser();
 
   return response;
