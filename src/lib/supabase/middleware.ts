@@ -8,7 +8,16 @@ interface CookieEntry {
   options: CookieOptions;
 }
 
-const PROTECTED_PREFIXES = ["/dashboard"] as const;
+const PROTECTED_PREFIXES = [
+  "/dashboard",
+  "/project-builder",
+  "/team-hub",
+  "/resource-hub",
+  "/project-workspace",
+  "/profile",
+  "/settings",
+  "/help",
+] as const;
 
 export async function updateSupabaseSession(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });

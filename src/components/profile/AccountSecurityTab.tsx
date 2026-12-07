@@ -1,0 +1,141 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CheckCircle2, Loader2, LogOut, Trash2 } from "lucide-react";
+import { PasswordField } from "@/components/landing/hero/PasswordField";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DeleteAccountDialog } from "./DeleteAccountDialog";
+
+interface AccountSecurityTabProps {
+  email: string;
+  isEmailVerified: boolean;
+  onEmailUpdated: (nextEmail: string) => void;
+}
+
+export function AccountSecurityTab({ email, isEmailVerified, onEmailUpdated }: AccountSecurityTabProps) {
+  const router = useRouter();
+  const [currentPassword, setCurrentPassword] = React.useState("");
+  const [newPassword, setNewPassword] = React.useState("");
+  const [newEmail, setNewEmail] = React.useState("");
+  const [isBusy, setIsBusy] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+  const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+
+  const handlePasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIsBusy(true);
+    try {
+      const res = await fetch("/api/profile/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "change_password", currentPassword, newPassword }),
+      });
+      const json = (await res.json()) as { data: { message?: string } | null; error: string | null };
+      if (!res.ok || json.error) {
+        setErrorMessage(json.error ?? "Failed to update password.");
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setSuccessMessage(json.data?.message ?? "Password updated.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleEmailUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    setIsBusy(true);
+    try {
+      const res = await fetch("/api/profile/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_email", newEmail }),
+      });
+      const json = (await res.json()) as { data: { email?: string; message?: string } | null; error: string | null };
+      if (!res.ok || json.error || !json.data?.email) {
+        setErrorMessage(json.error ?? "Failed to update email.");
+        return;
+      }
+      onEmailUpdated(json.data.email);
+      setNewEmail("");
+      setSuccessMessage(json.data.message ?? "Email updated.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setErrorMessage(null);
+    setIsBusy(true);
+    try {
+      const res = await fetch("/api/profile/account", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteConfirmText }),
+      });
+      const json = (await res.json()) as { data: unknown; error: string | null };
+      if (!res.ok || json.error) {
+        setErrorMessage(json.error ?? "Could not delete account.");
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9BEBC7]/10 pb-4">
+        <div>
+          <h2 className="text-lg font-bold text-[#F4F5F2]">Account & Security</h2>
+          <p className="text-xs text-[#A5B0AA]">Password, registered email verification, logout, and account removal.</p>
+        </div>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9BEBC7]/20 bg-[#0B1511] px-3 py-1 text-xs font-medium text-[#9BEBC7]">
+          <CheckCircle2 className="h-3.5 w-3.5 text-[#62E6AE]" aria-hidden="true" />
+          {isEmailVerified ? "Email Verified" : "Verification Pending"}
+        </span>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <form onSubmit={handlePasswordChange} className="space-y-3 rounded-xl border border-[#9BEBC7]/12 bg-[#0B1511]/80 p-4">
+          <h3 className="text-sm font-semibold text-[#F4F5F2]">Change Password</h3>
+          <PasswordField id="sec-cur-pw" label="Current Password" autoComplete="current-password" placeholder="Enter current password" value={currentPassword} isDisabled={isBusy} onChange={setCurrentPassword} />
+          <PasswordField id="sec-new-pw" label="New Password" autoComplete="new-password" placeholder="Minimum 6 characters" value={newPassword} isDisabled={isBusy} onChange={setNewPassword} />
+          <Button type="submit" size="sm" disabled={isBusy}>{isBusy && <Loader2 className="h-4 w-4 animate-spin" />}Update Password</Button>
+        </form>
+
+        <form onSubmit={handleEmailUpdate} className="space-y-3 rounded-xl border border-[#9BEBC7]/12 bg-[#0B1511]/80 p-4">
+          <h3 className="text-sm font-semibold text-[#F4F5F2]">Update Email</h3>
+          <p className="text-xs text-[#A5B0AA]">Current email: <span className="text-[#F4F5F2]">{email}</span></p>
+          <div className="space-y-1.5"><Label htmlFor="sec-new-email">New Email Address</Label><Input id="sec-new-email" type="email" placeholder="new@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} disabled={isBusy} /></div>
+          <Button type="submit" size="sm" variant="secondary" disabled={isBusy}>Update Email</Button>
+        </form>
+      </div>
+
+      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
+      {successMessage && <p role="status" className="rounded-lg border border-[#62E6AE]/35 bg-[#0B1511] px-3 py-2 text-xs text-[#9BEBC7]">{successMessage}</p>}
+
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#9BEBC7]/10 pt-4">
+        <Button asChild variant="secondary"><Link href="/logout"><LogOut className="h-4 w-4" /> Account Logout</Link></Button>
+        <Button type="button" variant="ghost" onClick={() => setIsDeleteOpen(true)} className="text-rose-300 hover:bg-rose-950/40 hover:text-rose-200">
+          <Trash2 className="h-4 w-4" /> Delete Account
+        </Button>
+      </div>
+
+      <DeleteAccountDialog isOpen={isDeleteOpen} confirmText={deleteConfirmText} isBusy={isBusy} onOpenChange={setIsDeleteOpen} onConfirmTextChange={setDeleteConfirmText} onConfirmDelete={handleDeleteAccount} />
+    </div>
+  );
+}

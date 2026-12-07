@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
-import { DashboardLogoutButton } from "@/components/auth/DashboardLogoutButton";
+import { loadDashboardData } from "@/lib/dashboard/load-dashboard-data";
+import { DashboardClient } from "@/components/dashboard/DashboardClient";
 
 export default async function DashboardPage() {
   const user = await getAuthenticatedUser();
@@ -8,12 +9,21 @@ export default async function DashboardPage() {
     redirect("/?redirectTo=%2Fdashboard");
   }
 
+  const dashboardData = await loadDashboardData(user.id);
+  const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
+  const formattedDate = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
+
   return (
-    <main className="relative z-20 flex min-h-screen w-full flex-col items-center justify-center gap-6 bg-white px-4 text-neutral-900">
-      <h1 className="text-center text-3xl font-semibold tracking-tight text-neutral-900">
-        system login
-      </h1>
-      <DashboardLogoutButton />
-    </main>
+    <DashboardClient
+      userName={displayName}
+      userEmail={user.email}
+      formattedDate={formattedDate}
+      initialData={dashboardData}
+    />
   );
 }
