@@ -8,24 +8,25 @@ export interface SessionUser {
   fullName: string;
 }
 
-const SESSION_COOKIE_NAME = "hackprep_session";
-const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+export const SESSION_COOKIE_NAME = "hackprep_session";
+const PERSISTENT_TTL_SECONDS = 60 * 60 * 24 * 30;
+const EPHEMERAL_TTL_SECONDS = 60 * 60 * 12;
 
 function getSigningSecret(): string {
-  const configured =
+  return (
     process.env.SESSION_SECRET?.trim() ||
     process.env.SUPABASE_SECRET_KEY?.trim() ||
     process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
-    "hackprep-dev-fallback-secret";
-  return configured;
+    "hackprep-dev-fallback-secret"
+  );
 }
 
 function signPayload(encodedPayload: string): string {
   return createHmac("sha256", getSigningSecret()).update(encodedPayload).digest("base64url");
 }
 
-export function createSessionToken(user: SessionUser): string {
-  const expiresAt = Date.now() + SESSION_TTL_SECONDS * 1000;
+export function createSessionToken(user: SessionUser, ttlSeconds: number): string {
+  const expiresAt = Date.now() + ttlSeconds * 1000;
   const payload = JSON.stringify({ ...user, exp: expiresAt });
   const encoded = Buffer.from(payload, "utf8").toString("base64url");
   const signature = signPayload(encoded);
@@ -71,14 +72,15 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return verifySessionToken(cookieStore.get(SESSION_COOKIE_NAME)?.value);
 }
 
-export async function setSessionCookie(user: SessionUser): Promise<void> {
+export async function setSessionCookie(user: SessionUser, isRemembered = true): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(user), {
+  const ttlSeconds = isRemembered ? PERSISTENT_TTL_SECONDS : EPHEMERAL_TTL_SECONDS;
+  cookieStore.set(SESSION_COOKIE_NAME, createSessionToken(user, ttlSeconds), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    ...(isRemembered ? { maxAge: PERSISTENT_TTL_SECONDS } : {}),
   });
 }
 

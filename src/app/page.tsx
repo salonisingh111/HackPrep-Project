@@ -1,69 +1,32 @@
-import { getSessionUser } from "@/lib/auth/session";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { Footer } from "@/components/layout/Footer";
-import { HeroSection } from "@/components/landing/HeroSection";
-import { WhatIsHackPrep } from "@/components/landing/WhatIsHackPrep";
-import { ModulesSection } from "@/components/landing/ModulesSection";
-import { WorkflowSection } from "@/components/landing/WorkflowSection";
-import {
-  WinnersPreviewSection,
-  type VerifiedWinnerRecord,
-} from "@/components/landing/WinnersPreviewSection";
-import { FinalCtaSection } from "@/components/landing/FinalCtaSection";
+import { redirect } from "next/navigation";
+import { getAuthenticatedUser } from "@/lib/auth/authenticated";
+import { sanitizeRedirectPath } from "@/lib/supabase/config";
+import { LoginPageView } from "@/components/auth/LoginPageView";
 
-async function loadVerifiedWinners(
-  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>
-): Promise<VerifiedWinnerRecord[]> {
-  if (!supabase) return [];
-
-  try {
-    const { data, error } = await supabase
-      .from("hackathon_winners")
-      .select(
-        "id, hackathon_name, organizer, year, project_name, problem_domain, problem_statement, description, tech_stack, repo_or_demo_url"
-      )
-      .eq("is_verified", true)
-      .order("year", { ascending: false })
-      .limit(3);
-
-    if (error || !Array.isArray(data)) {
-      return [];
-    }
-
-    return data as VerifiedWinnerRecord[];
-  } catch {
-    return [];
-  }
+interface RootLoginPageProps {
+  searchParams: Promise<{
+    redirectTo?: string;
+    next?: string;
+    registered?: string;
+    email?: string;
+  }>;
 }
 
-export default async function HomePage() {
-  const sessionUser = await getSessionUser();
-  const supabase = await createSupabaseServerClient();
-  let userEmail: string | null = sessionUser?.email ?? null;
+export default async function HomePage({ searchParams }: RootLoginPageProps) {
+  const params = await searchParams;
+  const redirectTo = sanitizeRedirectPath(params.redirectTo ?? params.next, "/dashboard");
+  const user = await getAuthenticatedUser();
 
-  if (!userEmail && supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    userEmail = user?.email ?? null;
+  if (user) {
+    redirect(redirectTo);
   }
 
-  const verifiedWinners = await loadVerifiedWinners(supabase);
-
   return (
-    <>
-      <main className="flex-1">
-        <HeroSection initialUserEmail={userEmail} />
-        <WhatIsHackPrep />
-        <ModulesSection />
-        <WorkflowSection />
-        <WinnersPreviewSection
-          winners={verifiedWinners}
-          isSupabaseConfigured={Boolean(supabase)}
-        />
-        <FinalCtaSection />
-      </main>
-      <Footer />
-    </>
+    <LoginPageView
+      redirectTo={redirectTo}
+      isRedirectedFromProtected={Boolean(params.redirectTo ?? params.next)}
+      initialEmail={typeof params.email === "string" ? params.email : ""}
+      isRegisteredNotice={params.registered === "1"}
+    />
   );
 }

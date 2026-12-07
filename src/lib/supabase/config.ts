@@ -3,6 +3,7 @@ export interface SupabasePublicConfig {
   anonKey: string;
   isConfigured: boolean;
   isGoogleOAuthEnabled: boolean;
+  isGitHubOAuthEnabled: boolean;
 }
 
 export function getSupabasePublicConfig(): SupabasePublicConfig {
@@ -14,6 +15,7 @@ export function getSupabasePublicConfig(): SupabasePublicConfig {
     anonKey,
     isConfigured: url.length > 0 && anonKey.length > 0,
     isGoogleOAuthEnabled: process.env.NEXT_PUBLIC_SUPABASE_GOOGLE_ENABLED === "true",
+    isGitHubOAuthEnabled: process.env.NEXT_PUBLIC_SUPABASE_GITHUB_ENABLED === "true",
   };
 }
 

@@ -70,8 +70,18 @@ export function WaveBackground() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050B09]"
     >
-      {/* Multi-zone deep emerald radial ambiance */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_55%_at_72%_16%,rgba(28,92,65,0.24),transparent_65%),radial-gradient(ellipse_65%_45%_at_18%_45%,rgba(20,74,52,0.16),transparent_65%),radial-gradient(ellipse_70%_50%_at_60%_85%,rgba(24,84,60,0.18),transparent_70%)]" />
+      {/* Multi-zone deep emerald radial ambiance with subtle slow shift */}
+      <div className="hp-ambient-shift absolute -inset-[4%] bg-[radial-gradient(ellipse_78%_55%_at_72%_18%,rgba(28,92,65,0.28),transparent_65%),radial-gradient(ellipse_62%_48%_at_20%_46%,rgba(20,74,52,0.18),transparent_65%),radial-gradient(ellipse_70%_50%_at_58%_85%,rgba(24,84,60,0.2),transparent_70%)]" />
+
+      {/* Low-contrast geometric depth lines */}
+      <div
+        className="absolute inset-0 opacity-[0.38]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(155, 235, 199, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(155, 235, 199, 0.03) 1px, transparent 1px)",
+          backgroundSize: "96px 96px",
+        }}
+      />
 
       {/* Layer 1: Upper flowing ribbon + glowing strokes + particles */}
       <div

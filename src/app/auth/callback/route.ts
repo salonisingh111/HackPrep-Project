@@ -7,7 +7,7 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const redirectTo = sanitizeRedirectPath(
     searchParams.get("redirectTo") ?? searchParams.get("next"),
-    "/"
+    "/dashboard"
   );
 
   if (code) {
@@ -20,5 +20,5 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(`${origin}/#hero-login`);
+  return NextResponse.redirect(`${origin}/?redirectTo=${encodeURIComponent(redirectTo)}`);
 }

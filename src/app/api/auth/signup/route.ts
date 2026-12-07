@@ -4,7 +4,6 @@ import {
   hashPassword,
   mapLoginDatabaseError,
 } from "@/lib/auth/login-database";
-import { setSessionCookie } from "@/lib/auth/session";
 
 interface SignUpBody {
   fullName?: unknown;
@@ -88,7 +87,6 @@ export async function POST(request: NextRequest) {
       fullName: String(created.full_name ?? fullName),
     };
 
-    await setSessionCookie(user);
     return NextResponse.json({ data: { user }, error: null }, { status: 201 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Authentication service error.";

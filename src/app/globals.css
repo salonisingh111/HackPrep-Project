@@ -112,6 +112,18 @@
   }
 }
 
+@keyframes hp-ambient-shift {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(2%, -1.5%, 0) scale(1.04);
+  }
+}
+
 .hp-wave-slow {
   animation: wave-drift-slow 38s linear infinite;
   will-change: transform;
@@ -158,6 +170,11 @@
 .hp-accent-sweep {
   animation: hp-accent-sweep 4.5s ease-in-out infinite;
   transform-origin: left center;
+}
+
+.hp-ambient-shift {
+  animation: hp-ambient-shift 18s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .hp-wave-glow {
@@ -211,6 +228,7 @@
   .hp-orbit-rotate-slow,
   .hp-orbit-rotate-reverse,
   .hp-accent-sweep,
+  .hp-ambient-shift,
   .hp-wave-particle {
     animation: none;
   }
@@ -229,6 +247,7 @@
   .hp-orbit-rotate-slow,
   .hp-orbit-rotate-reverse,
   .hp-accent-sweep,
+  .hp-ambient-shift,
   .hp-wave-particle {
     animation: none !important;
   }

@@ -10,6 +10,7 @@ import { setSessionCookie } from "@/lib/auth/session";
 interface LoginBody {
   email?: unknown;
   password?: unknown;
+  rememberMe?: unknown;
 }
 
 export async function POST(request: NextRequest) {
@@ -22,6 +23,7 @@ export async function POST(request: NextRequest) {
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
+  const isRemembered = typeof body.rememberMe === "boolean" ? body.rememberMe : true;
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json(
@@ -65,7 +67,7 @@ export async function POST(request: NextRequest) {
       fullName: record.full_name ?? "",
     };
 
-    await setSessionCookie(user);
+    await setSessionCookie(user, isRemembered);
     return NextResponse.json({ data: { user }, error: null }, { status: 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Authentication service error.";
