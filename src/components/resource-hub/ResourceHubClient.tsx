@@ -1,0 +1,121 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { Bookmark, BookOpen, ExternalLink, Plus, Search, Trash2, Trophy } from "lucide-react";
+import type { HackathonWinnerItem, PublicResourceItem, ResourceBookmarkItem } from "@/lib/resources/server";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+const CATEGORIES = ["All Resources", "APIs", "Frameworks", "Datasets", "Hackathon Archive"] as const;
+
+interface ResourceHubClientProps {
+  resources: PublicResourceItem[];
+  winners: HackathonWinnerItem[];
+  bookmarks: ResourceBookmarkItem[];
+}
+
+export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHubClientProps) {
+  const router = useRouter();
+  const [query, setQuery] = React.useState("");
+  const [category, setCategory] = React.useState<string>("All Resources");
+  const [title, setTitle] = React.useState("");
+  const [url, setUrl] = React.useState("");
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+
+  const qLower = query.trim().toLowerCase();
+  const filteredResources = resources.filter((r) => {
+    const catOk = category === "All Resources" || r.category.toLowerCase() === category.toLowerCase();
+    const qOk = !qLower || `${r.title} ${r.description} ${r.category}`.toLowerCase().includes(qLower);
+    return catOk && qOk;
+  });
+
+  const saveBookmark = async (payload: { title: string; url: string; category: string; resourceId?: string; resourceKey?: string }) => {
+    setErrorMsg(null);
+    const res = await fetch("/api/resources/bookmarks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json()) as { error: string | null };
+    if (!res.ok || json.error) { setErrorMsg(json.error ?? "Failed to save bookmark."); return; }
+    setTitle("");
+    setUrl("");
+    router.refresh();
+  };
+
+  const removeBookmark = async (id: string) => {
+    const res = await fetch("/api/resources/bookmarks", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) { setErrorMsg("Failed to remove bookmark."); return; }
+    router.refresh();
+  };
+
+  return (
+    <div className="mx-auto max-w-[1320px] space-y-6">
+      <section className="rounded-2xl border border-border-main bg-bg-card p-6">
+        <h1 className="text-2xl font-bold text-text-main">Resource Hub</h1>
+        <p className="mt-1 text-sm text-text-secondary">Explore verified APIs, frameworks, datasets, winners archive, and save personal bookmarks.</p>
+        <div className="relative mt-4 max-w-xl">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search resources" placeholder="Search APIs, SDKs, datasets, or winning projects..." className="pl-9" />
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {CATEGORIES.map((cat) => (
+            <button key={cat} type="button" onClick={() => setCategory(cat)} className={cn("min-h-[36px] rounded-full border px-3 text-xs font-medium", category === cat ? "border-accent-primary/45 bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary hover:text-text-main")}>{cat}</button>
+          ))}
+        </div>
+      </section>
+
+      {errorMsg && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">{errorMsg}</p>}
+
+      <section className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
+        <div className="flex items-center gap-2 text-sm font-semibold text-text-main"><Bookmark className="h-4 w-4 text-accent-primary" /> Saved Resource Bookmarks ({bookmarks.length})</div>
+        <form onSubmit={(e) => { e.preventDefault(); void saveBookmark({ title, url, category: "Custom" }); }} className="grid gap-3 sm:grid-cols-[1fr_1.2fr_auto]">
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Bookmark title..." aria-label="Bookmark title" />
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.example.com" aria-label="Bookmark URL" />
+          <Button type="submit" variant="secondary" disabled={!title.trim()}><Plus className="h-4 w-4" /> Save Bookmark</Button>
+        </form>
+        {bookmarks.length > 0 ? (
+          <ul className="grid gap-2.5 sm:grid-cols-2">
+            {bookmarks.map((bm) => (
+              <li key={bm.id} className="flex items-center justify-between gap-2 rounded-xl border border-border-main bg-bg-secondary p-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-text-main">{bm.title}</p>
+                  {bm.url && <a href={bm.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-accent-primary hover:underline">Open link <ExternalLink className="h-3 w-3" /></a>}
+                </div>
+                <button type="button" onClick={() => void removeBookmark(bm.id)} aria-label={`Remove ${bm.title}`} className="text-text-muted hover:text-danger-text"><Trash2 className="h-4 w-4" /></button>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-xs text-text-muted">No saved bookmarks yet.</p>}
+      </section>
+
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
+          <div className="flex items-center gap-2 text-base font-semibold text-text-main"><BookOpen className="h-5 w-5 text-accent-primary" /> Verified Developer Resources ({filteredResources.length})</div>
+          {filteredResources.length > 0 ? filteredResources.map((r) => (
+            <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-border-main bg-bg-secondary p-3.5">
+              <div><p className="text-sm font-semibold text-text-main">{r.title}</p><p className="text-xs text-text-secondary">{r.description}</p></div>
+              <Button type="button" size="sm" variant="ghost" onClick={() => void saveBookmark({ title: r.title, url: r.url, category: r.category, resourceId: r.id, resourceKey: `res:${r.id}` })}><Bookmark className="h-3.5 w-3.5" /></Button>
+            </div>
+          )) : <p className="text-xs text-text-secondary">No verified entries in <code className="font-mono">public_resources</code> yet.</p>}
+        </div>
+
+        <div id="hackathon-archive" className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
+          <div className="flex items-center gap-2 text-base font-semibold text-text-main"><Trophy className="h-5 w-5 text-accent-primary" /> Hackathon Winners Archive ({winners.length})</div>
+          {winners.length > 0 ? winners.map((w) => (
+            <div key={w.id} className="rounded-xl border border-border-main bg-bg-secondary p-3.5">
+              <p className="text-sm font-semibold text-text-main">{w.projectName} ({w.year})</p>
+              <p className="text-xs text-text-secondary">{w.hackathonName} · {w.problemStatement}</p>
+            </div>
+          )) : <p className="text-xs text-text-secondary">No verified winning projects in <code className="font-mono">hackathon_winners</code> yet.</p>}
+        </div>
+      </section>
+    </div>
+  );
+}

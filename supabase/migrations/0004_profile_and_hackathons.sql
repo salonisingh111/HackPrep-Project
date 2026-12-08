@@ -1,5 +1,5 @@
 -- HackPrep My Profile & Hackathon Journey Schema
--- Compatible with both login_database integer user IDs and Supabase Auth UUIDs (stored as text user_id).
+-- Idempotent migration compatible with both login_database text IDs and Supabase Auth UUIDs.
 
 create table if not exists public.user_profiles (
   user_id text primary key,
@@ -118,35 +118,35 @@ alter table public.hackathon_participations enable row level security;
 alter table public.hackathon_achievements enable row level security;
 alter table public.hackathon_preparations enable row level security;
 
+drop policy if exists "Users manage own user_profiles" on public.user_profiles;
 create policy "Users manage own user_profiles"
   on public.user_profiles for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
+drop policy if exists "Users manage own user_skills" on public.user_skills;
 create policy "Users manage own user_skills"
   on public.user_skills for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
+drop policy if exists "Users manage own user_interests" on public.user_interests;
 create policy "Users manage own user_interests"
   on public.user_interests for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
+drop policy if exists "Users manage own hackathon_participations" on public.hackathon_participations;
 create policy "Users manage own hackathon_participations"
   on public.hackathon_participations for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
+drop policy if exists "Users manage own hackathon_achievements" on public.hackathon_achievements;
 create policy "Users manage own hackathon_achievements"
   on public.hackathon_achievements for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
+drop policy if exists "Users manage own hackathon_preparations" on public.hackathon_preparations;
 create policy "Users manage own hackathon_preparations"
   on public.hackathon_preparations for all to authenticated
-  using (auth.uid()::text = user_id)
-  with check (auth.uid()::text = user_id);
+  using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
 
 -- Public avatar storage bucket (run once)
 insert into storage.buckets (id, name, public)

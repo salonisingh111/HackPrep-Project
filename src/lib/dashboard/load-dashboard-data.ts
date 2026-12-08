@@ -1,5 +1,7 @@
 import "server-only";
 import { createAdminClient, createContextClient, resolveEnv } from "@supabase/server/core";
+import { shouldAllowNotificationType } from "@/lib/notifications/server";
+import { loadUserSettings } from "@/lib/settings/server";
 import type {
   DashboardArchiveRecord,
   DashboardData,
@@ -77,7 +79,6 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   }
 
   const missingTables: string[] = [];
-  const isUuidUser = UUID_REGEX.test(userId);
   const empty = createEmptyDashboard(missingTables);
 
   // Always check verified Hackathon Archive records (publicly readable if table exists)
@@ -105,29 +106,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     );
   }
 
-  // User-scoped relational tables use UUID auth.users / profiles IDs.
-  if (!isUuidUser) {
-    const tablesToProbe = [
-      "projects",
-      "teams",
-      "workspaces",
-      "tasks",
-      "milestones",
-      "notifications",
-      "activities",
-      "saved_ideas",
-    ] as const;
-
-    for (const table of tablesToProbe) {
-      const probe = await client.from(table).select("id").limit(1);
-      if (probe.error && isMissingRelationError(probe.error.code, probe.error.message)) {
-        missingTables.push(table);
-      }
-    }
-    return empty;
-  }
-
-  // UUID user: load owned projects, teams, tasks, milestones, notifications, activities, saved_ideas
+  // User-scoped relational tables support both login_database text IDs and Supabase Auth UUIDs.
   const [projectsRes, teamsRes, workspacesRes, tasksRes, milestonesRes, notifRes, ideasRes] =
     await Promise.all([
       client
@@ -149,7 +128,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
         .not("target_date", "is", null),
       client
         .from("notifications")
-        .select("id, title, category, href, is_read, created_at")
+        .select("id, type, title, category, href, is_read, created_at")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(10),
@@ -239,15 +218,23 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   }
   deadlines.sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
 
+  const settings = await loadUserSettings(userId);
   const notifications: DashboardNotification[] = Array.isArray(notifRes.data)
-    ? notifRes.data.map((n) => ({
-        id: String(n.id),
-        title: String(n.title ?? ""),
-        category: String(n.category ?? "workspace"),
-        href: String(n.href ?? "/dashboard"),
-        isRead: Boolean(n.is_read),
-        createdAt: String(n.created_at),
-      }))
+    ? notifRes.data
+        .filter((n) =>
+          shouldAllowNotificationType(
+            String(n.type ?? n.category ?? "workspace"),
+            settings.notifications
+          )
+        )
+        .map((n) => ({
+          id: String(n.id),
+          title: String(n.title ?? ""),
+          category: String(n.type ?? n.category ?? "workspace"),
+          href: String(n.href ?? "/dashboard"),
+          isRead: Boolean(n.is_read),
+          createdAt: String(n.created_at),
+        }))
     : [];
 
   const pendingTasksCount = tasks.filter((t) => t.status !== "completed").length;

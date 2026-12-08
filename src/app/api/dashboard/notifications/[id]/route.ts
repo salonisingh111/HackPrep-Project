@@ -23,10 +23,10 @@ export async function PATCH(
 
   const { data: updated, error } = await client
     .from("notifications")
-    .update({ is_read: true })
+    .update({ is_read: true, read_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id)
-    .select("id, is_read")
+    .select("id, is_read, read_at")
     .maybeSingle();
 
   if (error) {

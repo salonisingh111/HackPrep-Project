@@ -35,9 +35,11 @@ export default async function ProjectBuilderPage() {
               </p>
             </div>
             <div className="mt-6 flex items-center justify-between border-t border-border-main pt-4">
-              <span className="text-xs text-text-muted">Syncs with My Profile preferences</span>
+              <span className="text-xs text-text-muted">Uses saved AI &amp; Profile defaults</span>
               <Button asChild size="sm">
-                <Link href="/profile">Update Skills & Interests <ArrowRight className="h-4 w-4" /></Link>
+                <Link href="/project-builder/idea-generator">
+                  Launch Generator <ArrowRight className="h-4 w-4" />
+                </Link>
               </Button>
             </div>
           </article>

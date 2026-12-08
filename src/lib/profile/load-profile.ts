@@ -222,21 +222,19 @@ export async function loadProfilePageData(user: AuthenticatedUser): Promise<Prof
   let teamsJoined = 0;
   let tasksCompleted = 0;
 
-  if (UUID_REGEX.test(user.id)) {
-    const [projCountRes, teamCountRes, taskCountRes] = await Promise.all([
-      client.from("projects").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
-      client.from("team_members").select("team_id", { count: "exact", head: true }).eq("user_id", user.id),
-      client
-        .from("tasks")
-        .select("id", { count: "exact", head: true })
-        .eq("assignee_id", user.id)
-        .eq("status", "completed"),
-    ]);
+  const [projCountRes, teamCountRes, taskCountRes] = await Promise.all([
+    client.from("projects").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
+    client.from("team_members").select("team_id", { count: "exact", head: true }).eq("user_id", user.id),
+    client
+      .from("tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("assignee_id", user.id)
+      .eq("status", "completed"),
+  ]);
 
-    if (!projCountRes.error) projectsCreated = projCountRes.count ?? 0;
-    if (!teamCountRes.error) teamsJoined = teamCountRes.count ?? 0;
-    if (!taskCountRes.error) tasksCompleted = taskCountRes.count ?? 0;
-  }
+  if (!projCountRes.error) projectsCreated = projCountRes.count ?? 0;
+  if (!teamCountRes.error) teamsJoined = teamCountRes.count ?? 0;
+  if (!taskCountRes.error) tasksCompleted = taskCountRes.count ?? 0;
 
   const stats = computeHackathonStats(participations, achievements, preparations);
 

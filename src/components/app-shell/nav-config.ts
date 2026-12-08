@@ -2,7 +2,6 @@ import {
   BookOpen,
   Compass,
   FolderKanban,
-  HelpCircle,
   LayoutDashboard,
   Settings,
   User,
@@ -26,6 +25,5 @@ export const MAIN_NAV_ITEMS: readonly AppNavItem[] = [
 
 export const ACCOUNT_NAV_ITEMS: readonly AppNavItem[] = [
   { label: "Settings", href: "/settings", icon: Settings },
-  { label: "Help & Support", href: "/help", icon: HelpCircle },
   { label: "My Profile", href: "/profile", icon: User },
 ];

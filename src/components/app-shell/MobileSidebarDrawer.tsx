@@ -11,6 +11,7 @@ interface MobileSidebarDrawerProps {
   pathname: string;
   isLoggingOut: boolean;
   onClose: () => void;
+  onLogout: () => void;
 }
 
 export function MobileSidebarDrawer({
@@ -18,6 +19,7 @@ export function MobileSidebarDrawer({
   pathname,
   isLoggingOut,
   onClose,
+  onLogout,
 }: MobileSidebarDrawerProps) {
   return (
     <div
@@ -87,14 +89,14 @@ export function MobileSidebarDrawer({
         </div>
 
         <div className="shrink-0 border-t border-border-main px-3 py-3">
-          <Link
-            href="/logout"
-            onClick={onClose}
-            className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-bg-elevated hover:text-text-main"
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
-          </Link>
+          </button>
         </div>
       </aside>
     </div>

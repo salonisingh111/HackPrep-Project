@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
+import { createNotificationIfEnabled } from "@/lib/notifications/server";
 import { getProfileDbClient, isMissingTable } from "@/lib/profile/load-profile";
 import type { HackathonRecordType } from "@/lib/profile/types";
 
@@ -149,6 +150,29 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ data: null, error: "Failed to save preparation record." }, { status: 500 });
     }
+
+    const prepStatus = asStr(body.preparationStatus) || "Researching";
+    const eventDateStr = asStr(body.eventDate);
+    const parsedTime = eventDateStr ? new Date(eventDateStr).getTime() : NaN;
+    const msUntilEvent = Number.isFinite(parsedTime) ? parsedTime - Date.now() : NaN;
+    const isDueSoon = Number.isFinite(msUntilEvent) && msUntilEvent > 0 && msUntilEvent <= 1000 * 60 * 60 * 48;
+
+    if (prepStatus === "Final Preparation" || isDueSoon) {
+      const notifType = prepStatus === "Final Preparation" ? "hackathon_submission" : "hackathon_prep";
+      await createNotificationIfEnabled(client, {
+        recipientUserId: user.id,
+        recipientEmail: user.email,
+        recipientName: user.fullName,
+        type: notifType,
+        title: prepStatus === "Final Preparation" ? "Submission Preparation Due" : "Upcoming Hackathon Reminder",
+        message: `${hackathonName}${eventDateStr ? ` (${eventDateStr})` : ""} is in ${prepStatus}.`,
+        href: "/profile",
+        relatedEntityType: "hackathon_preparation",
+        relatedEntityId: String((data as { id?: string }).id ?? hackathonName),
+        dedupeKey: `hack_prep:${String((data as { id?: string }).id ?? hackathonName)}:${notifType}`,
+      });
+    }
+
     return NextResponse.json({ data: { record: data }, error: null }, { status: 201 });
   }
 

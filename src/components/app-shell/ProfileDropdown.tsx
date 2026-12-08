@@ -18,7 +18,7 @@ function getInitials(name: string, email: string): string {
   return source.slice(0, 2).toUpperCase();
 }
 
-export function ProfileDropdown({ userName, userEmail, isLoggingOut }: ProfileDropdownProps) {
+export function ProfileDropdown({ userName, userEmail, isLoggingOut, onLogout }: ProfileDropdownProps) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -72,10 +72,18 @@ export function ProfileDropdown({ userName, userEmail, isLoggingOut }: ProfileDr
             Settings
           </Link>
 
-          <Link href="/logout" role="menuitem" onClick={() => setIsOpen(false)} className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-sm text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-danger-text">
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              onLogout();
+            }}
+            className="flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-3 text-sm text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          >
             <LogOut className="h-4 w-4" aria-hidden="true" />
             {isLoggingOut ? "Logging out..." : "Logout"}
-          </Link>
+          </button>
         </div>
       )}
     </div>

@@ -1,9 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
+import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer";
 import { TopHeader } from "./TopHeader";
 
@@ -27,35 +28,28 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = React.useState(false);
-  const [isLoggingOut, setIsLoggingOut] = React.useState(false);
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/");
-      router.refresh();
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
+  const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
 
   return (
     <div className="flex min-h-screen w-full bg-bg-main text-text-main">
       <AppSidebar
         pathname={pathname}
         isCollapsed={isSidebarCollapsed}
-        isLoggingOut={isLoggingOut}
+        isLoggingOut={false}
+        onLogout={() => setIsLogoutOpen(true)}
       />
 
       <MobileSidebarDrawer
         isOpen={isMobileDrawerOpen}
         pathname={pathname}
-        isLoggingOut={isLoggingOut}
+        isLoggingOut={false}
         onClose={() => setIsMobileDrawerOpen(false)}
+        onLogout={() => {
+          setIsMobileDrawerOpen(false);
+          setIsLogoutOpen(true);
+        }}
       />
 
       <div
@@ -71,15 +65,23 @@ export function AppShell({
           isSidebarCollapsed={isSidebarCollapsed}
           unreadNotificationsCount={unreadNotificationsCount}
           searchQuery={searchQuery}
-          isLoggingOut={isLoggingOut}
+          isLoggingOut={false}
           onToggleDesktopSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
           onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
           onSearchChange={onSearchChange}
-          onLogout={handleLogout}
+          onLogout={() => setIsLogoutOpen(true)}
         />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="flex-1 px-4 py-[var(--shell-py,1.5rem)] sm:px-6 lg:px-[var(--shell-px,2rem)]">
+          {children}
+        </main>
       </div>
+
+      <LogoutConfirmDialog
+        isOpen={isLogoutOpen}
+        userEmail={userEmail}
+        onOpenChange={setIsLogoutOpen}
+      />
     </div>
   );
 }

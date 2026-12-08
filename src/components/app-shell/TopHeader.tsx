@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { Bell, Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
+import { NotificationCenter } from "./NotificationCenter";
 import { ProfileDropdown } from "./ProfileDropdown";
 
 interface TopHeaderProps {
@@ -77,16 +77,7 @@ export function TopHeader({
 
         <ThemeSwitcher compact />
 
-        <Link
-          href="/dashboard#notifications"
-          aria-label={unreadNotificationsCount > 0 ? `${unreadNotificationsCount} unread notifications` : "Notifications"}
-          className="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-secondary transition-colors duration-150 hover:border-accent-primary/50 hover:text-text-main"
-        >
-          <Bell className="h-4 w-4" aria-hidden="true" />
-          {unreadNotificationsCount > 0 && (
-            <span aria-hidden="true" className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-accent-primary" />
-          )}
-        </Link>
+        <NotificationCenter initialUnreadCount={unreadNotificationsCount} />
 
         <ProfileDropdown userName={userName} userEmail={userEmail} isLoggingOut={isLoggingOut} onLogout={onLogout} />
       </div>

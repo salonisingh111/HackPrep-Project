@@ -3,3 +3,6 @@ Login page
 2. Connected supabase login_database(Table) to our login form
 3. completed login page
 4. started dahboard page
+5.completed My profle page 
+6.added light theme
+completed settings page

@@ -1,5 +1,6 @@
 import "server-only";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthenticatedUser } from "@/lib/auth/authenticated";
+import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
 import type { IdeaGeneratorInput, SavedIdeaRecord } from "./idea-types";
 
 export interface DbSavedIdeaRow {
@@ -53,23 +54,8 @@ export function mapRowToSavedIdea(row: DbSavedIdeaRow): SavedIdeaRecord {
 }
 
 export async function requireAuthenticatedSupabase() {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return {
-      supabase: null,
-      user: null,
-      status: 503 as const,
-      error:
-        "Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local.",
-    };
-  }
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
+  const user = await getAuthenticatedUser();
+  if (!user) {
     return {
       supabase: null,
       user: null,
@@ -78,5 +64,28 @@ export async function requireAuthenticatedSupabase() {
     };
   }
 
+  const supabase = getDbClient();
+  if (!supabase) {
+    return {
+      supabase: null,
+      user: null,
+      status: 503 as const,
+      error: "Supabase is not configured in this environment.",
+    };
+  }
+
+  await ensureUserProfile(supabase, user);
   return { supabase, user, status: 200 as const, error: null };
+}
+
+export async function loadSavedIdeasForUser(userId: string): Promise<SavedIdeaRecord[]> {
+  const client = getDbClient();
+  if (!client) return [];
+  const { data, error } = await client
+    .from("saved_ideas")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error || !Array.isArray(data)) return [];
+  return (data as DbSavedIdeaRow[]).map(mapRowToSavedIdea);
 }

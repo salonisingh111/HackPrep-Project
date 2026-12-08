@@ -10,9 +10,10 @@ interface AppSidebarProps {
   pathname: string;
   isCollapsed: boolean;
   isLoggingOut: boolean;
+  onLogout: () => void;
 }
 
-export function AppSidebar({ pathname, isCollapsed, isLoggingOut }: AppSidebarProps) {
+export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: AppSidebarProps) {
   return (
     <aside
       aria-label="Workspace Sidebar"
@@ -78,17 +79,18 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut }: AppSidebarPr
       </div>
 
       <div className="shrink-0 border-t border-border-main px-3 py-3">
-        <Link
-          href="/logout"
+        <button
+          type="button"
+          onClick={onLogout}
           title={isCollapsed ? "Logout" : undefined}
           className={cn(
-            "group relative flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main",
+            "group relative flex min-h-[44px] w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
             isCollapsed && "justify-center px-0"
           )}
         >
           <LogOut className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           {!isCollapsed && <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>}
-        </Link>
+        </button>
       </div>
     </aside>
   );

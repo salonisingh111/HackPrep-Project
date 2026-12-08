@@ -1,9 +1,9 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Loader2, LogOut, Trash2 } from "lucide-react";
+import { LogoutConfirmDialog } from "@/components/app-shell/LogoutConfirmDialog";
 import { PasswordField } from "@/components/landing/hero/PasswordField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +26,7 @@ export function AccountSecurityTab({ email, isEmailVerified, onEmailUpdated }: A
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
   const [isDeleteOpen, setIsDeleteOpen] = React.useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = React.useState("");
+  const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,13 +130,14 @@ export function AccountSecurityTab({ email, isEmailVerified, onEmailUpdated }: A
       {successMessage && <p role="status" className="rounded-lg border border-accent-primary/35 bg-accent-soft px-3 py-2 text-xs text-text-main">{successMessage}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-main pt-4">
-        <Button asChild variant="secondary"><Link href="/logout"><LogOut className="h-4 w-4" /> Account Logout</Link></Button>
+        <Button type="button" variant="secondary" onClick={() => setIsLogoutOpen(true)}><LogOut className="h-4 w-4" /> Account Logout</Button>
         <Button type="button" variant="ghost" onClick={() => setIsDeleteOpen(true)} className="text-danger-text hover:bg-danger-bg">
           <Trash2 className="h-4 w-4" /> Delete Account
         </Button>
       </div>
 
       <DeleteAccountDialog isOpen={isDeleteOpen} confirmText={deleteConfirmText} isBusy={isBusy} onOpenChange={setIsDeleteOpen} onConfirmTextChange={setDeleteConfirmText} onConfirmDelete={handleDeleteAccount} />
+      <LogoutConfirmDialog isOpen={isLogoutOpen} userEmail={email} onOpenChange={setIsLogoutOpen} />
     </div>
   );
 }

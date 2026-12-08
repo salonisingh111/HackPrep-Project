@@ -19,8 +19,11 @@ const THEME_INIT_SCRIPT = `
       : pref;
     document.documentElement.dataset.theme = resolved;
     document.documentElement.style.colorScheme = resolved === "day" ? "light" : "dark";
+    var density = localStorage.getItem("hackprep-density");
+    document.documentElement.dataset.density = density === "compact" ? "compact" : "comfortable";
   } catch (e) {
     document.documentElement.dataset.theme = "dark";
+    document.documentElement.dataset.density = "comfortable";
   }
 })();
 `;

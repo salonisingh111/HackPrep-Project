@@ -40,14 +40,20 @@ const DEFAULT_INPUT: IdeaGeneratorInput = {
 interface IdeaGeneratorClientProps {
   isAuthenticated: boolean;
   initialSavedIdeas: SavedIdeaRecord[];
+  initialDefaults?: Partial<IdeaGeneratorInput>;
 }
 
 export function IdeaGeneratorClient({
   isAuthenticated,
   initialSavedIdeas,
+  initialDefaults,
 }: IdeaGeneratorClientProps) {
   const router = useRouter();
-  const [formInput, setFormInput] = React.useState<IdeaGeneratorInput>(DEFAULT_INPUT);
+  const baseDefaults = React.useMemo<IdeaGeneratorInput>(
+    () => ({ ...DEFAULT_INPUT, ...initialDefaults }),
+    [initialDefaults]
+  );
+  const [formInput, setFormInput] = React.useState<IdeaGeneratorInput>(baseDefaults);
   const [generatedIdeas, setGeneratedIdeas] = React.useState<GeneratedIdea[]>([]);
   const [savedIdeas, setSavedIdeas] = React.useState<SavedIdeaRecord[]>(initialSavedIdeas);
   const [isGenerating, setIsGenerating] = React.useState(false);
@@ -68,7 +74,15 @@ export function IdeaGeneratorClient({
       const raw = window.sessionStorage.getItem(DRAFT_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<IdeaGeneratorInput>;
-        setFormInput((prev) => ({ ...prev, ...parsed }));
+        setFormInput({
+          ...baseDefaults,
+          ...parsed,
+          interests: parsed.interests?.length ? parsed.interests : baseDefaults.interests,
+          skills: parsed.skills?.length ? parsed.skills : baseDefaults.skills,
+          preferredTech: parsed.preferredTech?.length
+            ? parsed.preferredTech
+            : baseDefaults.preferredTech,
+        });
       }
     } catch {
       // Ignore storage errors.
@@ -76,7 +90,7 @@ export function IdeaGeneratorClient({
     if (!isAuthenticated) {
       setSavedIdeas(readLocalSavedIdeas());
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, baseDefaults]);
 
   const updateFormInput = (next: IdeaGeneratorInput) => {
     setFormInput(next);
@@ -288,12 +302,12 @@ export function IdeaGeneratorClient({
       {/* Generated Ideas Results */}
       {generatedIdeas.length > 0 && (
         <section aria-labelledby="generated-results-heading" className="space-y-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-[#9BEBC7]/18 bg-[#0B1511]/90 p-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6">
             <div className="space-y-1">
-              <h2 id="generated-results-heading" className="text-2xl font-bold text-[#F4F5F2]">
+              <h2 id="generated-results-heading" className="text-2xl font-bold text-text-main">
                 Your Project Ideas ({generatedIdeas.length})
               </h2>
-              <p className="text-sm text-[#A5B0AA]">
+              <p className="text-sm text-text-secondary">
                 Interests: {formInput.interests.join(", ")} · Skills: {formInput.skills.join(", ")} ·{" "}
                 {formInput.duration} · {formInput.teamSize} · {formInput.difficulty}
               </p>

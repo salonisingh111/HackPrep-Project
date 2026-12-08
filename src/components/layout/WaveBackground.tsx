@@ -79,7 +79,7 @@ export function WaveBackground() {
         className="absolute inset-0 opacity-[0.38]"
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(155, 235, 199, 0.04) 1px, transparent 1px), linear-gradient(to bottom, rgba(155, 235, 199, 0.03) 1px, transparent 1px)",
+            "linear-gradient(to right, var(--wave-grid-h) 1px, transparent 1px), linear-gradient(to bottom, var(--wave-grid-v) 1px, transparent 1px)",
           backgroundSize: "96px 96px",
         }}
       />
@@ -96,14 +96,14 @@ export function WaveBackground() {
         >
           <defs>
             <linearGradient id="hpWaveStrokeMint" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#1E6F4E" stopOpacity="0.15" />
-              <stop offset="35%" stopColor="#62E6AE" stopOpacity="0.65" />
-              <stop offset="70%" stopColor="#9BEBC7" stopOpacity="0.5" />
-              <stop offset="100%" stopColor="#1E6F4E" stopOpacity="0.15" />
+              <stop offset="0%" stopColor="var(--wave-grad-edge)" />
+              <stop offset="35%" stopColor="var(--wave-grad-mid)" />
+              <stop offset="70%" stopColor="var(--wave-grad-highlight)" />
+              <stop offset="100%" stopColor="var(--wave-grad-edge)" />
             </linearGradient>
             <linearGradient id="hpWaveRibbonHero" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#62E6AE" stopOpacity="0.12" />
-              <stop offset="100%" stopColor="#050B09" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--wave-ribbon-start)" />
+              <stop offset="100%" stopColor="var(--wave-ribbon-end)" />
             </linearGradient>
           </defs>
           <path
@@ -121,7 +121,7 @@ export function WaveBackground() {
             className="hp-wave-soft"
             d="M0,210 C360,360 360,360 720,210 C1080,60 1080,60 1440,210 C1800,360 1800,360 2160,210 C2520,60 2520,60 2880,210"
             fill="none"
-            stroke="rgba(155, 235, 199, 0.28)"
+            stroke="var(--wave-stroke-hero-soft)"
             strokeWidth="1.1"
           />
           <circle className="hp-wave-particle" cx="390" cy="182" r="2.6" fill="#62E6AE" />
@@ -157,13 +157,13 @@ export function WaveBackground() {
             className="hp-wave-glow"
             d="M0,240 C360,90 360,90 720,240 C1080,390 1080,390 1440,240 C1800,90 1800,90 2160,240 C2520,390 2520,390 2880,240"
             fill="none"
-            stroke="rgba(98, 230, 174, 0.34)"
+            stroke="var(--wave-stroke-mid-1)"
             strokeWidth="1.3"
           />
           <path
             d="M0,310 C360,180 360,180 720,310 C1080,440 1080,440 1440,310 C1800,180 1800,180 2160,310 C2520,440 2520,440 2880,310"
             fill="none"
-            stroke="rgba(36, 120, 86, 0.42)"
+            stroke="var(--wave-stroke-mid-2)"
             strokeWidth="1"
           />
           <circle
@@ -199,13 +199,13 @@ export function WaveBackground() {
             className="hp-wave-soft"
             d="M0,220 C360,340 360,340 720,220 C1080,100 1080,100 1440,220 C1800,340 1800,340 2160,220 C2520,100 2520,100 2880,220"
             fill="none"
-            stroke="rgba(98, 230, 174, 0.24)"
+            stroke="var(--wave-stroke-deep-1)"
             strokeWidth="1.2"
           />
           <path
             d="M0,275 C360,145 360,145 720,275 C1080,405 1080,405 1440,275 C1800,145 1800,145 2160,275 C2520,405 2520,405 2880,275"
             fill="none"
-            stroke="rgba(155, 235, 199, 0.16)"
+            stroke="var(--wave-stroke-deep-2)"
             strokeWidth="0.95"
           />
           <circle

@@ -26,6 +26,18 @@
   --warning-border: rgba(252, 211, 77, 0.32);
   --warning-text: #FDE68A;
   --wave-opacity: 0.95;
+  --wave-grid-h: rgba(155, 235, 199, 0.04);
+  --wave-grid-v: rgba(155, 235, 199, 0.03);
+  --wave-grad-edge: rgba(30, 111, 78, 0.15);
+  --wave-grad-mid: rgba(98, 230, 174, 0.65);
+  --wave-grad-highlight: rgba(155, 235, 199, 0.5);
+  --wave-ribbon-start: rgba(98, 230, 174, 0.12);
+  --wave-ribbon-end: rgba(5, 11, 9, 0);
+  --wave-stroke-hero-soft: rgba(155, 235, 199, 0.28);
+  --wave-stroke-mid-1: rgba(98, 230, 174, 0.34);
+  --wave-stroke-mid-2: rgba(36, 120, 86, 0.42);
+  --wave-stroke-deep-1: rgba(98, 230, 174, 0.24);
+  --wave-stroke-deep-2: rgba(155, 235, 199, 0.16);
   --shadow-card: 0 18px 48px rgba(0, 0, 0, 0.45);
 }
 
@@ -53,7 +65,19 @@
   --warning-bg: #FFFBEB;
   --warning-border: #FDE68A;
   --warning-text: #92400E;
-  --wave-opacity: 0.18;
+  --wave-opacity: 0.95;
+  --wave-grid-h: rgba(168, 204, 186, 0.14);
+  --wave-grid-v: rgba(185, 217, 200, 0.12);
+  --wave-grad-edge: rgba(209, 233, 221, 0.35);
+  --wave-grad-mid: rgba(168, 204, 186, 0.72);
+  --wave-grad-highlight: rgba(185, 217, 200, 0.62);
+  --wave-ribbon-start: rgba(209, 233, 221, 0.32);
+  --wave-ribbon-end: rgba(244, 247, 244, 0);
+  --wave-stroke-hero-soft: rgba(185, 217, 200, 0.68);
+  --wave-stroke-mid-1: rgba(168, 204, 186, 0.62);
+  --wave-stroke-mid-2: rgba(185, 217, 200, 0.56);
+  --wave-stroke-deep-1: rgba(168, 204, 186, 0.55);
+  --wave-stroke-deep-2: rgba(209, 233, 221, 0.62);
   --shadow-card: 0 8px 24px rgba(23, 40, 32, 0.06);
 }
 
@@ -78,6 +102,21 @@
   --color-warning-bg: var(--warning-bg);
   --color-warning-border: var(--warning-border);
   --color-warning-text: var(--warning-text);
+}
+
+:root,
+[data-density="comfortable"] {
+  --shell-py: 1.5rem;
+  --shell-px: 2rem;
+  --section-gap: 1.5rem;
+  --row-py: 1rem;
+}
+
+[data-density="compact"] {
+  --shell-py: 1rem;
+  --shell-px: 1.25rem;
+  --section-gap: 1rem;
+  --row-py: 0.625rem;
 }
 
 @layer base {
@@ -144,6 +183,7 @@ html.hp-theme-transition *::after {
 .hp-wave-slow { animation: wave-drift-slow 38s linear infinite; will-change: transform; }
 .hp-wave-medium { animation: wave-drift-medium 28s linear infinite; will-change: transform; }
 .hp-wave-fast { animation: wave-drift-fast 20s linear infinite; will-change: transform; }
+[data-theme="day"] .hp-wave-particle { display: none; }
 .hp-ambient-shift { animation: hp-ambient-shift 18s ease-in-out infinite; will-change: transform, opacity; }
 .hp-fade-up { animation: hp-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hp-stagger-1 { animation-delay: 40ms; }
