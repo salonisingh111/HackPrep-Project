@@ -67,14 +67,12 @@ export function SignUpForm({ redirectTo = "/dashboard" }: SignUpFormProps) {
       return;
     }
 
-    router.push(
-      `/?registered=1&email=${encodeURIComponent(result.user.email)}&redirectTo=${encodedRedirect}`
-    );
+    router.push(`/?registered=1&email=${encodeURIComponent(result.user.email)}&redirectTo=${encodedRedirect}`);
     router.refresh();
   };
 
   return (
-    <Card className="w-full border-[#9BEBC7]/18 bg-[#101B16]/90 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.65)] backdrop-blur-xl sm:p-8">
+    <Card className="p-6 sm:p-8">
       <CardHeader className="p-0 pb-5">
         <CardTitle className="text-2xl">Create your HackPrep account</CardTitle>
         <CardDescription>Start planning projects, building teams, and preparing submissions.</CardDescription>
@@ -84,50 +82,32 @@ export function SignUpForm({ redirectTo = "/dashboard" }: SignUpFormProps) {
         <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <Label htmlFor="signup-name">Full Name</Label>
-            <Input
-              id="signup-name"
-              type="text"
-              autoComplete="name"
-              placeholder="Your name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              disabled={isLoading}
-              required
-            />
+            <Input id="signup-name" type="text" autoComplete="name" placeholder="Your name" value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={isLoading} required />
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="signup-email">Email Address</Label>
-            <Input
-              id="signup-email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              disabled={isLoading}
-              required
-            />
+            <Input id="signup-email" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} required />
           </div>
 
           <PasswordField id="signup-password" label="Password" autoComplete="new-password" placeholder="At least 6 characters" value={password} isDisabled={isLoading} onChange={setPassword} />
           <PasswordField id="signup-confirm" label="Confirm Password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} isDisabled={isLoading} onChange={setConfirmPassword} />
 
           {errorMessage && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2.5 text-xs text-rose-200">
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-2.5 text-xs text-danger-text">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{errorMessage}</span>
             </div>
           )}
 
-          <Button type="submit" disabled={isLoading} className="w-full bg-gradient-to-r from-[#62E6AE] to-[#9BEBC7] text-[#050B09]">
+          <Button type="submit" disabled={isLoading} className="w-full">
             {isLoading ? (<><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Creating Account...</>) : (<>Create Account<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
           </Button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#A5B0AA]">
+        <p className="mt-5 text-center text-sm text-text-secondary">
           Already have an account?{" "}
-          <Link href={`/?redirectTo=${encodedRedirect}`} className="inline-flex min-h-[44px] items-center font-semibold text-[#62E6AE] hover:underline">
+          <Link href={`/?redirectTo=${encodedRedirect}`} className="inline-flex min-h-[44px] items-center font-semibold text-accent-primary hover:underline">
             Sign in
           </Link>
         </p>

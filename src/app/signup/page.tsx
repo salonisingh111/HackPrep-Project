@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import { sanitizeRedirectPath } from "@/lib/supabase/config";
 import { SignUpForm } from "@/components/auth/SignUpForm";
 import { BrandLogo } from "@/components/layout/BrandLogo";
+import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 
 interface SignUpPageProps {
   searchParams: Promise<{ redirectTo?: string; next?: string }>;
@@ -20,13 +21,14 @@ export default async function SignUpPage({ searchParams }: SignUpPageProps) {
   return (
     <main className="flex min-h-screen flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-md space-y-6">
-        <div className="flex justify-center">
+        <div className="flex items-center justify-between gap-3">
           <BrandLogo />
+          <ThemeSwitcher compact />
         </div>
         {params.redirectTo && (
-          <div className="rounded-xl border border-[#62E6AE]/25 bg-[#101B16]/90 px-4 py-2.5 text-center text-xs font-medium text-[#9BEBC7]">
+          <div className="rounded-xl border border-accent-primary/30 bg-bg-card px-4 py-2.5 text-center text-xs font-medium text-accent-secondary">
             Create an account to continue to{" "}
-            <span className="text-[#F4F5F2]">{redirectTo}</span>
+            <span className="text-text-main">{redirectTo}</span>
           </div>
         )}
         <SignUpForm redirectTo={redirectTo} />

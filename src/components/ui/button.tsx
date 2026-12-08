@@ -4,17 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#62E6AE] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-accent-primary disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#62E6AE] text-[#050B09] hover:bg-[#9BEBC7] active:translate-y-px",
+          "bg-accent-primary text-accent-primary-fg hover:bg-accent-secondary active:translate-y-px",
         secondary:
-          "border border-[#9BEBC7]/20 bg-[#101B16] text-[#F4F5F2] hover:border-[#62E6AE]/45 hover:bg-[#14221C]",
+          "border border-border-main bg-bg-card text-text-main hover:border-accent-primary/50 hover:bg-bg-elevated",
         ghost:
-          "text-[#A5B0AA] hover:bg-[#101B16] hover:text-[#F4F5F2]",
-        link: "min-h-[44px] px-0 text-[#62E6AE] hover:text-[#9BEBC7] underline-offset-4 hover:underline",
+          "text-text-secondary hover:bg-bg-elevated hover:text-text-main",
+        link: "min-h-[44px] px-0 text-accent-primary hover:text-accent-secondary underline-offset-4 hover:underline",
       },
       size: {
         default: "px-5 py-2.5",

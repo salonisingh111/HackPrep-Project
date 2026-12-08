@@ -39,15 +39,7 @@ export function CollaborationTab({ profile, onSaved }: CollaborationTabProps) {
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          section: "collaboration",
-          isOpenToCollaboration: isOpenToCollab,
-          preferredRoles: roles,
-          preferredTeamSize: teamSize,
-          preferredTechnologies,
-          preferredDomains: domains,
-          availability,
-        }),
+        body: JSON.stringify({ section: "collaboration", isOpenToCollaboration: isOpenToCollab, preferredRoles: roles, preferredTeamSize: teamSize, preferredTechnologies, preferredDomains: domains, availability }),
       });
       const json = (await res.json()) as { data: unknown; error: string | null };
       if (!res.ok || json.error) {
@@ -64,14 +56,14 @@ export function CollaborationTab({ profile, onSaved }: CollaborationTabProps) {
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9BEBC7]/10 pb-4">
+    <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-main pb-4">
         <div>
-          <h2 className="text-lg font-bold text-[#F4F5F2]">Collaboration Preferences</h2>
-          <p className="text-xs text-[#A5B0AA]">Used by Team Hub for teammate matching.</p>
+          <h2 className="text-lg font-bold text-text-main">Collaboration Preferences</h2>
+          <p className="text-xs text-text-secondary">Used by Team Hub for teammate matching.</p>
         </div>
-        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-[#F4F5F2]">
-          <input type="checkbox" checked={isOpenToCollab} onChange={(e) => setIsOpenToCollab(e.target.checked)} className="h-4 w-4 accent-[#62E6AE]" />
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium text-text-main">
+          <input type="checkbox" checked={isOpenToCollab} onChange={(e) => setIsOpenToCollab(e.target.checked)} className="h-4 w-4 accent-accent-primary" />
           Open to Collaboration
         </label>
       </div>
@@ -80,7 +72,7 @@ export function CollaborationTab({ profile, onSaved }: CollaborationTabProps) {
         <Label>Preferred Team Roles</Label>
         <div className="flex flex-wrap gap-2">
           {PRESET_ROLES.map((role) => (
-            <button key={role} type="button" onClick={() => toggleItem(roles, setRoles, role)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", roles.includes(role) ? "border-[#62E6AE] bg-[#62E6AE]/15 text-[#62E6AE]" : "border-[#9BEBC7]/15 bg-[#0B1511] text-[#A5B0AA] hover:text-[#F4F5F2]")}>
+            <button key={role} type="button" onClick={() => toggleItem(roles, setRoles, role)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", roles.includes(role) ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary hover:text-text-main")}>
               {role}
             </button>
           ))}
@@ -90,7 +82,7 @@ export function CollaborationTab({ profile, onSaved }: CollaborationTabProps) {
       <div className="grid gap-4 md:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="collab-size">Preferred Team Size</Label>
-          <select id="collab-size" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} className="h-11 w-full rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]">
+          <select id="collab-size" value={teamSize} onChange={(e) => setTeamSize(e.target.value)} className="h-11 w-full rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
             <option value="">Select team size</option>
             {TEAM_SIZE_OPTIONS.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
           </select>
@@ -103,15 +95,15 @@ export function CollaborationTab({ profile, onSaved }: CollaborationTabProps) {
         <Label>Preferred Project Domains</Label>
         <div className="flex flex-wrap gap-2">
           {PRESET_INTERESTS.map((domain) => (
-            <button key={domain} type="button" onClick={() => toggleItem(domains, setDomains, domain)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", domains.includes(domain) ? "border-[#62E6AE] bg-[#62E6AE]/15 text-[#62E6AE]" : "border-[#9BEBC7]/15 bg-[#0B1511] text-[#A5B0AA] hover:text-[#F4F5F2]")}>
+            <button key={domain} type="button" onClick={() => toggleItem(domains, setDomains, domain)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", domains.includes(domain) ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary hover:text-text-main")}>
               {domain}
             </button>
           ))}
         </div>
       </div>
 
-      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
-      {successMessage && <p role="status" className="rounded-lg border border-[#62E6AE]/35 bg-[#0B1511] px-3 py-2 text-xs text-[#9BEBC7]">{successMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
+      {successMessage && <p role="status" className="rounded-lg border border-accent-primary/35 bg-accent-soft px-3 py-2 text-xs text-text-main">{successMessage}</p>}
 
       <Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="h-4 w-4 animate-spin" />}Save Collaboration Preferences</Button>
     </form>

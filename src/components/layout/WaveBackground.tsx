@@ -68,10 +68,11 @@ export function WaveBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#050B09]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-bg-main"
+      style={{ opacity: "var(--wave-opacity)" }}
     >
-      {/* Multi-zone deep emerald radial ambiance with subtle slow shift */}
-      <div className="hp-ambient-shift absolute -inset-[4%] bg-[radial-gradient(ellipse_78%_55%_at_72%_18%,rgba(28,92,65,0.28),transparent_65%),radial-gradient(ellipse_62%_48%_at_20%_46%,rgba(20,74,52,0.18),transparent_65%),radial-gradient(ellipse_70%_50%_at_58%_85%,rgba(24,84,60,0.2),transparent_70%)]" />
+      {/* Multi-zone emerald radial ambiance */}
+      <div className="hp-ambient-shift absolute -inset-[4%] bg-[radial-gradient(ellipse_78%_55%_at_72%_18%,var(--accent-soft),transparent_65%),radial-gradient(ellipse_62%_48%_at_20%_46%,var(--accent-soft),transparent_65%)]" />
 
       {/* Low-contrast geometric depth lines */}
       <div
@@ -219,7 +220,7 @@ export function WaveBackground() {
       </div>
 
       {/* Atmospheric vignette */}
-      <div className="absolute inset-0 z-[4] bg-[radial-gradient(circle_at_50%_40%,transparent_35%,rgba(5,11,9,0.65)_100%)]" />
+      <div className="absolute inset-0 z-[4] bg-[radial-gradient(circle_at_50%_40%,transparent_40%,var(--background)_100%)]" />
     </div>
   );
 }

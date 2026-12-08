@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer";
 import { TopHeader } from "./TopHeader";
@@ -43,12 +44,11 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen w-full bg-[#050B09]">
+    <div className="flex min-h-screen w-full bg-bg-main text-text-main">
       <AppSidebar
         pathname={pathname}
         isCollapsed={isSidebarCollapsed}
         isLoggingOut={isLoggingOut}
-        onLogout={handleLogout}
       />
 
       <MobileSidebarDrawer
@@ -56,10 +56,14 @@ export function AppShell({
         pathname={pathname}
         isLoggingOut={isLoggingOut}
         onClose={() => setIsMobileDrawerOpen(false)}
-        onLogout={handleLogout}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-out",
+          isSidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-64"
+        )}
+      >
         <TopHeader
           pageTitle={pageTitle}
           userName={userName}

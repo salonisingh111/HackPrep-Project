@@ -18,15 +18,12 @@ export function HackathonStatsStrip({ stats }: HackathonStatsStripProps) {
       {cards.map((card) => {
         const Icon = card.icon;
         return (
-          <div
-            key={card.label}
-            className="rounded-xl border border-[#9BEBC7]/15 bg-[#0B1511]/90 p-4 transition-colors duration-150 hover:border-[#62E6AE]/40"
-          >
+          <div key={card.label} className="rounded-xl border border-border-main bg-bg-secondary p-4 transition-colors duration-150 hover:border-accent-primary/45">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[#A5B0AA]">{card.label}</span>
-              <Icon className="h-4 w-4 text-[#62E6AE]" aria-hidden="true" />
+              <span className="text-xs font-medium text-text-secondary">{card.label}</span>
+              <Icon className="h-4 w-4 text-accent-primary" aria-hidden="true" />
             </div>
-            <p className="mt-2 text-2xl font-bold text-[#F4F5F2]">{card.value}</p>
+            <p className="mt-2 text-2xl font-bold text-text-main">{card.value}</p>
           </div>
         );
       })}

@@ -10,7 +10,7 @@ interface HackathonModalFieldsProps {
 }
 
 export function HackathonModalFields({ form, onChange }: HackathonModalFieldsProps) {
-  const selectClass = "h-11 w-full rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]";
+  const selectClass = "h-11 w-full rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main";
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">

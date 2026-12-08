@@ -4,13 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { computeHackathonStats } from "@/lib/profile/stats";
-import type {
-  HackathonAchievement,
-  HackathonParticipation,
-  HackathonPreparation,
-  HackathonRecordType,
-  PreparationStatus,
-} from "@/lib/profile/types";
+import type { HackathonAchievement, HackathonParticipation, HackathonPreparation, HackathonRecordType, PreparationStatus } from "@/lib/profile/types";
 import { Button } from "@/components/ui/button";
 import { HackathonAchievementsSection } from "./HackathonAchievementsSection";
 import { HackathonParticipatedSection } from "./HackathonParticipatedSection";
@@ -24,11 +18,7 @@ interface HackathonJourneyTabProps {
   preparations: HackathonPreparation[];
 }
 
-export function HackathonJourneyTab({
-  participations,
-  achievements,
-  preparations,
-}: HackathonJourneyTabProps) {
+export function HackathonJourneyTab({ participations, achievements, preparations }: HackathonJourneyTabProps) {
   const router = useRouter();
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const [modalInitial, setModalInitial] = React.useState<HackathonModalInitial | null>(null);
@@ -62,9 +52,7 @@ export function HackathonJourneyTab({
 
   const handleDelete = async (id: string, recordType: HackathonRecordType) => {
     setErrorMessage(null);
-    const res = await fetch(`/api/profile/hackathons/${encodeURIComponent(id)}?type=${recordType}`, {
-      method: "DELETE",
-    });
+    const res = await fetch(`/api/profile/hackathons/${encodeURIComponent(id)}?type=${recordType}`, { method: "DELETE" });
     if (!res.ok) {
       setErrorMessage("Unable to delete hackathon record.");
       return;
@@ -87,20 +75,17 @@ export function HackathonJourneyTab({
   };
 
   return (
-    <section className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
+    <section className="space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-[#F4F5F2]">My Hackathon Journey</h2>
-          <p className="text-xs text-[#A5B0AA]">Track confirmed participations, awards, and active preparations.</p>
+          <h2 className="text-xl font-bold text-text-main">My Hackathon Journey</h2>
+          <p className="text-xs text-text-secondary">Track confirmed participations, awards, and active preparations.</p>
         </div>
-        <Button type="button" onClick={openNewModal}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add Hackathon
-        </Button>
+        <Button type="button" onClick={openNewModal}><Plus className="h-4 w-4" aria-hidden="true" /> Add Hackathon</Button>
       </div>
 
       <HackathonStatsStrip stats={stats} />
-
-      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
 
       <HackathonParticipatedSection
         items={participations}
@@ -130,12 +115,7 @@ export function HackathonJourneyTab({
         onDelete={(id) => handleDelete(id, "preparation")}
       />
 
-      <HackathonRecordModal
-        isOpen={isModalOpen}
-        initial={modalInitial}
-        onOpenChange={setIsModalOpen}
-        onSaved={() => router.refresh()}
-      />
+      <HackathonRecordModal isOpen={isModalOpen} initial={modalInitial} onOpenChange={setIsModalOpen} onSaved={() => router.refresh()} />
     </section>
   );
 }

@@ -47,16 +47,7 @@ export function ExperienceEducationTab({ profile, onSaved }: ExperienceEducation
       const res = await fetch("/api/profile", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          section: "experience",
-          experienceLevel,
-          previousProjects,
-          previousHackathons,
-          relevantAchievements,
-          college,
-          degree,
-          graduationYear,
-        }),
+        body: JSON.stringify({ section: "experience", experienceLevel, previousProjects, previousHackathons, relevantAchievements, college, degree, graduationYear }),
       });
       const json = (await res.json()) as { data: unknown; error: string | null };
       if (!res.ok || json.error) {
@@ -74,21 +65,21 @@ export function ExperienceEducationTab({ profile, onSaved }: ExperienceEducation
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9BEBC7]/10 pb-4">
+    <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-main pb-4">
         <div>
-          <h2 className="text-lg font-bold text-[#F4F5F2]">Experience & Education</h2>
-          <p className="text-xs text-[#A5B0AA]">All background fields are optional.</p>
+          <h2 className="text-lg font-bold text-text-main">Experience & Education</h2>
+          <p className="text-xs text-text-secondary">All background fields are optional.</p>
         </div>
         {!isEditing && <Button type="button" variant="secondary" size="sm" onClick={() => setIsEditing(true)}>Edit</Button>}
       </div>
 
       <div className="space-y-4">
-        <h3 className="text-sm font-semibold text-[#9BEBC7]">Experience</h3>
+        <h3 className="text-sm font-semibold text-accent-secondary">Experience</h3>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="exp-level">Experience Level</Label>
-            <select id="exp-level" value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)} disabled={!isEditing || isSaving} className="h-11 w-full rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]">
+            <select id="exp-level" value={experienceLevel} onChange={(e) => setExperienceLevel(e.target.value)} disabled={!isEditing || isSaving} className="h-11 w-full rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
               <option value="">Select level (optional)</option>
               <option value="Beginner">Beginner</option>
               <option value="Intermediate">Intermediate</option>
@@ -96,13 +87,13 @@ export function ExperienceEducationTab({ profile, onSaved }: ExperienceEducation
             </select>
           </div>
           <div className="space-y-1.5"><Label htmlFor="exp-hacks">Previous Hackathons</Label><Input id="exp-hacks" placeholder="Summary of past hackathons" value={previousHackathons} onChange={(e) => setPreviousHackathons(e.target.value)} disabled={!isEditing || isSaving} /></div>
-          <div className="space-y-1.5 md:col-span-2"><Label htmlFor="exp-proj">Previous Projects</Label><textarea id="exp-proj" rows={2} value={previousProjects} onChange={(e) => setPreviousProjects(e.target.value)} disabled={!isEditing || isSaving} className="w-full rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] p-3 text-sm text-[#F4F5F2] disabled:opacity-60" /></div>
+          <div className="space-y-1.5 md:col-span-2"><Label htmlFor="exp-proj">Previous Projects</Label><textarea id="exp-proj" rows={2} value={previousProjects} onChange={(e) => setPreviousProjects(e.target.value)} disabled={!isEditing || isSaving} className="w-full rounded-lg border border-border-main bg-input-bg p-3 text-sm text-text-main disabled:opacity-60" /></div>
           <div className="space-y-1.5 md:col-span-2"><Label htmlFor="exp-ach">Relevant Achievements</Label><Input id="exp-ach" value={relevantAchievements} onChange={(e) => setRelevantAchievements(e.target.value)} disabled={!isEditing || isSaving} /></div>
         </div>
       </div>
 
-      <div className="space-y-4 border-t border-[#9BEBC7]/10 pt-5">
-        <h3 className="text-sm font-semibold text-[#9BEBC7]">Education</h3>
+      <div className="space-y-4 border-t border-border-main pt-5">
+        <h3 className="text-sm font-semibold text-accent-secondary">Education</h3>
         <div className="grid gap-4 md:grid-cols-3">
           <div className="space-y-1.5"><Label htmlFor="edu-college">College / University</Label><Input id="edu-college" value={college} onChange={(e) => setCollege(e.target.value)} disabled={!isEditing || isSaving} /></div>
           <div className="space-y-1.5"><Label htmlFor="edu-degree">Degree / Course</Label><Input id="edu-degree" value={degree} onChange={(e) => setDegree(e.target.value)} disabled={!isEditing || isSaving} /></div>
@@ -110,8 +101,8 @@ export function ExperienceEducationTab({ profile, onSaved }: ExperienceEducation
         </div>
       </div>
 
-      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
-      {successMessage && <p role="status" className="rounded-lg border border-[#62E6AE]/35 bg-[#0B1511] px-3 py-2 text-xs text-[#9BEBC7]">{successMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
+      {successMessage && <p role="status" className="rounded-lg border border-accent-primary/35 bg-accent-soft px-3 py-2 text-xs text-text-main">{successMessage}</p>}
 
       {isEditing && (
         <div className="flex flex-wrap gap-3">

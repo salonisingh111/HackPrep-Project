@@ -69,78 +69,26 @@ export function RegisterFormFields({ onRegistered }: RegisterFormFieldsProps) {
     <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
       <div className="space-y-1.5">
         <Label htmlFor="register-full-name">Full Name</Label>
-        <Input
-          id="register-full-name"
-          type="text"
-          autoComplete="name"
-          placeholder="Your name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          disabled={isLoading}
-          required
-        />
+        <Input id="register-full-name" type="text" autoComplete="name" placeholder="Your name" value={fullName} onChange={(e) => setFullName(e.target.value)} disabled={isLoading} required />
       </div>
 
       <div className="space-y-1.5">
         <Label htmlFor="register-email-address">Email Address</Label>
-        <Input
-          id="register-email-address"
-          type="email"
-          autoComplete="email"
-          placeholder="you@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          disabled={isLoading}
-          required
-        />
+        <Input id="register-email-address" type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isLoading} required />
       </div>
 
-      <PasswordField
-        id="register-password"
-        label="Password"
-        autoComplete="new-password"
-        placeholder="At least 6 characters"
-        value={password}
-        isDisabled={isLoading}
-        onChange={setPassword}
-      />
-
-      <PasswordField
-        id="register-confirm-password"
-        label="Confirm Password"
-        autoComplete="new-password"
-        placeholder="Re-enter your password"
-        value={confirmPassword}
-        isDisabled={isLoading}
-        onChange={setConfirmPassword}
-      />
+      <PasswordField id="register-password" label="Password" autoComplete="new-password" placeholder="At least 6 characters" value={password} isDisabled={isLoading} onChange={setPassword} />
+      <PasswordField id="register-confirm-password" label="Confirm Password" autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} isDisabled={isLoading} onChange={setConfirmPassword} />
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200"
-        >
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <Button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-gradient-to-r from-[#62E6AE] to-[#9BEBC7] text-[#050B09] shadow-[0_10px_30px_rgba(98,230,174,0.2)] transition-all duration-150 hover:brightness-105 active:scale-[0.99]"
-      >
-        {isLoading ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Creating Account...
-          </>
-        ) : (
-          <>
-            Create Account
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </>
-        )}
+      <Button type="submit" disabled={isLoading} className="w-full">
+        {isLoading ? (<><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Creating Account...</>) : (<>Create Account<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
       </Button>
     </form>
   );

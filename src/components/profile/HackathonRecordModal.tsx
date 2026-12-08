@@ -78,11 +78,7 @@ export function HackathonRecordModal({ isOpen, initial, onOpenChange, onSaved }:
     setIsSaving(true);
     try {
       const endpoint = form.id ? `/api/profile/hackathons/${encodeURIComponent(form.id)}` : "/api/profile/hackathons";
-      const res = await fetch(endpoint, {
-        method: form.id ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
+      const res = await fetch(endpoint, { method: form.id ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       const json = (await res.json()) as { data: unknown; error: string | null };
       if (!res.ok || json.error) {
         setErrorMessage(json.error ?? "Failed to save hackathon record.");
@@ -109,7 +105,7 @@ export function HackathonRecordModal({ isOpen, initial, onOpenChange, onSaved }:
           {!form.id && (
             <div className="space-y-1.5">
               <Label htmlFor="hk-type">Record Type</Label>
-              <select id="hk-type" value={form.recordType} onChange={(e) => setField("recordType", e.target.value as HackathonRecordType)} className="h-11 w-full rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]">
+              <select id="hk-type" value={form.recordType} onChange={(e) => setField("recordType", e.target.value as HackathonRecordType)} className="h-11 w-full rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
                 <option value="participation">Participated</option>
                 <option value="achievement">Achievement</option>
                 <option value="preparation">Currently Preparing</option>
@@ -119,7 +115,7 @@ export function HackathonRecordModal({ isOpen, initial, onOpenChange, onSaved }:
 
           <HackathonModalFields form={form} onChange={setField} />
 
-          {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
+          {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
 
           <div className="flex gap-3 pt-2">
             <Button type="submit" disabled={isSaving}>{isSaving && <Loader2 className="h-4 w-4 animate-spin" />}Save Record</Button>

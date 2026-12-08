@@ -14,11 +14,11 @@ export const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#050B09]/80 backdrop-blur-sm transition-opacity duration-300" />
+    <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs transition-opacity duration-200" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-[#9BEBC7]/20 bg-[#0B1511] p-6 text-[#F4F5F2] shadow-2xl transition-all duration-300",
+        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border-main bg-bg-card p-6 text-text-main shadow-2xl transition-all duration-200",
         className
       )}
       {...props}
@@ -26,7 +26,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Close modal"
-        className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-lg text-[#A5B0AA] transition-colors duration-150 hover:bg-[#101B16] hover:text-[#F4F5F2]"
+        className="absolute right-4 top-4 inline-flex h-11 w-11 items-center justify-center rounded-lg text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main"
       >
         <X className="h-5 w-5" />
       </DialogPrimitive.Close>
@@ -48,7 +48,7 @@ export const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-xl font-semibold text-[#F4F5F2]", className)}
+    className={cn("text-xl font-semibold text-text-main", className)}
     {...props}
   />
 ));
@@ -60,7 +60,7 @@ export const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-[#A5B0AA]", className)}
+    className={cn("text-sm text-text-secondary", className)}
     {...props}
   />
 ));

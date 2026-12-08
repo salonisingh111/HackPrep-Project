@@ -38,10 +38,7 @@ export function ProfileClient({ initialData }: ProfileClientProps) {
   const [avatarError, setAvatarError] = React.useState<string | null>(null);
 
   const completionPercent = computeProfileCompletion(profile, skills.length, interests.length);
-
-  const mergeProfile = (patch: Partial<UserProfileRecord>) => {
-    setProfile((prev) => ({ ...prev, ...patch }));
-  };
+  const mergeProfile = (patch: Partial<UserProfileRecord>) => setProfile((prev) => ({ ...prev, ...patch }));
 
   const handleUploadAvatar = async (file: File) => {
     setAvatarError(null);
@@ -64,11 +61,7 @@ export function ProfileClient({ initialData }: ProfileClientProps) {
   };
 
   return (
-    <AppShell
-      pageTitle="My Profile"
-      userName={profile.fullName || "Builder"}
-      userEmail={profile.email}
-    >
+    <AppShell pageTitle="My Profile" userName={profile.fullName || "Builder"} userEmail={profile.email}>
       <div className="mx-auto max-w-[1320px] space-y-6">
         <ProfileHeader
           profile={profile}
@@ -81,7 +74,7 @@ export function ProfileClient({ initialData }: ProfileClientProps) {
 
         <ProfileActivityCard activity={initialData.activity} />
 
-        <nav aria-label="Profile Sections" className="flex flex-wrap gap-2 border-b border-[#9BEBC7]/15 pb-3">
+        <nav aria-label="Profile Sections" className="flex flex-wrap gap-2 border-b border-border-main pb-3">
           {PROFILE_TABS.map((tab) => (
             <button
               key={tab.id}
@@ -91,8 +84,8 @@ export function ProfileClient({ initialData }: ProfileClientProps) {
               className={cn(
                 "min-h-[44px] rounded-xl px-4 text-sm font-medium transition-colors duration-150",
                 activeTab === tab.id
-                  ? "border border-[#62E6AE]/45 bg-[#101B16] text-[#62E6AE]"
-                  : "border border-transparent text-[#A5B0AA] hover:bg-[#101B16]/70 hover:text-[#F4F5F2]"
+                  ? "border border-accent-primary/45 bg-accent-soft text-accent-primary"
+                  : "border border-transparent text-text-secondary hover:bg-bg-elevated hover:text-text-main"
               )}
             >
               {tab.label}

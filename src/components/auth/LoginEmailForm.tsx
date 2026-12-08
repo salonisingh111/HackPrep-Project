@@ -25,16 +25,14 @@ export function LoginEmailForm({
   const encodedRedirect = encodeURIComponent(safeTarget);
 
   const [email, setEmail] = React.useState(initialEmail);
-
-  React.useEffect(() => {
-    if (initialEmail) {
-      setEmail(initialEmail);
-    }
-  }, [initialEmail]);
   const [password, setPassword] = React.useState("");
   const [isRemembered, setIsRemembered] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (initialEmail) setEmail(initialEmail);
+  }, [initialEmail]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -98,7 +96,7 @@ export function LoginEmailForm({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label
           htmlFor="login-remember-me"
-          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-[#A5B0AA] select-none hover:text-[#F4F5F2]"
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-medium text-text-secondary select-none hover:text-text-main"
         >
           <input
             id="login-remember-me"
@@ -106,34 +104,27 @@ export function LoginEmailForm({
             checked={isRemembered}
             onChange={(e) => setIsRemembered(e.target.checked)}
             disabled={isLoading}
-            className="h-4 w-4 rounded border-[#9BEBC7]/30 bg-[#050B09] accent-[#62E6AE]"
+            className="h-4 w-4 rounded border-border-main bg-input-bg accent-accent-primary"
           />
           Remember me
         </label>
 
         <Link
           href={`/forgot-password?redirectTo=${encodedRedirect}`}
-          className="inline-flex min-h-[44px] items-center text-xs font-medium text-[#62E6AE] transition-colors duration-150 hover:text-[#9BEBC7] hover:underline"
+          className="inline-flex min-h-[44px] items-center text-xs font-medium text-accent-primary transition-colors duration-150 hover:text-accent-secondary hover:underline"
         >
           Forgot password?
         </Link>
       </div>
 
       {errorMessage && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2.5 text-xs text-rose-200"
-        >
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-2.5 text-xs text-danger-text">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      <Button
-        type="submit"
-        disabled={isLoading}
-        className="w-full bg-gradient-to-r from-[#62E6AE] to-[#9BEBC7] text-[#050B09] shadow-[0_10px_30px_rgba(98,230,174,0.2)] transition-all duration-150 hover:brightness-105 active:scale-[0.99]"
-      >
+      <Button type="submit" disabled={isLoading} className="w-full">
         {isLoading ? (<><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />Signing In...</>) : (<>Sign In<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
       </Button>
     </form>

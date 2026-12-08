@@ -14,58 +14,52 @@ export function ProjectCard({ project }: ProjectCardProps) {
     : 0;
 
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/90 p-6 transition-all duration-150 hover:-translate-y-0.5 hover:border-[#62E6AE]/45">
+    <article className="flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] transition-all duration-150 hover:-translate-y-0.5 hover:border-accent-primary/45">
       <div className="space-y-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="text-lg font-semibold text-[#F4F5F2]">{project.title}</h3>
-          <span className="shrink-0 rounded-full border border-[#62E6AE]/30 bg-[#0B1511] px-2.5 py-1 text-[11px] font-semibold text-[#9BEBC7]">
+          <h3 className="text-lg font-semibold text-text-main">{project.title}</h3>
+          <span className="shrink-0 rounded-full border border-accent-primary/30 bg-accent-soft px-2.5 py-1 text-[11px] font-semibold text-accent-primary">
             {project.status}
           </span>
         </div>
 
-        <p className="line-clamp-2 text-sm leading-relaxed text-[#A5B0AA]">
+        <p className="line-clamp-2 text-sm leading-relaxed text-text-secondary">
           {project.description || "No description provided yet."}
         </p>
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-[#A5B0AA]">Task Progress</span>
-            <span className="font-semibold text-[#F4F5F2]">
-              {hasTasks
-                ? `${progressPct}% (${project.completedTasks}/${project.totalTasks})`
-                : "No tasks yet"}
+            <span className="text-text-secondary">Task Progress</span>
+            <span className="font-semibold text-text-main">
+              {hasTasks ? `${progressPct}% (${project.completedTasks}/${project.totalTasks})` : "No tasks yet"}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#050B09]">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-bg-secondary">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#62E6AE] to-[#9BEBC7] transition-all duration-300"
+              className="h-full rounded-full bg-accent-primary transition-all duration-300"
               style={{ width: hasTasks ? `${progressPct}%` : "0%" }}
             />
           </div>
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#9BEBC7]/10 pt-4">
-        <div className="flex items-center gap-3 text-xs text-[#A5B0AA]">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border-main pt-4">
+        <div className="flex items-center gap-3 text-xs text-text-secondary">
           <div className="flex items-center gap-1.5">
             {project.members.slice(0, 3).map((member) => (
-              <span
-                key={member.id}
-                title={member.name}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#62E6AE]/30 bg-[#0B1511] text-[10px] font-bold text-[#9BEBC7]"
-              >
+              <span key={member.id} title={member.name} className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-accent-primary/30 bg-bg-secondary text-[10px] font-bold text-accent-primary">
                 {member.initials}
               </span>
             ))}
             <span className="inline-flex items-center gap-1">
-              <Users className="h-3.5 w-3.5 text-[#62E6AE]" aria-hidden="true" />
+              <Users className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
               {project.memberCount}
             </span>
           </div>
 
           {project.nextDeadline && (
             <span className="inline-flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5 text-[#9BEBC7]" aria-hidden="true" />
+              <Calendar className="h-3.5 w-3.5 text-accent-secondary" aria-hidden="true" />
               {new Date(project.nextDeadline).toLocaleDateString()}
             </span>
           )}

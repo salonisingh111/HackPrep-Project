@@ -97,40 +97,40 @@ export function AccountSecurityTab({ email, isEmailVerified, onEmailUpdated }: A
   };
 
   return (
-    <div className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#9BEBC7]/10 pb-4">
+    <div className="space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-main pb-4">
         <div>
-          <h2 className="text-lg font-bold text-[#F4F5F2]">Account & Security</h2>
-          <p className="text-xs text-[#A5B0AA]">Password, registered email verification, logout, and account removal.</p>
+          <h2 className="text-lg font-bold text-text-main">Account & Security</h2>
+          <p className="text-xs text-text-secondary">Password, registered email verification, logout, and account removal.</p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#9BEBC7]/20 bg-[#0B1511] px-3 py-1 text-xs font-medium text-[#9BEBC7]">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[#62E6AE]" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-border-main bg-bg-secondary px-3 py-1 text-xs font-medium text-accent-secondary">
+          <CheckCircle2 className="h-3.5 w-3.5 text-accent-primary" aria-hidden="true" />
           {isEmailVerified ? "Email Verified" : "Verification Pending"}
         </span>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={handlePasswordChange} className="space-y-3 rounded-xl border border-[#9BEBC7]/12 bg-[#0B1511]/80 p-4">
-          <h3 className="text-sm font-semibold text-[#F4F5F2]">Change Password</h3>
+        <form onSubmit={handlePasswordChange} className="space-y-3 rounded-xl border border-border-main bg-bg-secondary p-4">
+          <h3 className="text-sm font-semibold text-text-main">Change Password</h3>
           <PasswordField id="sec-cur-pw" label="Current Password" autoComplete="current-password" placeholder="Enter current password" value={currentPassword} isDisabled={isBusy} onChange={setCurrentPassword} />
           <PasswordField id="sec-new-pw" label="New Password" autoComplete="new-password" placeholder="Minimum 6 characters" value={newPassword} isDisabled={isBusy} onChange={setNewPassword} />
           <Button type="submit" size="sm" disabled={isBusy}>{isBusy && <Loader2 className="h-4 w-4 animate-spin" />}Update Password</Button>
         </form>
 
-        <form onSubmit={handleEmailUpdate} className="space-y-3 rounded-xl border border-[#9BEBC7]/12 bg-[#0B1511]/80 p-4">
-          <h3 className="text-sm font-semibold text-[#F4F5F2]">Update Email</h3>
-          <p className="text-xs text-[#A5B0AA]">Current email: <span className="text-[#F4F5F2]">{email}</span></p>
+        <form onSubmit={handleEmailUpdate} className="space-y-3 rounded-xl border border-border-main bg-bg-secondary p-4">
+          <h3 className="text-sm font-semibold text-text-main">Update Email</h3>
+          <p className="text-xs text-text-secondary">Current email: <span className="text-text-main">{email}</span></p>
           <div className="space-y-1.5"><Label htmlFor="sec-new-email">New Email Address</Label><Input id="sec-new-email" type="email" placeholder="new@example.com" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} disabled={isBusy} /></div>
           <Button type="submit" size="sm" variant="secondary" disabled={isBusy}>Update Email</Button>
         </form>
       </div>
 
-      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
-      {successMessage && <p role="status" className="rounded-lg border border-[#62E6AE]/35 bg-[#0B1511] px-3 py-2 text-xs text-[#9BEBC7]">{successMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
+      {successMessage && <p role="status" className="rounded-lg border border-accent-primary/35 bg-accent-soft px-3 py-2 text-xs text-text-main">{successMessage}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#9BEBC7]/10 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-main pt-4">
         <Button asChild variant="secondary"><Link href="/logout"><LogOut className="h-4 w-4" /> Account Logout</Link></Button>
-        <Button type="button" variant="ghost" onClick={() => setIsDeleteOpen(true)} className="text-rose-300 hover:bg-rose-950/40 hover:text-rose-200">
+        <Button type="button" variant="ghost" onClick={() => setIsDeleteOpen(true)} className="text-danger-text hover:bg-danger-bg">
           <Trash2 className="h-4 w-4" /> Delete Account
         </Button>
       </div>

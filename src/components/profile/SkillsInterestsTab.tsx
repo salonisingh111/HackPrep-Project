@@ -29,8 +29,7 @@ export function SkillsInterestsTab({ initialSkills, initialInterests, onSaved }:
 
   const handleAddSkill = () => {
     const trimmed = newSkillName.trim();
-    if (!trimmed) return;
-    if (skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) return;
+    if (!trimmed || skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) return;
     setSkills((prev) => [...prev, { id: `temp-${Date.now()}`, name: trimmed, category: newSkillCat, level: newSkillLevel }]);
     setNewSkillName("");
   };
@@ -76,25 +75,25 @@ export function SkillsInterestsTab({ initialSkills, initialInterests, onSaved }:
   const allDomainChips = Array.from(new Set([...PRESET_INTERESTS, ...interests]));
 
   return (
-    <div className="space-y-6 rounded-2xl border border-[#9BEBC7]/15 bg-[#101B16]/88 p-6">
+    <div className="space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold text-[#F4F5F2]">Technical Skills</h2>
-            <p className="text-xs text-[#A5B0AA]">Self-reported languages, frameworks, and tools.</p>
+            <h2 className="text-lg font-bold text-text-main">Technical Skills</h2>
+            <p className="text-xs text-text-secondary">Self-reported languages, frameworks, and tools.</p>
           </div>
           <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A5B0AA]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
             <Input aria-label="Search skills" placeholder="Search skills..." value={skillSearch} onChange={(e) => setSkillSearch(e.target.value)} className="pl-9" />
           </div>
         </div>
 
         <div className="grid gap-3 md:grid-cols-[1fr_180px_150px_auto]">
           <Input placeholder="e.g. TypeScript, Next.js, PostgreSQL" value={newSkillName} onChange={(e) => setNewSkillName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddSkill(); } }} />
-          <select aria-label="Skill category" value={newSkillCat} onChange={(e) => setNewSkillCat(e.target.value as SkillCategory)} className="h-11 rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]">
+          <select aria-label="Skill category" value={newSkillCat} onChange={(e) => setNewSkillCat(e.target.value as SkillCategory)} className="h-11 rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
             {SKILL_CATEGORIES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
           </select>
-          <select aria-label="Skill level" value={newSkillLevel} onChange={(e) => setNewSkillLevel(e.target.value as SkillLevel)} className="h-11 rounded-lg border border-[#9BEBC7]/20 bg-[#050B09] px-3 text-sm text-[#F4F5F2]">
+          <select aria-label="Skill level" value={newSkillLevel} onChange={(e) => setNewSkillLevel(e.target.value as SkillLevel)} className="h-11 rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
             {SKILL_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
           <Button type="button" variant="secondary" onClick={handleAddSkill}><Plus className="h-4 w-4" /> Add</Button>
@@ -103,43 +102,43 @@ export function SkillsInterestsTab({ initialSkills, initialInterests, onSaved }:
         {visibleSkills.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {visibleSkills.map((skill) => (
-              <span key={skill.name} className="inline-flex items-center gap-2 rounded-full border border-[#9BEBC7]/20 bg-[#0B1511] px-3 py-1.5 text-xs text-[#F4F5F2]">
+              <span key={skill.name} className="inline-flex items-center gap-2 rounded-full border border-border-main bg-bg-secondary px-3 py-1.5 text-xs text-text-main">
                 <span>{skill.name}</span>
-                <span className="text-[#9BEBC7]">· {skill.level}</span>
-                <button type="button" aria-label={`Remove ${skill.name}`} onClick={() => setSkills((prev) => prev.filter((s) => s.name !== skill.name))} className="text-[#A5B0AA] hover:text-rose-300">
+                <span className="text-accent-primary">· {skill.level}</span>
+                <button type="button" aria-label={`Remove ${skill.name}`} onClick={() => setSkills((prev) => prev.filter((s) => s.name !== skill.name))} className="text-text-muted hover:text-danger-text">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
             ))}
           </div>
         ) : (
-          <p className="text-xs text-[#A5B0AA]">No skills added yet. Add languages, frameworks, or tools above.</p>
+          <p className="text-xs text-text-muted">No skills added yet. Add languages, frameworks, or tools above.</p>
         )}
       </div>
 
-      <div className="space-y-3 border-t border-[#9BEBC7]/10 pt-5">
+      <div className="space-y-3 border-t border-border-main pt-5">
         <div>
-          <h3 className="text-base font-bold text-[#F4F5F2]">Interests & Preferred Domains</h3>
-          <p className="text-xs text-[#A5B0AA]">Used by Project Builder for tailored hackathon ideas.</p>
+          <h3 className="text-base font-bold text-text-main">Interests & Preferred Domains</h3>
+          <p className="text-xs text-text-secondary">Used by Project Builder for tailored hackathon ideas.</p>
         </div>
 
         <div className="flex flex-wrap gap-2">
           {allDomainChips.map((domain) => (
-            <button key={domain} type="button" onClick={() => toggleInterest(domain)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", interests.includes(domain) ? "border-[#62E6AE] bg-[#62E6AE]/15 text-[#62E6AE]" : "border-[#9BEBC7]/15 bg-[#0B1511] text-[#A5B0AA] hover:text-[#F4F5F2]")}>
+            <button key={domain} type="button" onClick={() => toggleInterest(domain)} className={cn("min-h-[38px] rounded-full border px-3 text-xs font-medium transition-colors duration-150", interests.includes(domain) ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary hover:text-text-main")}>
               {domain}
             </button>
           ))}
         </div>
 
-        <div className="flex gap-2 max-w-md">
+        <div className="flex max-w-md gap-2">
           <Label htmlFor="custom-interest" className="sr-only">Add custom interest</Label>
           <Input id="custom-interest" placeholder="Add another domain..." value={customInterest} onChange={(e) => setCustomInterest(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleAddCustomInterest(); } }} />
           <Button type="button" variant="secondary" onClick={handleAddCustomInterest}>Add</Button>
         </div>
       </div>
 
-      {errorMessage && <p role="alert" className="rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2 text-xs text-rose-200">{errorMessage}</p>}
-      {successMessage && <p role="status" className="rounded-lg border border-[#62E6AE]/35 bg-[#0B1511] px-3 py-2 text-xs text-[#9BEBC7]">{successMessage}</p>}
+      {errorMessage && <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMessage}</p>}
+      {successMessage && <p role="status" className="rounded-lg border border-accent-primary/35 bg-accent-soft px-3 py-2 text-xs text-text-main">{successMessage}</p>}
 
       <Button type="button" onClick={handleSave} disabled={isSaving}>
         {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}

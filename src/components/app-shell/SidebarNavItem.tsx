@@ -29,21 +29,21 @@ export function SidebarNavItem({
         "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
         isCollapsed && "justify-center px-0",
         isActive
-          ? "bg-[#101B16] text-[#62E6AE]"
-          : "text-[#A5B0AA] hover:bg-[#101B16]/70 hover:text-[#F4F5F2]"
+          ? "bg-accent-soft text-accent-primary"
+          : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
       )}
     >
       {isActive && (
         <span
           aria-hidden="true"
-          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#62E6AE] transition-all duration-150"
+          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent-primary"
         />
       )}
 
       <Icon
         className={cn(
           "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
-          isActive ? "text-[#62E6AE]" : "text-[#A5B0AA] group-hover:text-[#9BEBC7]"
+          isActive ? "text-accent-primary" : "text-text-secondary group-hover:text-accent-primary"
         )}
         aria-hidden="true"
       />
@@ -53,7 +53,7 @@ export function SidebarNavItem({
       {isCollapsed && (
         <span
           role="tooltip"
-          className="pointer-events-none absolute left-[72px] z-50 whitespace-nowrap rounded-md border border-[#9BEBC7]/20 bg-[#101B16] px-2.5 py-1 text-xs font-medium text-[#F4F5F2] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
+          className="pointer-events-none absolute left-[72px] z-50 whitespace-nowrap rounded-md border border-border-main bg-bg-card px-2.5 py-1 text-xs font-medium text-text-main opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
         >
           {item.label}
         </span>
