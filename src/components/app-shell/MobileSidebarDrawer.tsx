@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LogOut, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_NAV_ITEMS, MAIN_NAV_ITEMS } from "./nav-config";
+import { SidebarNavGroup } from "./SidebarNavGroup";
 import { SidebarNavItem } from "./SidebarNavItem";
 
 interface MobileSidebarDrawerProps {
@@ -62,15 +63,25 @@ export function MobileSidebarDrawer({
 
         <div className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
           <nav className="space-y-1">
-            {MAIN_NAV_ITEMS.map((item) => (
-              <SidebarNavItem
-                key={item.href}
-                item={item}
-                isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
-                isCollapsed={false}
-                onNavigate={onClose}
-              />
-            ))}
+            {MAIN_NAV_ITEMS.map((item) =>
+              item.subItems?.length ? (
+                <SidebarNavGroup
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  isCollapsed={false}
+                  onNavigate={onClose}
+                />
+              ) : (
+                <SidebarNavItem
+                  key={item.href}
+                  item={item}
+                  isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                  isCollapsed={false}
+                  onNavigate={onClose}
+                />
+              )
+            )}
           </nav>
 
           <div className="border-t border-border-main pt-4">

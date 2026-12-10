@@ -4,6 +4,7 @@ import Link from "next/link";
 import { LogOut, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_NAV_ITEMS, MAIN_NAV_ITEMS } from "./nav-config";
+import { SidebarNavGroup } from "./SidebarNavGroup";
 import { SidebarNavItem } from "./SidebarNavItem";
 
 interface AppSidebarProps {
@@ -48,14 +49,23 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: Ap
             </p>
           )}
           <nav aria-label="Main Modules" className="space-y-1">
-            {MAIN_NAV_ITEMS.map((item) => (
-              <SidebarNavItem
-                key={item.href}
-                item={item}
-                isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
-                isCollapsed={isCollapsed}
-              />
-            ))}
+            {MAIN_NAV_ITEMS.map((item) =>
+              item.subItems?.length ? (
+                <SidebarNavGroup
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  isCollapsed={isCollapsed}
+                />
+              ) : (
+                <SidebarNavItem
+                  key={item.href}
+                  item={item}
+                  isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                  isCollapsed={isCollapsed}
+                />
+              )
+            )}
           </nav>
         </div>
 

@@ -80,6 +80,7 @@ export function AppShell({
       <LogoutConfirmDialog
         isOpen={isLogoutOpen}
         userEmail={userEmail}
+        userName={userName}
         onOpenChange={setIsLogoutOpen}
       />
     </div>

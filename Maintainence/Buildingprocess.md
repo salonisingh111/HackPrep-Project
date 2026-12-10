@@ -5,4 +5,5 @@ Login page
 4. started dahboard page
 5.completed My profle page 
 6.added light theme
-completed settings page
+7. completed settings page
+8.working on project builder idea discovery sub module
