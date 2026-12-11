@@ -51,7 +51,7 @@ export function ActiveProjects({ projects }: ActiveProjectsProps) {
           </div>
 
           <Button asChild size="sm" variant="secondary">
-            <Link href="/project-builder">Open Project Builder</Link>
+            <Link href="/project-builder/idea-generator">Open Idea Discovery</Link>
           </Button>
         </div>
       )}

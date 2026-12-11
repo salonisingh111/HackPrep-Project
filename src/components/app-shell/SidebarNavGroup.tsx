@@ -16,28 +16,46 @@ interface SidebarNavGroupProps {
 export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: SidebarNavGroupProps) {
   const Icon = item.icon;
   const subItems = item.subItems ?? [];
+  const rootRef = React.useRef<HTMLDivElement>(null);
   const isRouteActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
   const [isOpen, setIsOpen] = React.useState(isRouteActive);
-  const [isHovered, setIsHovered] = React.useState(false);
 
   React.useEffect(() => {
     if (isRouteActive) setIsOpen(true);
   }, [isRouteActive]);
 
-  const showExpandedSub = !isCollapsed && (isOpen || isHovered || isRouteActive);
-  const showCollapsedFlyout = isCollapsed && (isHovered || isOpen);
+  React.useEffect(() => {
+    if (!isCollapsed || !isOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [isCollapsed, isOpen]);
+
+  const showExpandedSub = !isCollapsed && isOpen;
+  const showCollapsedFlyout = isCollapsed && isOpen;
 
   const renderSubLinks = (isFlyout: boolean) => (
     <ul className={isFlyout ? "space-y-0.5" : "mt-1 ml-4 space-y-1 border-l border-border-main pl-3"}>
       {subItems.map((sub) => {
         const SubIcon = sub.icon;
-        const isSubActive = pathname === sub.href;
+        const isSubActive = pathname === sub.href || pathname.startsWith(`${sub.href}/`);
         return (
           <li key={sub.href}>
             <Link
               href={sub.href}
               onClick={() => {
-                setIsHovered(false);
+                if (isCollapsed) setIsOpen(false);
                 onNavigate?.();
               }}
               aria-current={isSubActive ? "page" : undefined}
@@ -58,35 +76,26 @@ export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: Sid
   );
 
   return (
-    <div
-      className="relative"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-    >
-      <div
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        onClick={() => setIsOpen((prev) => !prev)}
+        title={isCollapsed ? item.label : undefined}
         className={cn(
-          "group relative flex min-h-[44px] items-center rounded-lg transition-colors duration-150",
-          isCollapsed ? "justify-center px-0" : "justify-between pr-1",
-          isRouteActive ? "bg-accent-soft text-accent-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
+          "group relative flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
+          isCollapsed ? "justify-center px-0" : "justify-between gap-2",
+          isRouteActive
+            ? "bg-accent-soft text-accent-primary"
+            : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
         )}
       >
         {isRouteActive && (
           <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent-primary" />
         )}
 
-        <Link
-          href={item.href}
-          onClick={() => {
-            setIsOpen((prev) => !prev);
-            onNavigate?.();
-          }}
-          title={isCollapsed ? item.label : undefined}
-          aria-current={pathname === item.href ? "page" : undefined}
-          className={cn(
-            "flex min-h-[44px] flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-            isCollapsed && "justify-center px-0"
-          )}
-        >
+        <span className={cn("flex items-center gap-3 min-w-0", isCollapsed && "justify-center")}>
           <Icon
             className={cn(
               "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
@@ -95,20 +104,24 @@ export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: Sid
             aria-hidden="true"
           />
           {!isCollapsed && <span className="truncate">{item.label}</span>}
-        </Link>
+        </span>
 
         {!isCollapsed && (
-          <button
-            type="button"
-            aria-expanded={showExpandedSub}
-            aria-label={`Toggle ${item.label} sub-modules`}
-            onClick={() => setIsOpen((prev) => !prev)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <ChevronDown className={cn("h-4 w-4 transition-transform duration-150", showExpandedSub && "rotate-180")} aria-hidden="true" />
-          </button>
+          <ChevronDown
+            className={cn("h-4 w-4 shrink-0 transition-transform duration-150", isOpen && "rotate-180")}
+            aria-hidden="true"
+          />
         )}
-      </div>
+
+        {isCollapsed && !isOpen && (
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-[72px] z-50 whitespace-nowrap rounded-md border border-border-main bg-bg-card px-2.5 py-1 text-xs font-medium text-text-main opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100"
+          >
+            {item.label}
+          </span>
+        )}
+      </button>
 
       {showExpandedSub && renderSubLinks(false)}
 

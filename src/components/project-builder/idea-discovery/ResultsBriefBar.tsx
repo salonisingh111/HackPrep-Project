@@ -21,7 +21,7 @@ export function ResultsBriefBar({
   return (
     <div className="space-y-4">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary">
-        <Link href="/project-builder" className="hover:text-text-main">Project Builder</Link>
+        <span>Project Builder</span>
         <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
         <Link href="/project-builder/idea-generator" className="hover:text-text-main">Idea Discovery</Link>
         <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />

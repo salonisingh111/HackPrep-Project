@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient, createContextClient, resolveEnv } from "@supabase/server/core";
 import { shouldAllowNotificationType } from "@/lib/notifications/server";
 import { loadUserSettings } from "@/lib/settings/server";
+import { buildProjectHealthItems, type RawProjectRow, type RawWorkspaceMilestoneRow, type RawWorkspaceRow, type RawWorkspaceTaskRow } from "./project-health";
 import type {
   DashboardArchiveRecord,
   DashboardData,
@@ -61,6 +62,8 @@ function createEmptyDashboard(missingTables: string[]): DashboardData {
     deadlines: [],
     activities: [],
     notifications: [],
+    projectHealth: [],
+    hasActiveProjects: false,
     archiveRecords: [],
     onboarding: {
       hasIdeaOrProject: false,
@@ -107,7 +110,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   }
 
   // User-scoped relational tables support both login_database text IDs and Supabase Auth UUIDs.
-  const [projectsRes, teamsRes, workspacesRes, tasksRes, milestonesRes, notifRes, ideasRes] =
+  const [projectsRes, teamsRes, ownedTeamsRes, workspacesRes, tasksRes, notifRes, ideasRes] =
     await Promise.all([
       client
         .from("projects")
@@ -115,17 +118,13 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
         .eq("owner_id", userId)
         .order("updated_at", { ascending: false }),
       client.from("team_members").select("team_id").eq("user_id", userId),
+      client.from("teams").select("id").eq("owner_id", userId),
       client.from("workspaces").select("id, name, project_id, team_id").eq("owner_id", userId),
       client
         .from("tasks")
         .select("id, workspace_id, title, status, priority, due_at, assignee_id")
         .eq("assignee_id", userId)
         .order("due_at", { ascending: true, nullsFirst: false }),
-      client
-        .from("milestones")
-        .select("id, workspace_id, title, is_completed, target_date")
-        .eq("is_completed", false)
-        .not("target_date", "is", null),
       client
         .from("notifications")
         .select("id, type, title, category, href, is_read, created_at")
@@ -147,9 +146,6 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   if (tasksRes.error && isMissingRelationError(tasksRes.error.code, tasksRes.error.message)) {
     missingTables.push("tasks");
   }
-  if (milestonesRes.error && isMissingRelationError(milestonesRes.error.code, milestonesRes.error.message)) {
-    missingTables.push("milestones");
-  }
   if (notifRes.error && isMissingRelationError(notifRes.error.code, notifRes.error.message)) {
     missingTables.push("notifications");
   }
@@ -157,8 +153,67 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     missingTables.push("saved_ideas");
   }
 
-  const workspaces = Array.isArray(workspacesRes.data) ? workspacesRes.data : [];
+  const authorizedTeamIds = Array.from(
+    new Set([
+      ...(Array.isArray(teamsRes.data) ? teamsRes.data.map((r) => String(r.team_id)) : []),
+      ...(Array.isArray(ownedTeamsRes.data) ? ownedTeamsRes.data.map((r) => String(r.id)) : []),
+    ])
+  );
+
+  const teamWorkspacesRes =
+    authorizedTeamIds.length > 0
+      ? await client
+          .from("workspaces")
+          .select("id, name, project_id, team_id")
+          .in("team_id", authorizedTeamIds)
+      : { data: [], error: null };
+
+  const workspaceById = new Map<string, Record<string, unknown>>();
+  for (const row of Array.isArray(workspacesRes.data) ? workspacesRes.data : []) {
+    workspaceById.set(String(row.id), row);
+  }
+  for (const row of Array.isArray(teamWorkspacesRes.data) ? teamWorkspacesRes.data : []) {
+    workspaceById.set(String(row.id), row);
+  }
+
+  const workspaces = Array.from(workspaceById.values());
+  const authorizedWorkspaceIds = workspaces.map((w) => String(w.id));
   const workspaceNameMap = new Map(workspaces.map((w) => [String(w.id), String(w.name ?? "Workspace")]));
+
+  const ownedProjectRows = Array.isArray(projectsRes.data) ? projectsRes.data : [];
+  const ownedProjectIdSet = new Set(ownedProjectRows.map((p) => String(p.id)));
+  const extraProjectIds = Array.from(
+    new Set(
+      workspaces
+        .map((w) => (w.project_id ? String(w.project_id) : null))
+        .filter((pid): pid is string => Boolean(pid && !ownedProjectIdSet.has(pid)))
+    )
+  );
+
+  const [teamProjectsRes, wsTasksRes, milestonesRes] = await Promise.all([
+    extraProjectIds.length > 0
+      ? client
+          .from("projects")
+          .select("id, title, idea_summary, status, deadline")
+          .in("id", extraProjectIds)
+      : Promise.resolve({ data: [], error: null }),
+    authorizedWorkspaceIds.length > 0
+      ? client
+          .from("tasks")
+          .select("id, workspace_id, title, status, due_at")
+          .in("workspace_id", authorizedWorkspaceIds)
+      : Promise.resolve({ data: [], error: null }),
+    authorizedWorkspaceIds.length > 0
+      ? client
+          .from("milestones")
+          .select("id, workspace_id, title, is_completed, target_date")
+          .in("workspace_id", authorizedWorkspaceIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (milestonesRes.error && isMissingRelationError(milestonesRes.error.code, milestonesRes.error.message)) {
+    missingTables.push("milestones");
+  }
 
   const rawTasks = Array.isArray(tasksRes.data) ? tasksRes.data : [];
   const tasks: DashboardTask[] = rawTasks.map((t) => ({
@@ -172,7 +227,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     canUpdate: true,
   }));
 
-  const rawProjects = Array.isArray(projectsRes.data) ? projectsRes.data : [];
+  const rawProjects = ownedProjectRows;
   const projects: DashboardProject[] = rawProjects.map((p) => {
     const linkedWs = workspaces.find((w) => String(w.project_id) === String(p.id));
     const wsTasks = linkedWs ? tasks.filter((t) => t.workspaceHref.includes(String(linkedWs.id))) : [];
@@ -206,7 +261,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   }
   const rawMilestones = Array.isArray(milestonesRes.data) ? milestonesRes.data : [];
   for (const m of rawMilestones) {
-    if (m.target_date) {
+    if (!m.is_completed && m.target_date) {
       deadlines.push({
         id: `milestone-${m.id}`,
         title: String(m.title ?? ""),
@@ -217,6 +272,46 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     }
   }
   deadlines.sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
+
+  const authorizedProjects: RawProjectRow[] = [
+    ...ownedProjectRows,
+    ...(Array.isArray(teamProjectsRes.data) ? teamProjectsRes.data : []),
+  ].map((p) => ({
+    id: String(p.id),
+    title: String(p.title ?? "Untitled Project"),
+    status: normalizeProjectStatus(p.status ? String(p.status) : null),
+    deadline: p.deadline ? String(p.deadline) : null,
+  }));
+
+  const authorizedWorkspacesForHealth: RawWorkspaceRow[] = workspaces.map((w) => ({
+    id: String(w.id),
+    project_id: w.project_id ? String(w.project_id) : null,
+  }));
+
+  const workspaceTasksForHealth: RawWorkspaceTaskRow[] = (
+    Array.isArray(wsTasksRes.data) ? wsTasksRes.data : []
+  ).map((t) => ({
+    id: String(t.id),
+    workspace_id: String(t.workspace_id),
+    title: String(t.title ?? ""),
+    status: String(t.status ?? "todo"),
+    due_at: t.due_at ? String(t.due_at) : null,
+  }));
+
+  const workspaceMilestonesForHealth: RawWorkspaceMilestoneRow[] = rawMilestones.map((m) => ({
+    id: String(m.id),
+    workspace_id: String(m.workspace_id),
+    title: String(m.title ?? ""),
+    is_completed: Boolean(m.is_completed),
+    target_date: m.target_date ? String(m.target_date) : null,
+  }));
+
+  const { items: projectHealth, hasActiveProjects } = buildProjectHealthItems({
+    projects: authorizedProjects,
+    workspaces: authorizedWorkspacesForHealth,
+    tasks: workspaceTasksForHealth,
+    milestones: workspaceMilestonesForHealth,
+  });
 
   const settings = await loadUserSettings(userId);
   const notifications: DashboardNotification[] = Array.isArray(notifRes.data)
@@ -253,6 +348,8 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     deadlines,
     activities: [],
     notifications,
+    projectHealth,
+    hasActiveProjects,
     archiveRecords: empty.archiveRecords,
     onboarding: {
       hasIdeaOrProject: hasSavedIdeas || projects.length > 0,

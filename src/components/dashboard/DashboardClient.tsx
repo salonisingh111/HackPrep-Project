@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import type { DashboardData, DashboardNotification, TaskStatus } from "@/lib/dashboard/types";
+import type { DashboardData, TaskStatus } from "@/lib/dashboard/types";
 import { AppShell } from "@/components/app-shell/AppShell";
 import { ActiveProjects } from "./ActiveProjects";
 import { DashboardWelcome } from "./DashboardWelcome";
 import { HackathonArchivePreview } from "./HackathonArchivePreview";
 import { MyTasks } from "./MyTasks";
-import { NotificationsPanel } from "./NotificationsPanel";
 import { OnboardingEmptyState } from "./OnboardingEmptyState";
 import { OverviewStats } from "./OverviewStats";
+import { ProjectHealthPanel } from "./ProjectHealthPanel";
 import { QuickAccess } from "./QuickAccess";
 import { TeamActivity } from "./TeamActivity";
 import { UpcomingDeadlines } from "./UpcomingDeadlines";
@@ -29,10 +29,8 @@ export function DashboardClient({
 }: DashboardClientProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [tasks, setTasks] = React.useState(initialData.tasks);
-  const [notifications, setNotifications] = React.useState(initialData.notifications);
   const [updatingTaskId, setUpdatingTaskId] = React.useState<string | null>(null);
   const [taskError, setTaskError] = React.useState<string | null>(null);
-  const [notifError, setNotifError] = React.useState<string | null>(null);
 
   const query = searchQuery.trim().toLowerCase();
   const filteredProjects = query
@@ -68,25 +66,7 @@ export function DashboardClient({
     }
   };
 
-  const handleNotificationOpen = async (item: DashboardNotification) => {
-    if (item.isRead) return;
-    setNotifError(null);
-    try {
-      const response = await fetch(`/api/dashboard/notifications/${encodeURIComponent(item.id)}`, {
-        method: "PATCH",
-      });
-      const json = (await response.json()) as { data: unknown; error: string | null };
-      if (!response.ok || json.error) {
-        setNotifError(json.error ?? "Could not mark notification as read.");
-        return;
-      }
-      setNotifications((prev) => prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n)));
-    } catch {
-      setNotifError("Network error while updating notification.");
-    }
-  };
-
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = initialData.notifications.filter((n) => !n.isRead).length;
   const liveSummary = {
     ...initialData.summary,
     pendingTasksCount: tasks.filter((t) => t.status !== "completed").length,
@@ -112,7 +92,10 @@ export function DashboardClient({
         </div>
         <div className="grid gap-6 xl:grid-cols-2">
           <TeamActivity activities={initialData.activities} />
-          <NotificationsPanel notifications={notifications} errorMessage={notifError} onMarkReadAndOpen={handleNotificationOpen} />
+          <ProjectHealthPanel
+            projects={initialData.projectHealth}
+            hasActiveProjects={initialData.hasActiveProjects}
+          />
         </div>
         <QuickAccess />
         <HackathonArchivePreview records={initialData.archiveRecords} />

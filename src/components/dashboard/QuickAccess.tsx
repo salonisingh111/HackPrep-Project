@@ -9,7 +9,7 @@ interface QuickAction {
 }
 
 const ACTIONS: readonly QuickAction[] = [
-  { title: "Generate an Idea", description: "Discover a project idea for your next hackathon.", href: "/project-builder", icon: Compass },
+  { title: "Generate an Idea", description: "Discover a project idea for your next hackathon.", href: "/project-builder/idea-generator", icon: Compass },
   { title: "Find Teammates", description: "Connect with people who have complementary skills.", href: "/team-hub", icon: Users },
   { title: "Explore Resources", description: "Discover useful APIs, tools, datasets, and documentation.", href: "/resource-hub", icon: BookOpen },
   { title: "Manage Projects", description: "Organize tasks, milestones, and development.", href: "/project-workspace", icon: FolderKanban },

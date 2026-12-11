@@ -12,7 +12,7 @@ export function OnboardingEmptyState({ onboarding }: OnboardingEmptyStateProps) 
     {
       title: "Create your first project idea.",
       detail: "Generate or validate concepts inside Project Builder.",
-      href: "/project-builder",
+      href: "/project-builder/idea-generator",
       isDone: onboarding.hasIdeaOrProject,
       icon: Compass,
     },

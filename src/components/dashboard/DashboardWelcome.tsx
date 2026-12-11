@@ -31,16 +31,16 @@ export function DashboardWelcome({ userName, formattedDate }: DashboardWelcomePr
 
       <div className="flex flex-wrap items-center gap-3">
         <Button asChild size="default">
-          <Link href="/project-builder">
+          <Link href="/project-builder/idea-generator">
             <Plus className="h-4 w-4" aria-hidden="true" />
             Create New Project
           </Link>
         </Button>
 
         <Button asChild variant="secondary" size="default">
-          <Link href="/project-builder">
+          <Link href="/project-builder/idea-generator">
             <Compass className="h-4 w-4 text-accent-secondary" aria-hidden="true" />
-            Explore Project Builder
+            Explore Idea Discovery
           </Link>
         </Button>
       </div>

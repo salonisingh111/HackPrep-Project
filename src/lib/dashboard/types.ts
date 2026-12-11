@@ -86,6 +86,22 @@ export interface OnboardingState {
   hasActiveDevelopment: boolean;
 }
 
+export type ProjectAttentionSeverity = "critical" | "warning";
+
+export interface ProjectAttentionItem {
+  projectId: string;
+  projectName: string;
+  projectStatus: ProjectStatus;
+  severity: ProjectAttentionSeverity;
+  reasons: string[];
+  detailSummary: string;
+  overdueTasksCount: number;
+  blockedTasksCount: number;
+  incompleteMilestonesCount: number;
+  overdueMilestonesCount: number;
+  workspaceHref: string;
+}
+
 export interface DashboardData {
   summary: DashboardSummary;
   projects: DashboardProject[];
@@ -93,6 +109,8 @@ export interface DashboardData {
   deadlines: DashboardDeadline[];
   activities: DashboardActivity[];
   notifications: DashboardNotification[];
+  projectHealth: ProjectAttentionItem[];
+  hasActiveProjects: boolean;
   archiveRecords: DashboardArchiveRecord[];
   onboarding: OnboardingState;
   missingTables: string[];
