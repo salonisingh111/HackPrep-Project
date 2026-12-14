@@ -33,7 +33,7 @@ export function ImportIdeaModal({ isOpen, ideas, onSelect, onClose }: ImportIdea
     ? ideas.filter(
         (i) =>
           i.projectName.toLowerCase().includes(q) ||
-          i.projectDomain.toLowerCase().includes(q) ||
+          i.domain.toLowerCase().includes(q) ||
           i.problemStatement.toLowerCase().includes(q)
       )
     : ideas;
@@ -98,8 +98,8 @@ export function ImportIdeaModal({ isOpen, ideas, onSelect, onClose }: ImportIdea
                   {item.problemStatement || item.proposedSolution}
                 </p>
                 <div className="flex flex-wrap gap-2 text-[11px] text-text-muted">
-                  {item.projectDomain && <span>Domain: {item.projectDomain}</span>}
-                  {item.preferredStack && <span>Stack: {item.preferredStack}</span>}
+                  {item.domain && <span>Domain: {item.domain}</span>}
+                  {item.techStack.length > 0 && <span>Stack: {item.techStack.join(", ")}</span>}
                 </div>
               </button>
             ))

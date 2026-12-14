@@ -9,17 +9,17 @@ import { ValidatorIdeaFields } from "./ValidatorIdeaFields";
 
 interface ValidatorFormCardProps {
   input: ProjectValidatorInput;
-  profileSkillsText: string;
+  profileSkills: string[];
   isSubmitting: boolean;
   canSubmit: boolean;
-  onChangeField: (field: keyof ProjectValidatorInput, value: string) => void;
+  onChangeField: (field: keyof ProjectValidatorInput, value: string | string[]) => void;
   onSubmit: (e: React.FormEvent) => void;
   nameInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 export function ValidatorFormCard({
   input,
-  profileSkillsText,
+  profileSkills,
   isSubmitting,
   canSubmit,
   onChangeField,
@@ -29,23 +29,23 @@ export function ValidatorFormCard({
   return (
     <form
       onSubmit={onSubmit}
-      className="mx-auto max-w-[820px] space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:p-8"
+      className="hp-fade-up mx-auto max-w-[820px] space-y-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:p-8"
     >
       <ValidatorIdeaFields
         input={input}
         isDisabled={isSubmitting}
-        onChangeField={onChangeField}
+        onChangeField={(field, val) => onChangeField(field, val)}
         nameInputRef={nameInputRef}
       />
 
       <ValidatorConstraintsFields
         input={input}
-        profileSkillsText={profileSkillsText}
+        profileSkills={profileSkills}
         isDisabled={isSubmitting}
         onChangeField={onChangeField}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-main pt-5">
         <Button type="submit" disabled={isSubmitting || !canSubmit}>
           {isSubmitting ? (
             <>
@@ -62,7 +62,7 @@ export function ValidatorFormCard({
 
         {!canSubmit && (
           <p className="text-xs text-text-muted">
-            Fill all idea and constraint fields to run validation.
+            Fill the 6 required fields above (min 10 chars for problem &amp; solution) to validate.
           </p>
         )}
       </div>

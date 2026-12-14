@@ -4,7 +4,7 @@ import { loadSavedDiscoveryIdeaById } from "@/lib/idea-discovery/server";
 import { mapDiscoveryIdeaToInput } from "@/lib/project-validator/mappers";
 import {
   loadImportableDiscoveryIdeas,
-  loadUserProfileSkillsText,
+  loadUserProfileSkillsArray,
   loadValidationHistory,
 } from "@/lib/project-validator/server";
 import { AppShell } from "@/components/app-shell/AppShell";
@@ -21,11 +21,11 @@ export default async function ProjectValidatorPage({ searchParams }: ValidatorPa
   const params = await searchParams;
   const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
 
-  const [selectedRecord, importableIdeas, historyRes, profileSkillsText] = await Promise.all([
+  const [selectedRecord, importableIdeas, historyRes, profileSkills] = await Promise.all([
     params.ideaId ? loadSavedDiscoveryIdeaById(user.id, params.ideaId) : Promise.resolve(null),
     loadImportableDiscoveryIdeas(user.id),
     loadValidationHistory(user.id),
-    loadUserProfileSkillsText(user.id),
+    loadUserProfileSkillsArray(user.id),
   ]);
 
   const initialInput = selectedRecord
@@ -38,7 +38,7 @@ export default async function ProjectValidatorPage({ searchParams }: ValidatorPa
         initialInput={initialInput}
         importableIdeas={importableIdeas}
         initialHistory={historyRes.records}
-        profileSkillsText={profileSkillsText}
+        profileSkills={profileSkills}
       />
     </AppShell>
   );

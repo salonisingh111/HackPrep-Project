@@ -7,18 +7,16 @@ import type {
   ProjectValidatorInput,
 } from "./types";
 
-export const VALIDATOR_DRAFT_STORAGE_KEY = "hackprep_validator_draft_v1";
+export const VALIDATOR_DRAFT_STORAGE_KEY = "hackprep_validator_draft_v2";
 
 export function isValidatorInputComplete(input: ProjectValidatorInput): boolean {
   return (
     input.projectName.trim().length >= 2 &&
-    input.projectDomain.trim().length > 0 &&
-    input.targetUsers.trim().length > 0 &&
+    input.domain.trim().length > 0 &&
     input.problemStatement.trim().length >= 10 &&
     input.proposedSolution.trim().length >= 10 &&
     input.teamSize.trim().length > 0 &&
-    input.developmentTime.trim().length > 0 &&
-    input.preferredStack.trim().length > 0
+    input.developmentTime.trim().length > 0
   );
 }
 
@@ -29,14 +27,14 @@ export function mapDiscoveryIdeaToInput(
 ): ProjectValidatorInput {
   return {
     projectName: idea.title,
-    projectDomain: domainHint || "Open Innovation",
-    targetUsers: idea.targetUsers.join(", "),
+    domain: domainHint || "Open Innovation",
     problemStatement: idea.problem,
     proposedSolution: idea.solution,
     teamSize: "",
     developmentTime: idea.scope || "",
-    preferredStack: idea.techStack.join(", "),
-    teamSkills: "",
+    targetUsers: idea.targetUsers.join(", "),
+    techStack: idea.techStack,
+    teamSkills: [],
     judgingCriteria: idea.relevanceReason || "",
     sourceIdeaId: sourceId,
   };
@@ -45,14 +43,14 @@ export function mapDiscoveryIdeaToInput(
 export function mapImportableToInput(item: ImportableDiscoveryIdea): ProjectValidatorInput {
   return {
     projectName: item.projectName,
-    projectDomain: item.projectDomain || "Open Innovation",
-    targetUsers: item.targetUsers,
+    domain: item.domain || "Open Innovation",
     problemStatement: item.problemStatement,
     proposedSolution: item.proposedSolution,
     teamSize: item.teamSize,
     developmentTime: item.developmentTime,
-    preferredStack: item.preferredStack,
-    teamSkills: "",
+    targetUsers: item.targetUsers,
+    techStack: item.techStack,
+    teamSkills: [],
     judgingCriteria: "",
     sourceIdeaId: item.id,
   };
@@ -62,32 +60,23 @@ export function handoffValidatedIdeaToBlueprint(
   input: ProjectValidatorInput,
   report: ProjectValidationReport
 ) {
-  const stack = input.preferredStack
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
+  const highestLevel = Math.min(...report.readiness_checks.map((c) => c.level));
   const generatedShape: GeneratedIdea = {
     title: input.projectName,
-    tagline: `${input.projectDomain} · ${report.verdict}`,
-    description: report.verdictSummary,
+    tagline: `${input.domain} · ${report.verdict.label}`,
+    description: report.overview.summary,
     problemStatement: input.problemStatement,
     proposedSolution: input.proposedSolution,
-    targetUsers: input.targetUsers,
-    features: report.mustBuildMvp,
-    techStack: stack,
-    difficulty:
-      report.verdict === "Over-Scoped for Constraints"
-        ? "Advanced"
-        : report.verdict === "Viable with Adjustments"
-          ? "Intermediate"
-          : "Beginner",
+    targetUsers: input.targetUsers || report.idea_analysis.target_users,
+    features: report.features.must_have,
+    techStack: input.techStack,
+    difficulty: highestLevel === 1 ? "Advanced" : highestLevel === 2 ? "Intermediate" : "Beginner",
     estimatedScope: input.developmentTime,
-    whyUseful: report.judgingAlignment.join(" "),
-    requiredSkills: report.skillGaps.map((g) => g.skill),
-    mvp: report.mustBuildMvp.join("; "),
-    technicalChallenges: report.technicalRisks.map((r) => `${r.risk}: ${r.mitigation}`),
-    futureImprovements: report.postponeToV2,
+    whyUseful: report.verdict.what_works,
+    requiredSkills: report.skills.required,
+    mvp: report.features.mvp_summary,
+    technicalChallenges: report.risks.map((r) => `${r.title}: ${r.mitigation}`),
+    futureImprovements: report.features.postpone_or_remove,
   };
 
   saveIdeaHandoff(generatedShape, "technical-blueprint");

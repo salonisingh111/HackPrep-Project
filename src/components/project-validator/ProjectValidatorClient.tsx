@@ -12,21 +12,22 @@ import { Button } from "@/components/ui/button";
 import { ImportIdeaModal } from "./ImportIdeaModal";
 import { useProjectValidator } from "./useProjectValidator";
 import { ValidationHistoryStrip } from "./ValidationHistoryStrip";
-import { ValidationReportPanel } from "./ValidationReportPanel";
+import { ValidationLoadingPanel } from "./ValidationLoadingPanel";
+import { ValidationReportView } from "./ValidationReportView";
 import { ValidatorFormCard } from "./ValidatorFormCard";
 
 interface ProjectValidatorClientProps {
   initialInput: ProjectValidatorInput | null;
   importableIdeas: ImportableDiscoveryIdea[];
   initialHistory: SavedValidationRecord[];
-  profileSkillsText: string;
+  profileSkills: string[];
 }
 
 export function ProjectValidatorClient({
   initialInput,
   importableIdeas,
   initialHistory,
-  profileSkillsText,
+  profileSkills,
 }: ProjectValidatorClientProps) {
   const state = useProjectValidator({
     initialInput,
@@ -73,7 +74,7 @@ export function ProjectValidatorClient({
               type="button"
               variant="secondary"
               size="sm"
-              onClick={() => void state.runValidation()}
+              onClick={() => void state.runValidation(state.viewMode === "report")}
             >
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
               Retry
@@ -81,38 +82,49 @@ export function ProjectValidatorClient({
           </div>
         )}
 
-        <ValidatorFormCard
-          input={state.input}
-          profileSkillsText={profileSkillsText}
-          isSubmitting={state.isSubmitting}
-          canSubmit={isValidatorInputComplete(state.input)}
-          onChangeField={state.handleFieldChange}
-          onSubmit={(e) => {
-            e.preventDefault();
-            void state.runValidation();
-          }}
-          nameInputRef={state.nameRef}
-        />
-
-        {state.report && (
-          <ValidationReportPanel
+        {state.isSubmitting ? (
+          <ValidationLoadingPanel />
+        ) : state.viewMode === "report" && state.report ? (
+          <ValidationReportView
             input={state.input}
             report={state.report}
+            revision={state.revision}
+            status={state.status}
+            revisions={state.revisions}
             isPersisted={state.isPersisted}
-            isCreatingWorkspace={state.isCreatingWorkspace}
-            workspaceError={state.workspaceError}
+            isSavingReport={state.isSavingReport}
+            isRevalidating={state.isSubmitting}
+            saveFeedback={state.saveFeedback}
+            onEditDetails={() => state.setViewMode("input")}
+            onApplyToIdea={state.handleApplyFixes}
+            onSaveReport={() => void state.handleSaveReport()}
+            onRevalidate={() => void state.runValidation(true)}
             onContinueToBlueprint={state.continueToBlueprint}
-            onCreateWorkspace={() => void state.handleCreateWorkspace()}
+          />
+        ) : (
+          <ValidatorFormCard
+            input={state.input}
+            profileSkills={profileSkills}
+            isSubmitting={state.isSubmitting}
+            canSubmit={isValidatorInputComplete(state.input)}
+            onChangeField={state.handleFieldChange}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void state.runValidation(Boolean(state.activeRecordId));
+            }}
+            nameInputRef={state.nameRef}
           />
         )}
 
-        <ValidationHistoryStrip
-          records={state.history}
-          activeRecordId={state.activeRecordId}
-          deletingId={state.deletingId}
-          onLoadRecord={state.loadSavedRecord}
-          onDeleteRecord={(id) => void state.handleDeleteRecord(id)}
-        />
+        {!state.isSubmitting && (
+          <ValidationHistoryStrip
+            records={state.history}
+            activeRecordId={state.activeRecordId}
+            deletingId={state.deletingId}
+            onLoadRecord={state.loadSavedRecord}
+            onDeleteRecord={(id) => void state.handleDeleteRecord(id)}
+          />
+        )}
       </div>
 
       <ImportIdeaModal

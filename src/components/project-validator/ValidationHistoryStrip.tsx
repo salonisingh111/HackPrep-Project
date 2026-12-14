@@ -28,7 +28,7 @@ export function ValidationHistoryStrip({
       <div className="mb-3 flex items-center gap-2">
         <History className="h-4 w-4 text-accent-primary" aria-hidden="true" />
         <h2 id="validation-history-heading" className="text-sm font-bold text-text-main">
-          Recent Saved Validations
+          Saved &amp; Recent Validation Reports
         </h2>
       </div>
 
@@ -46,20 +46,21 @@ export function ValidationHistoryStrip({
                 className="flex min-h-[44px] flex-1 flex-col justify-center text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <span className="text-sm font-semibold text-text-main">
-                  {rec.projectName}
+                  {rec.input.projectName}
                   {isSelected && (
                     <span className="ml-2 text-[11px] font-medium text-accent-primary">(Loaded)</span>
                   )}
                 </span>
                 <span className="text-xs text-text-muted">
-                  {rec.projectDomain} · {rec.report.verdict} ·{" "}
-                  {new Date(rec.createdAt).toLocaleDateString()}
+                  {rec.input.domain} · {rec.report.verdict.label} · Rev {rec.revision} ·{" "}
+                  <span className="capitalize">{rec.status}</span> ·{" "}
+                  {new Date(rec.updatedAt).toLocaleDateString()}
                 </span>
               </button>
 
               <button
                 type="button"
-                aria-label={`Delete validation for ${rec.projectName}`}
+                aria-label={`Delete validation for ${rec.input.projectName}`}
                 disabled={deletingId === rec.id}
                 onClick={() => onDeleteRecord(rec.id)}
                 className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-secondary transition-colors duration-150 hover:border-danger-border hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50"
