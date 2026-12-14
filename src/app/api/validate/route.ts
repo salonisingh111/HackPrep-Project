@@ -1,6 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
-import { createGeminiServerClient, getGeminiConfigStatus } from "@/lib/gemini/server";
+import {
+  GEMINI_MODEL,
+  GeminiAllKeysRateLimitedError,
+  getGeminiConfigStatus,
+  runWithGeminiRotation,
+  withGeminiTimeout,
+} from "@/lib/gemini/server";
 import {
   generateProjectValidationReport,
   VALIDATOR_RESPONSE_SCHEMA,
@@ -15,26 +21,23 @@ import {
   updateValidationStatus,
 } from "@/lib/project-validator/server";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
 const REQUEST_TIMEOUT_MS = 45_000;
 
 async function callGeminiWithTimeout(prompt: string): Promise<string> {
-  const ai = createGeminiServerClient();
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    setTimeout(() => reject(new Error("GEMINI_TIMEOUT")), REQUEST_TIMEOUT_MS);
+  const deadlineMs = Date.now() + REQUEST_TIMEOUT_MS;
+  const response = await runWithGeminiRotation(async (ai) => {
+    const apiPromise = ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        temperature: 0.35,
+        responseMimeType: "application/json",
+        responseSchema: VALIDATOR_RESPONSE_SCHEMA,
+      },
+    });
+    return withGeminiTimeout(apiPromise, deadlineMs);
   });
 
-  const apiPromise = ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: prompt,
-    config: {
-      temperature: 0.35,
-      responseMimeType: "application/json",
-      responseSchema: VALIDATOR_RESPONSE_SCHEMA,
-    },
-  });
-
-  const response = await Promise.race([apiPromise, timeoutPromise]);
   const finishReason = response.candidates?.[0]?.finishReason;
   const blockReason = response.promptFeedback?.blockReason;
   if (finishReason === "SAFETY" || blockReason) {
@@ -133,6 +136,18 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (err) {
+    if (err instanceof GeminiAllKeysRateLimitedError) {
+      return NextResponse.json(
+        {
+          data: null,
+          error: `All configured Gemini API keys reached their limit. Please wait ${err.retryAfterSec}s for refill and retry.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(err.retryAfterSec) },
+        }
+      );
+    }
     const message = err instanceof Error ? err.message : "";
     if (message === "GEMINI_TIMEOUT") {
       return NextResponse.json({ data: null, error: "Gemini API timed out while validating. Please retry." }, { status: 504 });

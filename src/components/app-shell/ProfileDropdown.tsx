@@ -41,13 +41,10 @@ export function ProfileDropdown({ userName, userEmail, isLoggingOut, onLogout }:
         aria-expanded={isOpen}
         aria-haspopup="menu"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border-main bg-bg-card px-2.5 text-sm text-text-main transition-colors duration-150 hover:border-accent-primary/50"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-1.5 text-sm text-text-main transition-colors duration-150 hover:bg-bg-elevated"
       >
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-primary">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border-main bg-bg-secondary text-xs font-semibold text-text-main">
           {initials}
-        </span>
-        <span className="hidden max-w-[120px] truncate text-xs font-medium sm:inline">
-          {userName || userEmail}
         </span>
         <ChevronDown className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />
       </button>

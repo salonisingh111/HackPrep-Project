@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getGeminiConfigStatus } from "@/lib/gemini/server";
+import {
+  GeminiAllKeysRateLimitedError,
+  getGeminiConfigStatus,
+} from "@/lib/gemini/server";
 import { generateHackathonIdeas } from "@/lib/gemini/ideas";
 import { validateIdeaInput } from "@/lib/project-builder/idea-types";
 
@@ -35,6 +38,18 @@ export async function POST(request: NextRequest) {
     const ideas = await generateHackathonIdeas(validation.data);
     return NextResponse.json({ data: { ideas }, error: null }, { status: 200 });
   } catch (err) {
+    if (err instanceof GeminiAllKeysRateLimitedError) {
+      return NextResponse.json(
+        {
+          data: null,
+          error: `All configured Gemini API keys reached their limit. Please wait ${err.retryAfterSec}s for refill and retry.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(err.retryAfterSec) },
+        }
+      );
+    }
     const message = err instanceof Error ? err.message : "";
 
     if (message === "GEMINI_TIMEOUT") {

@@ -111,7 +111,7 @@ export function LoginEmailForm({
 
         <Link
           href={`/forgot-password?redirectTo=${encodedRedirect}`}
-          className="inline-flex min-h-[44px] items-center text-xs font-medium text-accent-primary transition-colors duration-150 hover:text-accent-secondary hover:underline"
+          className="inline-flex min-h-[44px] items-center text-xs font-medium text-accent-primary transition-colors duration-150 hover:text-accent-hover hover:underline"
         >
           Forgot password?
         </Link>

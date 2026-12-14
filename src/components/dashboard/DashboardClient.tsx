@@ -3,13 +3,15 @@
 import * as React from "react";
 import type { DashboardData, TaskStatus } from "@/lib/dashboard/types";
 import { AppShell } from "@/components/app-shell/AppShell";
-import { ActiveProjects } from "./ActiveProjects";
+import { DashboardPipelineCard } from "./DashboardPipelineCard";
 import { DashboardWelcome } from "./DashboardWelcome";
 import { HackathonArchivePreview } from "./HackathonArchivePreview";
 import { MyTasks } from "./MyTasks";
 import { OnboardingEmptyState } from "./OnboardingEmptyState";
 import { OverviewStats } from "./OverviewStats";
 import { ProjectHealthPanel } from "./ProjectHealthPanel";
+import { ProjectsOverviewTable } from "./ProjectsOverviewTable";
+import { ProjectStageStrip } from "./ProjectStageStrip";
 import { QuickAccess } from "./QuickAccess";
 import { TeamActivity } from "./TeamActivity";
 import { UpcomingDeadlines } from "./UpcomingDeadlines";
@@ -78,16 +80,28 @@ export function DashboardClient({
       userName={userName}
       userEmail={userEmail}
       unreadNotificationsCount={unreadCount}
-      searchQuery={searchQuery}
-      onSearchChange={setSearchQuery}
     >
-      <div className="mx-auto max-w-[1360px] space-y-6">
+      <div className="mx-auto max-w-[1320px] space-y-6">
         <DashboardWelcome userName={userName} formattedDate={formattedDate} />
         <OverviewStats summary={liveSummary} />
+        <DashboardPipelineCard
+          projects={initialData.projects}
+          activeProjectsCount={liveSummary.activeProjectsCount}
+        />
+        <ProjectStageStrip projects={initialData.projects} />
+        <ProjectsOverviewTable
+          projects={filteredProjects}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+        />
         <OnboardingEmptyState onboarding={initialData.onboarding} />
-        <ActiveProjects projects={filteredProjects} />
         <div className="grid gap-6 xl:grid-cols-2">
-          <MyTasks tasks={filteredTasks} updatingTaskId={updatingTaskId} errorMessage={taskError} onStatusChange={handleTaskStatusChange} />
+          <MyTasks
+            tasks={filteredTasks}
+            updatingTaskId={updatingTaskId}
+            errorMessage={taskError}
+            onStatusChange={handleTaskStatusChange}
+          />
           <UpcomingDeadlines deadlines={initialData.deadlines} />
         </div>
         <div className="grid gap-6 xl:grid-cols-2">

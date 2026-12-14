@@ -1,8 +1,13 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
+
+const AUTH_WAVE_ROUTES = new Set(["/", "/login", "/signup", "/forgot-password", "/logout"]);
 
 export function WaveBackground() {
+  const pathname = usePathname();
+  const waveScope = AUTH_WAVE_ROUTES.has(pathname) ? "auth" : "app";
   const heroLayerRef = React.useRef<HTMLDivElement | null>(null);
   const midLayerRef = React.useRef<HTMLDivElement | null>(null);
   const deepLayerRef = React.useRef<HTMLDivElement | null>(null);
@@ -68,15 +73,16 @@ export function WaveBackground() {
   return (
     <div
       aria-hidden="true"
+      data-wave-scope={waveScope}
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-bg-main"
       style={{ opacity: "var(--wave-opacity)" }}
     >
       {/* Multi-zone emerald radial ambiance */}
-      <div className="hp-ambient-shift absolute -inset-[4%] bg-[radial-gradient(ellipse_78%_55%_at_72%_18%,var(--accent-soft),transparent_65%),radial-gradient(ellipse_62%_48%_at_20%_46%,var(--accent-soft),transparent_65%)]" />
+      <div className="hp-wave-layer hp-ambient-shift absolute -inset-[4%] bg-[radial-gradient(ellipse_78%_55%_at_72%_18%,var(--accent-soft),transparent_65%),radial-gradient(ellipse_62%_48%_at_20%_46%,var(--accent-soft),transparent_65%)]" />
 
       {/* Low-contrast geometric depth lines */}
       <div
-        className="absolute inset-0 opacity-[0.38]"
+        className="hp-wave-layer absolute inset-0 opacity-[0.42]"
         style={{
           backgroundImage:
             "linear-gradient(to right, var(--wave-grid-h) 1px, transparent 1px), linear-gradient(to bottom, var(--wave-grid-v) 1px, transparent 1px)",
@@ -87,7 +93,7 @@ export function WaveBackground() {
       {/* Layer 1: Upper flowing ribbon + glowing strokes + particles */}
       <div
         ref={heroLayerRef}
-        className="absolute -left-[12%] top-[-4vh] z-[1] h-[76vh] min-h-[520px] w-[124%] will-change-transform"
+        className="hp-wave-layer absolute -left-[12%] top-[-4vh] z-[1] h-[76vh] min-h-[520px] w-[124%] will-change-transform"
       >
         <svg
           className="hp-wave-slow h-full w-[200%] overflow-visible"
@@ -146,7 +152,7 @@ export function WaveBackground() {
       {/* Layer 2: Mid-page opposing wave */}
       <div
         ref={midLayerRef}
-        className="absolute -left-[12%] top-[30vh] z-[2] h-[70vh] min-h-[480px] w-[124%] will-change-transform"
+        className="hp-wave-layer absolute -left-[12%] top-[30vh] z-[2] h-[70vh] min-h-[480px] w-[124%] will-change-transform"
       >
         <svg
           className="hp-wave-medium h-full w-[200%] overflow-visible"
@@ -188,7 +194,7 @@ export function WaveBackground() {
       {/* Layer 3: Lower deep wave */}
       <div
         ref={deepLayerRef}
-        className="absolute -left-[12%] top-[56vh] z-[3] h-[68vh] min-h-[460px] w-[124%] will-change-transform"
+        className="hp-wave-layer absolute -left-[12%] top-[56vh] z-[3] h-[68vh] min-h-[460px] w-[124%] will-change-transform"
       >
         <svg
           className="hp-wave-fast h-full w-[200%] overflow-visible"

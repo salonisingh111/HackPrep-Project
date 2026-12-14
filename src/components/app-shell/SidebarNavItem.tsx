@@ -29,21 +29,14 @@ export function SidebarNavItem({
         "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
         isCollapsed && "justify-center px-0",
         isActive
-          ? "bg-accent-soft text-accent-primary"
-          : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
+          ? "bg-nav-active text-text-main font-semibold"
+          : "text-text-secondary hover:bg-bg-elevated/70 hover:text-text-main"
       )}
     >
-      {isActive && (
-        <span
-          aria-hidden="true"
-          className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent-primary"
-        />
-      )}
-
       <Icon
         className={cn(
-          "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
-          isActive ? "text-accent-primary" : "text-text-secondary group-hover:text-accent-primary"
+          "h-[18px] w-[18px] shrink-0 transition-colors duration-150",
+          isActive ? "text-text-main" : "text-text-secondary group-hover:text-text-main"
         )}
         aria-hidden="true"
       />

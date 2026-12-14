@@ -126,7 +126,7 @@ export function LoginCard({
               <Label htmlFor="login-password">Password</Label>
               <Link
                 href={`/forgot-password?redirectTo=${encodedRedirect}`}
-                className="inline-flex min-h-[36px] items-center text-xs font-medium text-[#62E6AE] hover:text-[#9BEBC7] hover:underline"
+                className="inline-flex min-h-[36px] items-center text-xs font-medium text-accent-primary hover:text-accent-hover hover:underline"
               >
                 Forgot Password?
               </Link>
@@ -147,7 +147,7 @@ export function LoginCard({
                 type="button"
                 aria-label={isPasswordVisible ? "Hide password" : "Show password"}
                 onClick={() => setIsPasswordVisible((prev) => !prev)}
-                className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-[#A5B0AA] transition-colors duration-150 hover:text-[#F4F5F2]"
+                className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-text-secondary transition-colors duration-150 hover:text-text-main"
               >
                 {isPasswordVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -155,7 +155,7 @@ export function LoginCard({
           </div>
 
           {!isConfigured && (
-            <p className="rounded-lg border border-[#9BEBC7]/15 bg-[#050B09]/80 px-3 py-2 text-xs text-[#A5B0AA]">
+            <p className="rounded-lg border border-border-main bg-bg-secondary px-3 py-2 text-xs text-text-secondary">
               Supabase credentials are not configured in this environment yet.
             </p>
           )}
@@ -163,7 +163,7 @@ export function LoginCard({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-lg border border-rose-400/30 bg-rose-950/35 px-3 py-2.5 text-xs text-rose-200"
+              className="flex items-start gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-2.5 text-xs text-danger-text"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMessage}</span>
@@ -188,11 +188,11 @@ export function LoginCard({
           )}
         </form>
 
-        <p className="mt-5 text-center text-sm text-[#A5B0AA]">
+        <p className="mt-5 text-center text-sm text-text-secondary">
           New to HackPrep?{" "}
           <Link
             href={`/signup?redirectTo=${encodedRedirect}`}
-            className="font-semibold text-[#62E6AE] hover:text-[#9BEBC7] hover:underline"
+            className="font-semibold text-accent-primary hover:text-accent-hover hover:underline"
           >
             Sign Up
           </Link>

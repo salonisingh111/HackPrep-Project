@@ -22,11 +22,11 @@ export function LoginPageView({
       </div>
 
       <div className="mx-auto grid w-[min(92vw,1220px)] items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className="lg:pr-6">
+        <div className="hp-report-enter lg:pr-6">
           <LoginBrandingColumn />
         </div>
 
-        <div className="flex justify-center lg:justify-end">
+        <div className="hp-report-enter flex justify-center lg:justify-end" style={{ animationDelay: "100ms" }}>
           <LoginPanel
             redirectTo={redirectTo}
             isRedirectedFromProtected={isRedirectedFromProtected}

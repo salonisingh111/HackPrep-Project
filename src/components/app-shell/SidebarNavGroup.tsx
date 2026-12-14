@@ -62,11 +62,11 @@ export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: Sid
               className={cn(
                 "flex min-h-[40px] items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
                 isSubActive
-                  ? "bg-accent-soft text-accent-primary"
-                  : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
+                  ? "bg-nav-active text-text-main font-semibold"
+                  : "text-text-secondary hover:bg-bg-elevated/70 hover:text-text-main"
               )}
             >
-              <SubIcon className="h-3.5 w-3.5 shrink-0 text-accent-primary" aria-hidden="true" />
+              <SubIcon className="h-3.5 w-3.5 shrink-0 text-text-main" aria-hidden="true" />
               <span className="truncate">{sub.label}</span>
             </Link>
           </li>
@@ -87,19 +87,15 @@ export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: Sid
           "group relative flex min-h-[44px] w-full items-center rounded-lg px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
           isCollapsed ? "justify-center px-0" : "justify-between gap-2",
           isRouteActive
-            ? "bg-accent-soft text-accent-primary"
-            : "text-text-secondary hover:bg-bg-elevated hover:text-text-main"
+            ? "bg-nav-active text-text-main font-semibold"
+            : "text-text-secondary hover:bg-bg-elevated/70 hover:text-text-main"
         )}
       >
-        {isRouteActive && (
-          <span aria-hidden="true" className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-accent-primary" />
-        )}
-
         <span className={cn("flex items-center gap-3 min-w-0", isCollapsed && "justify-center")}>
           <Icon
             className={cn(
-              "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
-              isRouteActive ? "text-accent-primary" : "text-text-secondary group-hover:text-accent-primary"
+              "h-[18px] w-[18px] shrink-0 transition-colors duration-150",
+              isRouteActive ? "text-text-main" : "text-text-secondary group-hover:text-text-main"
             )}
             aria-hidden="true"
           />

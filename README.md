@@ -203,11 +203,8 @@ This project demonstrates:
 
 # 🤝 Contributors
 
-| Name | Role |
-|------|------|
-| **Saloni Singh** | Frontend Developer |
-| **Project Partner** | Frontend Developer |
-
+| Name |
+| **Saloni Singh** | 
 ---
 
 # ⭐ Project Vision

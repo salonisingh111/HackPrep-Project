@@ -7,16 +7,27 @@
   --surface: #101B16;
   --surface-elevated: #14221B;
   --primary: #62E6AE;
+  --primary-hover: #7BEBB9;
   --primary-foreground: #050B09;
   --accent-secondary: #9BEBC7;
   --accent-soft: rgba(98, 230, 174, 0.14);
+  --nav-active-bg: rgba(98, 230, 174, 0.14);
   --foreground: #F4F5F2;
   --secondary-text: #A5B0AA;
   --muted: #7B8A82;
   --border: #22332B;
+  --divider: #1B2A22;
   --input: #050B09;
   --focus-ring: #62E6AE;
+  --focus-ring-glow: rgba(98, 230, 174, 0.22);
   --success: #62E6AE;
+  --stage-1: #6E7BF2;
+  --stage-2: #67C6F0;
+  --stage-3: #AC8FF5;
+  --stage-4: #62E6AE;
+  --chart-bar-primary: #38BDF8;
+  --chart-bar-secondary: rgba(56, 189, 248, 0.28);
+  --chart-bar-muted: #182820;
   --warning: #F59E0B;
   --danger: #FB7185;
   --danger-bg: rgba(136, 19, 55, 0.35);
@@ -42,43 +53,54 @@
 }
 
 [data-theme="day"] {
-  --background: #F4F7F4;
-  --surface-secondary: #EDF2EE;
+  --background: #FFFFFF;
+  --surface-secondary: #F9FAFB;
   --surface: #FFFFFF;
-  --surface-elevated: #F9FBF9;
-  --primary: #176B4D;
+  --surface-elevated: #F2F4F7;
+  --primary: #F5820D;
+  --primary-hover: #DC6D04;
   --primary-foreground: #FFFFFF;
-  --accent-secondary: #2F8B68;
-  --accent-soft: #E4F1E9;
-  --foreground: #172820;
-  --secondary-text: #52645A;
-  --muted: #78877E;
-  --border: #DCE6DF;
+  --accent-secondary: #0284C7;
+  --accent-soft: #F2F4F7;
+  --nav-active-bg: #F2F4F7;
+  --foreground: #101828;
+  --secondary-text: #667085;
+  --muted: #98A2B3;
+  --border: #EAECF0;
+  --divider: #EAECF0;
   --input: #FFFFFF;
-  --focus-ring: #176B4D;
-  --success: #176B4D;
-  --warning: #B26B00;
-  --danger: #BE123C;
-  --danger-bg: #FEF2F2;
-  --danger-border: #FECACA;
-  --danger-text: #9F1239;
-  --warning-bg: #FFF8EC;
-  --warning-border: #E5C185;
-  --warning-text: #B26B00;
-  --wave-opacity: 0.95;
-  --wave-grid-h: rgba(168, 204, 186, 0.14);
-  --wave-grid-v: rgba(185, 217, 200, 0.12);
-  --wave-grad-edge: rgba(209, 233, 221, 0.35);
-  --wave-grad-mid: rgba(168, 204, 186, 0.72);
-  --wave-grad-highlight: rgba(185, 217, 200, 0.62);
-  --wave-ribbon-start: rgba(209, 233, 221, 0.32);
-  --wave-ribbon-end: rgba(244, 247, 244, 0);
-  --wave-stroke-hero-soft: rgba(185, 217, 200, 0.68);
-  --wave-stroke-mid-1: rgba(168, 204, 186, 0.62);
-  --wave-stroke-mid-2: rgba(185, 217, 200, 0.56);
-  --wave-stroke-deep-1: rgba(168, 204, 186, 0.55);
-  --wave-stroke-deep-2: rgba(209, 233, 221, 0.62);
-  --shadow-card: 0 8px 24px rgba(23, 40, 32, 0.06);
+  --focus-ring: #101828;
+  --focus-ring-glow: rgba(245, 130, 13, 0.22);
+  --success: #12B76A;
+  --stage-1: #6E7BF2;
+  --stage-2: #67C6F0;
+  --stage-3: #AC8FF5;
+  --stage-4: #99D5C9;
+  --chart-bar-primary: #026AA2;
+  --chart-bar-secondary: #B9E6FE;
+  --chart-bar-muted: #F2F4F7;
+  --warning: #F5820D;
+  --danger: #D92D20;
+  --danger-bg: #FEF3F2;
+  --danger-border: #FECDCA;
+  --danger-text: #B42318;
+  --warning-bg: #FFF7ED;
+  --warning-border: #FED7AA;
+  --warning-text: #C2410C;
+  --wave-opacity: 0.92;
+  --wave-grid-h: rgba(16, 24, 40, 0.03);
+  --wave-grid-v: rgba(16, 24, 40, 0.03);
+  --wave-grad-edge: rgba(242, 244, 247, 0.3);
+  --wave-grad-mid: rgba(2, 132, 199, 0.24);
+  --wave-grad-highlight: rgba(110, 123, 242, 0.22);
+  --wave-ribbon-start: rgba(185, 230, 254, 0.25);
+  --wave-ribbon-end: rgba(255, 255, 255, 0);
+  --wave-stroke-hero-soft: rgba(103, 198, 240, 0.24);
+  --wave-stroke-mid-1: rgba(110, 123, 242, 0.18);
+  --wave-stroke-mid-2: rgba(245, 130, 13, 0.14);
+  --wave-stroke-deep-1: rgba(2, 132, 199, 0.16);
+  --wave-stroke-deep-2: rgba(172, 143, 245, 0.16);
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
 @theme inline {
@@ -88,14 +110,18 @@
   --color-bg-card: var(--surface);
   --color-bg-elevated: var(--surface-elevated);
   --color-accent-primary: var(--primary);
+  --color-accent-hover: var(--primary-hover);
   --color-accent-primary-fg: var(--primary-foreground);
   --color-accent-secondary: var(--accent-secondary);
   --color-accent-soft: var(--accent-soft);
+  --color-nav-active: var(--nav-active-bg);
+  --color-divider: var(--divider);
   --color-text-main: var(--foreground);
   --color-text-secondary: var(--secondary-text);
   --color-text-muted: var(--muted);
   --color-border-main: var(--border);
   --color-input-bg: var(--input);
+  --color-success-text: var(--success);
   --color-danger-bg: var(--danger-bg);
   --color-danger-border: var(--danger-border);
   --color-danger-text: var(--danger-text);
@@ -130,6 +156,7 @@
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
@@ -197,7 +224,7 @@ html.hp-theme-transition *::after {
 }
 
 @keyframes hp-changed-flash {
-  0% { background-color: #EAF2EC; }
+  0% { background-color: var(--accent-soft); }
   100% { background-color: transparent; }
 }
 
@@ -211,8 +238,10 @@ html.hp-theme-transition *::after {
 .hp-wave-fast { animation: wave-drift-fast 20s linear infinite; will-change: transform; }
 [data-theme="day"] .hp-wave-particle { display: none; }
 .hp-ambient-shift { animation: hp-ambient-shift 18s ease-in-out infinite; will-change: transform, opacity; }
-.hp-fade-up { animation: hp-fade-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.hp-report-enter { animation: hp-report-enter 450ms ease-out both; }
+.hp-fade-up { animation: hp-fade-up 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hp-page-enter { animation: hp-fade-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.hp-report-enter { animation: hp-report-enter 340ms ease-out both; }
+[data-theme="day"] [data-wave-scope="app"] .hp-wave-layer { display: none; }
 .hp-bar-grow { transform-origin: left center; animation: hp-bar-grow 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .hp-seg-grow { transform-origin: left center; animation: hp-bar-grow 400ms ease-out both; }
 .hp-pulse-ring { animation: hp-pulse-ring 2.8s ease-out infinite; }
@@ -241,6 +270,7 @@ html.hp-theme-transition *::after {
   .hp-wave-fast,
   .hp-ambient-shift,
   .hp-fade-up,
+  .hp-page-enter,
   .hp-report-enter,
   .hp-bar-grow,
   .hp-seg-grow,

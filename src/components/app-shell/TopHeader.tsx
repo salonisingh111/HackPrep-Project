@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Home, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { NotificationCenter } from "./NotificationCenter";
 import { ProfileDropdown } from "./ProfileDropdown";
@@ -25,21 +25,19 @@ export function TopHeader({
   userEmail,
   isSidebarCollapsed,
   unreadNotificationsCount,
-  searchQuery,
   isLoggingOut,
   onToggleDesktopSidebar,
   onOpenMobileDrawer,
-  onSearchChange,
   onLogout,
 }: TopHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border-main bg-bg-main/90 px-4 backdrop-blur-md sm:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-divider bg-bg-main/95 px-4 backdrop-blur-md sm:px-6">
+      <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"
           aria-label="Open navigation menu"
           onClick={onOpenMobileDrawer}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-main transition-colors duration-150 hover:border-accent-primary/50 lg:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-main transition-colors duration-150 hover:bg-bg-elevated lg:hidden"
         >
           <Menu className="h-5 w-5" />
         </button>
@@ -48,37 +46,24 @@ export function TopHeader({
           type="button"
           aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={onToggleDesktopSidebar}
-          className="hidden h-11 w-11 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-secondary transition-colors duration-150 hover:border-accent-primary/50 hover:text-text-main lg:inline-flex"
+          className="hidden h-9 w-9 items-center justify-center rounded-lg text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main lg:hidden"
         >
           {isSidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
 
-        <div className="flex min-w-0 items-center gap-2 text-sm">
+        <div className="flex min-w-0 items-center gap-2 text-xs sm:text-sm">
           <span className="hidden text-text-muted sm:inline">HackPrep</span>
           <span className="hidden text-text-muted/60 sm:inline" aria-hidden="true">/</span>
-          <span className="truncate font-semibold text-text-main">{pageTitle}</span>
+          <span className="inline-flex items-center gap-1.5 truncate font-semibold text-text-main">
+            <Home className="h-3.5 w-3.5 text-text-main" aria-hidden="true" />
+            {pageTitle}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        {onSearchChange && (
-          <div className="relative hidden md:block">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
-            <input
-              type="search"
-              aria-label="Search dashboard projects and tasks"
-              placeholder="Search projects or tasks..."
-              value={searchQuery ?? ""}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="h-11 w-56 rounded-lg border border-border-main bg-input-bg pl-9 pr-3 text-sm text-text-main placeholder:text-text-muted transition-colors duration-150 focus:border-accent-primary focus:outline-none xl:w-64"
-            />
-          </div>
-        )}
-
+      <div className="flex items-center gap-2">
         <ThemeSwitcher compact />
-
         <NotificationCenter initialUnreadCount={unreadNotificationsCount} />
-
         <ProfileDropdown userName={userName} userEmail={userEmail} isLoggingOut={isLoggingOut} onLogout={onLogout} />
       </div>
     </header>

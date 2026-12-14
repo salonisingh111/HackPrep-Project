@@ -39,7 +39,7 @@ export function MobileSidebarDrawer({
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b border-border-main px-4">
+        <div className="flex h-16 items-center justify-between border-b border-divider px-4">
           <Link
             href="/dashboard"
             onClick={onClose}

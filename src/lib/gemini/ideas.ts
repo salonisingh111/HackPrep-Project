@@ -1,13 +1,12 @@
 import "server-only";
 import { Type } from "@google/genai";
-import { createGeminiServerClient } from "./server";
+import { GEMINI_MODEL, runWithGeminiRotation, withGeminiTimeout } from "./server";
 import {
   validateGeneratedIdeasPayload,
   type GeneratedIdea,
   type IdeaGeneratorInput,
 } from "@/lib/project-builder/idea-types";
 
-const GEMINI_MODEL = "gemini-2.5-flash";
 const REQUEST_TIMEOUT_MS = 45000;
 
 const IDEA_RESPONSE_SCHEMA = {
@@ -88,25 +87,24 @@ function buildPrompt(input: IdeaGeneratorInput): string {
 export async function generateHackathonIdeas(
   input: IdeaGeneratorInput
 ): Promise<GeneratedIdea[]> {
-  const ai = createGeminiServerClient();
+  const deadlineMs = Date.now() + REQUEST_TIMEOUT_MS;
+  const prompt = buildPrompt(input);
 
-  const timeoutPromise = new Promise<never>((_resolve, reject) => {
-    setTimeout(() => reject(new Error("GEMINI_TIMEOUT")), REQUEST_TIMEOUT_MS);
+  const response = await runWithGeminiRotation(async (ai) => {
+    const generationPromise = ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: prompt,
+      config: {
+        systemInstruction:
+          "You are a senior hackathon mentor and software architect helping students scope practical, buildable hackathon projects.",
+        responseMimeType: "application/json",
+        responseSchema: IDEA_RESPONSE_SCHEMA,
+        temperature: 0.85,
+      },
+    });
+    return withGeminiTimeout(generationPromise, deadlineMs);
   });
 
-  const generationPromise = ai.models.generateContent({
-    model: GEMINI_MODEL,
-    contents: buildPrompt(input),
-    config: {
-      systemInstruction:
-        "You are a senior hackathon mentor and software architect helping students scope practical, buildable hackathon projects.",
-      responseMimeType: "application/json",
-      responseSchema: IDEA_RESPONSE_SCHEMA,
-      temperature: 0.85,
-    },
-  });
-
-  const response = await Promise.race([generationPromise, timeoutPromise]);
   const rawText = response.text?.trim();
   if (!rawText) {
     throw new Error("GEMINI_EMPTY_RESPONSE");

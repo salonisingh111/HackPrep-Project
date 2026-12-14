@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_NAV_ITEMS, MAIN_NAV_ITEMS } from "./nav-config";
 import { SidebarNavGroup } from "./SidebarNavGroup";
@@ -11,10 +11,17 @@ interface AppSidebarProps {
   pathname: string;
   isCollapsed: boolean;
   isLoggingOut: boolean;
+  onToggleCollapse: () => void;
   onLogout: () => void;
 }
 
-export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: AppSidebarProps) {
+export function AppSidebar({
+  pathname,
+  isCollapsed,
+  isLoggingOut,
+  onToggleCollapse,
+  onLogout,
+}: AppSidebarProps) {
   return (
     <aside
       aria-label="Workspace Sidebar"
@@ -23,9 +30,18 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: Ap
         isCollapsed ? "w-[76px]" : "w-64"
       )}
     >
+      <button
+        type="button"
+        aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        onClick={onToggleCollapse}
+        className="hidden h-7 w-7 items-center justify-center rounded-full border border-border-main bg-bg-card text-text-secondary shadow-xs transition-colors duration-150 hover:text-text-main lg:inline-flex lg:absolute lg:-right-3.5 lg:top-12 lg:z-50"
+      >
+        {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronLeft className="h-3.5 w-3.5" />}
+      </button>
+
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-border-main px-4",
+          "flex h-14 shrink-0 items-center px-4",
           isCollapsed && "justify-center px-0"
         )}
       >
@@ -34,8 +50,8 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: Ap
           className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold tracking-tight text-text-main"
           title={isCollapsed ? "HackPrep" : undefined}
         >
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent-primary/35 bg-bg-card text-accent-primary">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-text-main text-bg-card">
+            <Layers className="h-4 w-4" aria-hidden="true" />
           </span>
           {!isCollapsed && <span>HackPrep</span>}
         </Link>
@@ -69,7 +85,7 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: Ap
           </nav>
         </div>
 
-        <div className="border-t border-border-main pt-4">
+        <div className="border-t border-divider pt-4">
           {!isCollapsed && (
             <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
               Account
@@ -88,7 +104,7 @@ export function AppSidebar({ pathname, isCollapsed, isLoggingOut, onLogout }: Ap
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-border-main px-3 py-3">
+      <div className="shrink-0 border-t border-divider px-3 py-3">
         <button
           type="button"
           onClick={onLogout}

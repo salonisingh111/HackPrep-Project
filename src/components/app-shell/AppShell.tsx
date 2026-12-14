@@ -38,6 +38,7 @@ export function AppShell({
         pathname={pathname}
         isCollapsed={isSidebarCollapsed}
         isLoggingOut={false}
+        onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
         onLogout={() => setIsLogoutOpen(true)}
       />
 
@@ -72,7 +73,7 @@ export function AppShell({
           onLogout={() => setIsLogoutOpen(true)}
         />
 
-        <main className="flex-1 px-4 py-[var(--shell-py,1.5rem)] sm:px-6 lg:px-[var(--shell-px,2rem)]">
+        <main className="hp-page-enter flex-1 px-4 py-[var(--shell-py,1.5rem)] sm:px-6 lg:px-[var(--shell-px,2rem)]">
           {children}
         </main>
       </div>
