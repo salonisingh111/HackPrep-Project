@@ -1,18 +1,23 @@
 "use client";
 
-import { ArrowRight, BookmarkCheck, Check, Loader2, RefreshCw } from "lucide-react";
+import * as React from "react";
+import type { StructuredRevisionDiff } from "@/lib/project-validator/diff";
+import { extractChecklistItems } from "@/lib/project-validator/mappers";
 import type {
   ProjectValidationReport,
   ProjectValidatorInput,
-  ValidationRevisionEntry,
   ValidationStatus,
 } from "@/lib/project-validator/types";
-import { Button } from "@/components/ui/button";
-import { ValidatorAnalysisFeasibility } from "./ValidatorAnalysisFeasibility";
+import { BlueprintConfirmModal } from "./BlueprintConfirmModal";
+import { ValidatorActionBar } from "./ValidatorActionBar";
 import { ValidatorBriefStrip } from "./ValidatorBriefStrip";
-import { ValidatorFeaturesSkills } from "./ValidatorFeaturesSkills";
+import { ValidatorBuildPlan } from "./ValidatorBuildPlan";
 import { ValidatorFixChecklist } from "./ValidatorFixChecklist";
-import { ValidatorRisksBuildPlan } from "./ValidatorRisksBuildPlan";
+import { ValidatorSectionFiveSix } from "./ValidatorSectionFiveSix";
+import { ValidatorSectionIndex } from "./ValidatorSectionIndex";
+import { ValidatorSectionOneTwo } from "./ValidatorSectionOneTwo";
+import { ValidatorSectionThreeFour } from "./ValidatorSectionThreeFour";
+import { ValidatorToast } from "./ValidatorToast";
 import { ValidatorVerdictPanel } from "./ValidatorVerdictPanel";
 import { ValidatorWorkflowStrip } from "./ValidatorWorkflowStrip";
 
@@ -21,118 +26,112 @@ interface ValidationReportViewProps {
   report: ProjectValidationReport;
   revision: number;
   status: ValidationStatus;
-  revisions: ValidationRevisionEntry[];
-  isPersisted: boolean;
+  updatedAt: string;
+  diff: StructuredRevisionDiff | null;
+  resolvedFixes: string[];
+  hasDraftChanges: boolean;
+  isHighlighted: boolean;
   isSavingReport: boolean;
   isRevalidating: boolean;
-  saveFeedback: string | null;
+  toastMessage: string | null;
   onEditDetails: () => void;
-  onApplyToIdea: (selectedFixes: string[]) => void;
+  onToggleFix: (fixText: string) => void;
+  onApplySingleFix: (fixText: string) => void;
   onSaveReport: () => void;
   onRevalidate: () => void;
   onContinueToBlueprint: () => void;
 }
 
-export function ValidationReportView({
-  input,
-  report,
-  revision,
-  status,
-  revisions,
-  isPersisted,
-  isSavingReport,
-  isRevalidating,
-  saveFeedback,
-  onEditDetails,
-  onApplyToIdea,
-  onSaveReport,
-  onRevalidate,
-  onContinueToBlueprint,
-}: ValidationReportViewProps) {
+export function ValidationReportView(props: ValidationReportViewProps) {
+  const [hasInteracted, setHasInteracted] = React.useState(false);
+  const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (hasInteracted) return;
+    const stopPulse = () => setHasInteracted(true);
+    window.addEventListener("pointerdown", stopPulse, { once: true });
+    window.addEventListener("keydown", stopPulse, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", stopPulse);
+      window.removeEventListener("keydown", stopPulse);
+    };
+  }, [hasInteracted]);
+
+  const checklistItems = React.useMemo(() => extractChecklistItems(props.report), [props.report]);
+  const resolvedSet = new Set(props.resolvedFixes);
+  const openFixCount = checklistItems.filter((item) => !resolvedSet.has(item)).length;
+  const hasLevelOneCheck = props.report.readiness_checks.some((c) => c.level === 1);
+
   return (
     <div id="validation-report" className="mx-auto max-w-[1160px] space-y-6">
-      <ValidatorWorkflowStrip onContinueToBlueprint={onContinueToBlueprint} />
-
-      {!isPersisted && (
-        <p className="rounded-xl border border-warning-border bg-warning-bg px-4 py-2.5 text-xs text-warning-text">
-          Validation generated for this session. Run <code className="font-mono">0008_project_validator.sql</code> in Supabase SQL Editor to persist saved reports and revisions across logins.
-        </p>
-      )}
+      <ValidatorWorkflowStrip hasFixesDone={openFixCount === 0} />
 
       <ValidatorBriefStrip
-        input={input}
-        revision={revision}
-        status={status}
-        revisions={revisions}
-        onEditDetails={onEditDetails}
+        input={props.input}
+        revision={props.revision}
+        status={props.status}
+        updatedAt={props.updatedAt}
+        diff={props.diff}
+        isHighlighted={props.isHighlighted}
+        onEditDetails={props.onEditDetails}
       />
 
-      <ValidatorVerdictPanel report={report} />
+      <ValidatorVerdictPanel report={props.report} />
 
-      <ValidatorFixChecklist
-        report={report}
-        isRevalidating={isRevalidating}
-        onApplyToIdea={onApplyToIdea}
-        onRevalidateWithChanges={onRevalidate}
+      <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <ValidatorSectionIndex />
+
+        <div className="min-w-0 space-y-6">
+          <ValidatorFixChecklist
+            report={props.report}
+            resolvedFixes={props.resolvedFixes}
+            isHighlighted={props.isHighlighted}
+            onToggleFix={props.onToggleFix}
+            onApplySingleFix={props.onApplySingleFix}
+          />
+          <ValidatorSectionOneTwo
+            report={props.report}
+            isHighlighted={props.isHighlighted && Boolean(props.diff?.readinessChanges.length)}
+          />
+          <ValidatorSectionThreeFour
+            report={props.report}
+            isFeaturesHighlighted={props.isHighlighted && Boolean(props.diff?.featureChanges.length)}
+          />
+          <ValidatorSectionFiveSix
+            report={props.report}
+            isRisksHighlighted={props.isHighlighted && Boolean(props.diff?.riskChanges.length)}
+          />
+          <ValidatorBuildPlan phases={props.report.build_plan} />
+        </div>
+      </div>
+
+      <ValidatorActionBar
+        status={props.status}
+        hasDraftChanges={props.hasDraftChanges}
+        isSavingReport={props.isSavingReport}
+        isRevalidating={props.isRevalidating}
+        isPulsing={!hasInteracted}
+        onSaveReport={props.onSaveReport}
+        onRevalidate={props.onRevalidate}
+        onContinueClick={() =>
+          openFixCount > 0 || hasLevelOneCheck ? setIsConfirmOpen(true) : props.onContinueToBlueprint()
+        }
       />
 
-      <ValidatorAnalysisFeasibility report={report} />
-      <ValidatorFeaturesSkills report={report} />
-      <ValidatorRisksBuildPlan report={report} />
+      <ValidatorToast message={props.toastMessage} />
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-main bg-bg-card px-6 py-4 shadow-[var(--shadow-card)]">
-        <div className="space-y-0.5">
-          <p className="text-xs font-medium text-text-secondary">
-            AI guidance, not verified fact. Review assumptions before starting development.
-          </p>
-          {saveFeedback && (
-            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-primary">
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
-              {saveFeedback}
-            </p>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={isSavingReport || status === "saved"}
-            onClick={onSaveReport}
-          >
-            {isSavingReport ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Saving...
-              </>
-            ) : (
-              <>
-                <BookmarkCheck className="h-4 w-4" aria-hidden="true" />
-                {status === "saved" ? "Report Saved" : "Save report"}
-              </>
-            )}
-          </Button>
-
-          <Button type="button" variant="secondary" disabled={isRevalidating} onClick={onRevalidate}>
-            {isRevalidating ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Revalidating...
-              </>
-            ) : (
-              <>
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                Revalidate
-              </>
-            )}
-          </Button>
-
-          <Button type="button" onClick={onContinueToBlueprint}>
-            Continue to Technical Blueprint
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Button>
-        </div>
-      </footer>
+      <BlueprintConfirmModal
+        isOpen={isConfirmOpen}
+        openFixCount={openFixCount}
+        onReviewFixes={() => {
+          setIsConfirmOpen(false);
+          document.getElementById("fix-checklist")?.scrollIntoView({ behavior: "smooth" });
+        }}
+        onConfirmContinue={() => {
+          setIsConfirmOpen(false);
+          props.onContinueToBlueprint();
+        }}
+      />
     </div>
   );
 }

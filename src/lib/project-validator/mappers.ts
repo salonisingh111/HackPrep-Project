@@ -81,3 +81,15 @@ export function handoffValidatedIdeaToBlueprint(
 
   saveIdeaHandoff(generatedShape, "technical-blueprint");
 }
+
+export function extractChecklistItems(report: ProjectValidationReport): string[] {
+  const raw = [
+    report.verdict.fix_first,
+    ...report.idea_analysis.improvements,
+    ...report.idea_analysis.missing_information,
+    ...report.recommendations.improvements,
+  ]
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return Array.from(new Set(raw)).slice(0, 6);
+}

@@ -2,6 +2,7 @@ import "server-only";
 import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
 import { isMissingSchemaRelation } from "@/lib/settings/server";
 import { summarizeRevisionChanges } from "./diff";
+import { validateValidationReportJson } from "./schema";
 import type {
   ImportableDiscoveryIdea,
   ProjectValidationReport,
@@ -316,6 +317,66 @@ export async function loadValidationHistory(userId: string): Promise<{
   return {
     records: rows.map((row) => mapValidationRow(row, revMap.get(String(row.id)) ?? [])),
     missingTables: [],
+  };
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function loadValidationById(
+  userId: string,
+  validationId: string
+): Promise<{
+  record: SavedValidationRecord | null;
+  errorType: "not_found" | "invalid_report" | "db_error" | null;
+  errorMessage: string | null;
+}> {
+  if (!UUID_REGEX.test(validationId)) {
+    return { record: null, errorType: "not_found", errorMessage: "Validation report not found." };
+  }
+
+  const client = getDbClient();
+  if (!client) {
+    return { record: null, errorType: "db_error", errorMessage: "Supabase is not configured." };
+  }
+
+  const { data, error } = await client
+    .from("project_validations")
+    .select("*")
+    .eq("id", validationId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingSchemaRelation(error.code, error.message)) {
+      return {
+        record: null,
+        errorType: "db_error",
+        errorMessage: "Project validations table is missing. Run 0008_project_validator.sql first.",
+      };
+    }
+    return { record: null, errorType: "db_error", errorMessage: "Unable to load validation report." };
+  }
+
+  if (!data) {
+    return { record: null, errorType: "not_found", errorMessage: "Validation report not found." };
+  }
+
+  const row = data as Record<string, unknown>;
+  const revisions = await loadRevisionsForValidation(client, userId, validationId);
+  const mapped = mapValidationRow(row, revisions);
+  const checked = validateValidationReportJson(row.report, mapped.input.teamSkills);
+  if (checked.error !== null) {
+    return {
+      record: null,
+      errorType: "invalid_report",
+      errorMessage: `Stored report failed validation (${checked.error}).`,
+    };
+  }
+
+  return {
+    record: { ...mapped, report: checked.report },
+    errorType: null,
+    errorMessage: null,
   };
 }
 

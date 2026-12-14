@@ -9,6 +9,7 @@ import { checkValidatorRateLimit } from "@/lib/project-validator/rate-limit";
 import { validateProjectValidatorInput } from "@/lib/project-validator/schema";
 import {
   deleteValidationRecord,
+  loadValidationById,
   loadValidationHistory,
   persistValidationRun,
   updateValidationStatus,
@@ -45,9 +46,21 @@ async function callGeminiWithTimeout(prompt: string): Promise<string> {
   return response.text;
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ data: null, error: "Authentication required." }, { status: 401 });
+
+  const id = request.nextUrl.searchParams.get("id")?.trim();
+  if (id) {
+    const res = await loadValidationById(user.id, id);
+    if (res.errorType === "not_found") {
+      return NextResponse.json({ data: null, error: res.errorMessage }, { status: 404 });
+    }
+    if (res.errorType === "invalid_report" || res.errorType === "db_error" || !res.record) {
+      return NextResponse.json({ data: null, error: res.errorMessage ?? "Failed to load report." }, { status: 500 });
+    }
+    return NextResponse.json({ data: { record: res.record }, error: null }, { status: 200 });
+  }
 
   const history = await loadValidationHistory(user.id);
   return NextResponse.json({ data: history, error: null }, { status: 200 });
