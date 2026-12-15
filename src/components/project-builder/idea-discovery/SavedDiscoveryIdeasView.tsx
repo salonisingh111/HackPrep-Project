@@ -1,28 +1,37 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight, BookmarkCheck, Trash2 } from "lucide-react";
+import { BookmarkCheck, Scale, Search } from "lucide-react";
 import type { SavedDiscoveryIdeaRecord } from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { DeleteIdeaDialog } from "./DeleteIdeaDialog";
+import { IdeaCompareModal } from "./IdeaCompareModal";
+import { IdeaDetailDrawer } from "./IdeaDetailDrawer";
+import { SavedIdeaCard } from "./SavedIdeaCard";
+import { useSavedDiscoveryIdeas } from "./useSavedDiscoveryIdeas";
 
 interface SavedDiscoveryIdeasViewProps {
   records: SavedDiscoveryIdeaRecord[];
-  onDelete: (id: string) => void;
+  onRename: (id: string, customTitle: string) => Promise<boolean>;
+  onDelete: (id: string) => Promise<boolean>;
   onStartDiscovery: () => void;
 }
 
 export function SavedDiscoveryIdeasView({
   records,
+  onRename,
   onDelete,
   onStartDiscovery,
 }: SavedDiscoveryIdeasViewProps) {
+  const s = useSavedDiscoveryIdeas(records, onDelete);
+
   if (records.length === 0) {
     return (
       <div className="mx-auto max-w-[700px] rounded-2xl border border-dashed border-border-main bg-bg-card p-10 text-center">
         <BookmarkCheck className="mx-auto mb-3 h-7 w-7 text-accent-primary" aria-hidden="true" />
         <h2 className="text-base font-semibold text-text-main">No saved ideas yet</h2>
         <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">
-          Generate ideas through the 3-step wizard and save favorites to persist them across logins.
+          Generate ideas through the 3-step wizard and save favorites to manage, rename, compare, and validate them later.
         </p>
         <Button type="button" size="sm" className="mt-4" onClick={onStartDiscovery}>
           Start Idea Discovery
@@ -32,51 +41,73 @@ export function SavedDiscoveryIdeasView({
   }
 
   return (
-    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-      {records.map((rec) => (
-        <article
-          key={rec.id}
-          className="flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]"
-        >
-          <div className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="text-base font-bold text-text-main">{rec.idea.title}</h3>
-              <span className="shrink-0 rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 text-xs font-medium text-accent-primary">
-                {rec.idea.difficulty}
-              </span>
-            </div>
-            <p className="text-xs leading-relaxed text-text-secondary">{rec.idea.concept}</p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {rec.idea.techStack.slice(0, 4).map((tech) => (
-                <span
-                  key={tech}
-                  className="rounded-md border border-border-main bg-bg-secondary px-2 py-0.5 text-[11px] text-text-secondary"
-                >
-                  {tech}
-                </span>
-              ))}
-            </div>
-          </div>
+    <div className="space-y-4">
+      <div className="grid gap-3 md:grid-cols-[1fr_180px]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+          <Input value={s.searchQuery} onChange={(e) => s.setSearchQuery(e.target.value)} aria-label="Search saved ideas" placeholder="Search saved ideas by title, domain, or keyword..." className="pl-9" />
+        </div>
+        <select value={s.difficultyFilter} onChange={(e) => s.setDifficultyFilter(e.target.value)} aria-label="Filter saved ideas by difficulty" className="h-11 rounded-xl border border-border-main bg-input-bg px-3 text-sm text-text-main">
+          <option value="All">All Difficulties</option>
+          <option value="Beginner">Beginner</option>
+          <option value="Intermediate">Intermediate</option>
+          <option value="Advanced">Advanced</option>
+        </select>
+      </div>
 
-          <div className="mt-5 flex items-center justify-between gap-2 border-t border-border-main pt-4">
-            <button
-              type="button"
-              onClick={() => onDelete(rec.id)}
-              aria-label={`Remove ${rec.idea.title}`}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-text-secondary hover:bg-danger-bg hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-              Remove
-            </button>
-            <Button asChild size="sm">
-              <Link href={`/project-builder/validator?ideaId=${encodeURIComponent(rec.id)}`}>
-                Validate
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-        </article>
-      ))}
+      {s.actionError && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">{s.actionError}</p>}
+
+      {s.comparedIdeas.length >= 2 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-primary/35 bg-accent-soft px-4 py-2.5 text-xs">
+          <span className="font-medium text-text-main">{s.comparedIdeas.length} saved ideas selected for comparison</span>
+          <Button type="button" size="sm" onClick={() => s.setIsCompareOpen(true)}>
+            <Scale className="h-4 w-4" aria-hidden="true" /> Compare Now
+          </Button>
+        </div>
+      )}
+
+      {s.filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border-main bg-bg-card p-8 text-center text-xs text-text-secondary">
+          No saved ideas match your search or difficulty filter.
+        </div>
+      ) : (
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {s.filtered.map((rec) => (
+            <SavedIdeaCard
+              key={rec.id}
+              record={rec}
+              isCompared={s.comparedIds.includes(rec.id)}
+              isBusyWorkspace={s.creatingWorkspaceId === rec.id}
+              onRename={onRename}
+              onViewDetails={() => s.setDetailRecord(rec)}
+              onToggleCompare={() => s.toggleCompare(rec.id)}
+              onRequestDelete={() => s.setDeleteTarget(rec)}
+              onCreateWorkspace={() => void s.createWorkspace(rec)}
+            />
+          ))}
+        </div>
+      )}
+
+      <DeleteIdeaDialog
+        ideaTitle={s.deleteTarget ? s.deleteTarget.customTitle || s.deleteTarget.idea.title : null}
+        isDeleting={s.isDeleting}
+        onCancel={() => s.setDeleteTarget(null)}
+        onConfirm={() => void s.confirmDelete()}
+      />
+
+      <IdeaDetailDrawer
+        idea={s.detailRecord?.idea ?? null}
+        domainLabel={s.detailRecord?.domain}
+        isSaved
+        isSaving={false}
+        onClose={() => s.setDetailRecord(null)}
+        onSave={() => undefined}
+        onEditRequirements={() => s.router.push("/project-builder/idea-generator")}
+        onSendToValidator={() => s.detailRecord && s.router.push(`/project-builder/validator?ideaId=${encodeURIComponent(s.detailRecord.id)}`)}
+        onCreateWorkspace={s.detailRecord ? () => void s.createWorkspace(s.detailRecord!) : undefined}
+      />
+
+      <IdeaCompareModal ideas={s.comparedIdeas} isOpen={s.isCompareOpen} onOpenChange={s.setIsCompareOpen} />
     </div>
   );
 }

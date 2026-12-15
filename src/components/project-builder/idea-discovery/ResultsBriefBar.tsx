@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { ChevronRight, RefreshCw, SlidersHorizontal } from "lucide-react";
-import type { IdeaDiscoveryBrief } from "@/lib/idea-discovery/types";
+import {
+  type DiscoveryRateLimitMeta,
+  type IdeaDiscoveryBrief,
+  resolveEffectiveDomain,
+  resolveEffectiveTime,
+} from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
 
 interface ResultsBriefBarProps {
   brief: IdeaDiscoveryBrief | null;
+  rateLimit?: DiscoveryRateLimitMeta | null;
   isGenerating: boolean;
   onEditRequirements: () => void;
   onRegenerate: () => void;
@@ -14,16 +20,22 @@ interface ResultsBriefBarProps {
 
 export function ResultsBriefBar({
   brief,
+  rateLimit,
   isGenerating,
   onEditRequirements,
   onRegenerate,
 }: ResultsBriefBarProps) {
+  const domainLabel = brief ? resolveEffectiveDomain(brief) || brief.domain : "";
+  const timeLabel = brief ? resolveEffectiveTime(brief) || brief.availableTime : "";
+
   return (
     <div className="space-y-4">
       <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-text-secondary">
         <span>Project Builder</span>
         <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
-        <Link href="/project-builder/idea-generator" className="hover:text-text-main">Idea Discovery</Link>
+        <Link href="/project-builder/idea-generator" className="hover:text-text-main">
+          Idea Discovery
+        </Link>
         <ChevronRight className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
         <span className="font-semibold text-text-main">Results</span>
       </nav>
@@ -35,10 +47,16 @@ export function ResultsBriefBar({
             <span className="rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">
               AI-generated suggestions, not verified facts.
             </span>
+            {rateLimit && (
+              <span className="rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 text-[11px] text-text-muted">
+                Window quota: {rateLimit.remaining}/{rateLimit.limit} left
+              </span>
+            )}
           </div>
           {brief && (
             <p className="text-xs leading-relaxed text-text-secondary">
-              <strong className="text-text-main">{brief.domain}</strong> · {brief.difficulty} · {brief.availableTime} · {brief.teamSize} · {brief.preferredTechnologies.join(", ")}
+              <strong className="text-text-main">{domainLabel}</strong> · {brief.projectPurpose} ·{" "}
+              {brief.difficulty} · {timeLabel} · {brief.teamSize} · {brief.preferredTechnologies.join(", ")}
               {brief.additionalRequirements ? ` · Rules: ${brief.additionalRequirements}` : ""}
             </p>
           )}
@@ -49,7 +67,7 @@ export function ResultsBriefBar({
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Edit requirements
           </Button>
-          <Button type="button" size="sm" onClick={onRegenerate} disabled={isGenerating || !brief?.domain}>
+          <Button type="button" size="sm" onClick={onRegenerate} disabled={isGenerating || !domainLabel}>
             <RefreshCw className={`h-4 w-4 ${isGenerating ? "animate-spin" : ""}`} aria-hidden="true" />
             Regenerate
           </Button>

@@ -15,7 +15,15 @@ export class GeminiAllKeysRateLimitedError extends Error {
   }
 }
 
+export class GeminiTransientUnavailableError extends Error {
+  constructor(message = "GEMINI_SERVICE_UNAVAILABLE") {
+    super(message);
+    this.name = "GeminiTransientUnavailableError";
+  }
+}
+
 const DEFAULT_COOLDOWN_MS = 60_000;
+const TRANSIENT_COOLDOWN_MS = 10_000;
 const MIN_COOLDOWN_MS = 5_000;
 const MAX_COOLDOWN_MS = 3_600_000;
 
@@ -54,6 +62,16 @@ export function parseGeminiApiKeys(
   return orderedKeys;
 }
 
+function getErrorText(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  try {
+    return JSON.stringify(err ?? "");
+  } catch {
+    return String(err ?? "");
+  }
+}
+
 /**
  * Detects HTTP 429 / quota / rate-limit errors thrown by the Google Gen AI SDK or fetch layer.
  */
@@ -75,14 +93,7 @@ export function isGeminiLimitError(err: unknown): boolean {
     }
   }
 
-  const message =
-    err instanceof Error
-      ? err.message
-      : typeof err === "string"
-        ? err
-        : JSON.stringify(err ?? "");
-  const lower = message.toLowerCase();
-
+  const lower = getErrorText(err).toLowerCase();
   return (
     lower.includes("429") ||
     lower.includes("resource_exhausted") ||
@@ -94,18 +105,37 @@ export function isGeminiLimitError(err: unknown): boolean {
 }
 
 /**
+ * Detects transient Gemini server/high-demand errors (503 UNAVAILABLE, 502, 504, fetch reset)
+ * where trying the next API key in rotation can immediately succeed.
+ */
+export function isGeminiTransientServerError(err: unknown): boolean {
+  if (typeof err === "object" && err !== null) {
+    const record = err as Record<string, unknown>;
+    if (record.status === 502 || record.status === 503 || record.status === 504) {
+      return true;
+    }
+  }
+
+  const lower = getErrorText(err).toLowerCase();
+  return (
+    lower.includes("503") ||
+    lower.includes("service unavailable") ||
+    lower.includes('"status":"unavailable"') ||
+    lower.includes("high demand") ||
+    lower.includes("overloaded") ||
+    lower.includes("econnreset") ||
+    lower.includes("fetch failed")
+  );
+}
+
+/**
  * Extracts a retry/refill delay in milliseconds when provided by Gemini API error text.
  */
 export function extractRetryDelayMs(
   err: unknown,
   fallbackCooldownMs: number = DEFAULT_COOLDOWN_MS
 ): number {
-  const message =
-    err instanceof Error
-      ? err.message
-      : typeof err === "string"
-        ? err
-        : JSON.stringify(err ?? "");
+  const message = getErrorText(err);
 
   const match =
     message.match(/retry\s+in\s+(\d+(?:\.\d+)?)s/i) ??
@@ -124,6 +154,7 @@ export function extractRetryDelayMs(
 
 export interface StickyRoundRobinPoolOptions {
   defaultCooldownMs?: number;
+  transientCooldownMs?: number;
   nowFn?: () => number;
 }
 
@@ -131,14 +162,15 @@ export interface StickyRoundRobinPoolOptions {
  * Sticky round-robin API key pool:
  * - Always keeps using the active key while it has capacity.
  * - Never switches away mid-stream just because an earlier key refilled.
- * - Only advances round-robin to the next ready (unused or refilled) key when
- *   the active key hits a rate/quota limit.
+ * - Advances round-robin to the next ready (unused or refilled) key when the active key
+ *   hits a rate/quota limit or a transient 503/high-demand server error.
  */
 export class StickyRoundRobinKeyPool {
   private readonly keys: readonly string[];
   private readonly cooldownUntilMs: number[];
   private activeIndex: number;
   private readonly defaultCooldownMs: number;
+  private readonly transientCooldownMs: number;
   private readonly nowFn: () => number;
 
   constructor(keys: readonly string[], options: StickyRoundRobinPoolOptions = {}) {
@@ -146,6 +178,7 @@ export class StickyRoundRobinKeyPool {
     this.cooldownUntilMs = new Array<number>(this.keys.length).fill(0);
     this.activeIndex = 0;
     this.defaultCooldownMs = options.defaultCooldownMs ?? DEFAULT_COOLDOWN_MS;
+    this.transientCooldownMs = options.transientCooldownMs ?? TRANSIENT_COOLDOWN_MS;
     this.nowFn = options.nowFn ?? (() => Date.now());
   }
 
@@ -206,12 +239,17 @@ export class StickyRoundRobinKeyPool {
     }
 
     const attempted = new Set<number>();
+    let sawTransientError = false;
+    let sawLimitError = false;
 
     while (attempted.size < this.keys.length) {
       const now = this.nowFn();
       const candidateIndex = this.findNextReadyIndex(this.activeIndex, now, attempted);
 
       if (candidateIndex === -1) {
+        if (sawTransientError && !sawLimitError) {
+          throw new GeminiTransientUnavailableError();
+        }
         throw new GeminiAllKeysRateLimitedError(this.computeRetryAfterSec(now));
       }
 
@@ -222,20 +260,36 @@ export class StickyRoundRobinKeyPool {
         this.activeIndex = candidateIndex;
         return result;
       } catch (err) {
-        if (!isGeminiLimitError(err)) {
+        const isLimit = isGeminiLimitError(err);
+        const isTransient = !isLimit && isGeminiTransientServerError(err);
+
+        if (!isLimit && !isTransient) {
           throw err;
         }
 
         const failNow = this.nowFn();
-        const cooldownMs = extractRetryDelayMs(err, this.defaultCooldownMs);
-        this.cooldownUntilMs[candidateIndex] = Math.max(
-          this.cooldownUntilMs[candidateIndex],
-          failNow + cooldownMs
-        );
+        if (isLimit) {
+          sawLimitError = true;
+          const cooldownMs = extractRetryDelayMs(err, this.defaultCooldownMs);
+          this.cooldownUntilMs[candidateIndex] = Math.max(
+            this.cooldownUntilMs[candidateIndex],
+            failNow + cooldownMs
+          );
+        } else {
+          sawTransientError = true;
+          this.cooldownUntilMs[candidateIndex] = Math.max(
+            this.cooldownUntilMs[candidateIndex],
+            failNow + this.transientCooldownMs
+          );
+        }
+
         this.activeIndex = (candidateIndex + 1) % this.keys.length;
       }
     }
 
+    if (sawTransientError && !sawLimitError) {
+      throw new GeminiTransientUnavailableError();
+    }
     throw new GeminiAllKeysRateLimitedError(this.computeRetryAfterSec(this.nowFn()));
   }
 }

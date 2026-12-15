@@ -1,15 +1,29 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, type GenerateContentParameters, type GenerateContentResponse } from "@google/genai";
 import {
   GeminiAllKeysRateLimitedError,
   type GeminiKeyPoolSnapshot,
+  GeminiTransientUnavailableError,
   StickyRoundRobinKeyPool,
+  isGeminiTransientServerError,
   parseGeminiApiKeys,
 } from "./key-pool";
 
-export { GeminiAllKeysRateLimitedError };
+export { GeminiAllKeysRateLimitedError, GeminiTransientUnavailableError };
 
 export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
+
+const GEMINI_MODEL_CHAIN = Array.from(
+  new Set([
+    GEMINI_MODEL,
+    "gemini-flash-latest",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-3.1-flash-lite",
+  ])
+);
+
+const PER_MODEL_TIMEOUT_MS = 22_000;
 
 export interface GeminiConfigStatus {
   isConfigured: boolean;
@@ -119,5 +133,50 @@ export async function runWithGeminiRotation<T>(
   return pool.execute((apiKey) => {
     const ai = new GoogleGenAI({ apiKey });
     return runner(ai);
+  });
+}
+
+function isModelNotFoundError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err ?? "");
+  return msg.includes("404") || msg.toLowerCase().includes("not found");
+}
+
+/**
+ * Calls generateContent through sticky round-robin key rotation with fallback across
+ * compatible Gemini models whenever a model experiences a temporary 503 demand spike.
+ */
+export async function generateWithGeminiRotation(
+  requestConfig: Omit<GenerateContentParameters, "model">,
+  deadlineMs: number
+): Promise<GenerateContentResponse> {
+  return runWithGeminiRotation(async (ai) => {
+    let lastTransientError: unknown = null;
+
+    for (const model of GEMINI_MODEL_CHAIN) {
+      const remainingMs = deadlineMs - Date.now();
+      if (remainingMs <= 0) {
+        throw lastTransientError ?? new Error("GEMINI_TIMEOUT");
+      }
+
+      const attemptDeadlineMs = Math.min(deadlineMs, Date.now() + PER_MODEL_TIMEOUT_MS);
+      try {
+        return await withGeminiTimeout(
+          ai.models.generateContent({ ...requestConfig, model }),
+          attemptDeadlineMs
+        );
+      } catch (err) {
+        if (isGeminiTransientServerError(err) || isModelNotFoundError(err)) {
+          lastTransientError = err;
+          continue;
+        }
+        if (err instanceof Error && err.message === "GEMINI_TIMEOUT" && deadlineMs - Date.now() > 3_000) {
+          lastTransientError = err;
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    throw lastTransientError ?? new GeminiTransientUnavailableError();
   });
 }

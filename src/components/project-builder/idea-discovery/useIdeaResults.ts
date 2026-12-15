@@ -2,11 +2,14 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type {
-  DiscoveryIdea,
-  DiscoverySessionPayload,
-  IdeaDiscoveryBrief,
-  SavedDiscoveryIdeaRecord,
+import {
+  type DiscoveryIdea,
+  type DiscoveryRateLimitMeta,
+  type DiscoverySessionPayload,
+  type IdeaDiscoveryBrief,
+  resolveEffectiveDomain,
+  resolveEffectiveTime,
+  type SavedDiscoveryIdeaRecord,
 } from "@/lib/idea-discovery/types";
 import { DISCOVERY_WIZARD_STORAGE_KEY } from "./IdeaDiscoveryWizardClient";
 
@@ -40,7 +43,12 @@ export function useIdeaResults(
   const [savedRecords, setSavedRecords] = React.useState(initialSavedRecords);
   const [isLoading, setIsLoading] = React.useState(shouldAutoGenerate && !initialPayload);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [inlineNotice, setInlineNotice] = React.useState<string | null>(null);
   const [savingTitle, setSavingTitle] = React.useState<string | null>(null);
+  const [busyCardTitle, setBusyCardTitle] = React.useState<string | null>(null);
+  const [rateLimit, setRateLimit] = React.useState<DiscoveryRateLimitMeta | null>(
+    initialPayload?.rateLimit ?? null
+  );
   const [toastUndo, setToastUndo] = React.useState<{ id: string; title: string } | null>(null);
   const hasTriggeredRef = React.useRef(false);
 
@@ -48,14 +56,21 @@ export function useIdeaResults(
     async (brief: IdeaDiscoveryBrief) => {
       setIsLoading(true);
       setErrorMsg(null);
+      setInlineNotice(null);
       try {
         const res = await fetch("/api/idea-discovery/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(brief),
         });
-        const json = (await res.json()) as { data: DiscoverySessionPayload | null; error: string | null };
-        if (!res.ok || !json.data) {
+        const json = (await res.json()) as {
+          data: DiscoverySessionPayload | { rateLimit?: DiscoveryRateLimitMeta } | null;
+          error: string | null;
+        };
+        if (json.data && "rateLimit" in json.data && json.data.rateLimit) {
+          setRateLimit(json.data.rateLimit);
+        }
+        if (!res.ok || !json.data || !("ideas" in json.data)) {
           setErrorMsg(json.error ?? "Unable to generate project ideas.");
           return;
         }
@@ -81,8 +96,10 @@ export function useIdeaResults(
     }
     if (shouldAutoGenerate && !hasTriggeredRef.current) {
       hasTriggeredRef.current = true;
-      const draft = readStorage<{ brief?: IdeaDiscoveryBrief; pendingGenerate?: boolean }>(DISCOVERY_WIZARD_STORAGE_KEY);
-      if (draft?.brief && draft.brief.domain.trim()) {
+      const draft = readStorage<{ brief?: IdeaDiscoveryBrief; pendingGenerate?: boolean }>(
+        DISCOVERY_WIZARD_STORAGE_KEY
+      );
+      if (draft?.brief && resolveEffectiveDomain(draft.brief)) {
         setPayload({ requestId: null, brief: draft.brief, ideas: [] });
         if (draft.pendingGenerate) {
           void runGenerate(draft.brief);
@@ -98,22 +115,26 @@ export function useIdeaResults(
 
   const handleSave = async (idea: DiscoveryIdea) => {
     setSavingTitle(idea.title);
-    setErrorMsg(null);
+    setInlineNotice(null);
     try {
+      const domain = payload?.brief ? resolveEffectiveDomain(payload.brief) : idea.domain ?? "";
       const res = await fetch("/api/idea-discovery/saved", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea, requestId: payload?.requestId ?? null }),
+        body: JSON.stringify({ idea, requestId: payload?.requestId ?? null, domain }),
       });
-      const json = (await res.json()) as { data: { record?: SavedDiscoveryIdeaRecord } | null; error: string | null };
+      const json = (await res.json()) as {
+        data: { record?: SavedDiscoveryIdeaRecord } | null;
+        error: string | null;
+      };
       if (!res.ok || !json.data?.record) {
-        setErrorMsg(json.error ?? "Failed to save idea.");
+        setInlineNotice(json.error ?? "Failed to save idea.");
         return;
       }
       setSavedRecords((cur) => [json.data!.record!, ...cur]);
       setToastUndo({ id: json.data.record.id, title: idea.title });
     } catch {
-      setErrorMsg("Network error while saving idea.");
+      setInlineNotice("Network error while saving idea.");
     } finally {
       setSavingTitle(null);
     }
@@ -127,10 +148,82 @@ export function useIdeaResults(
     await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(target.id)}`, { method: "DELETE" });
   };
 
+  const handleSingleIdeaAction = async (mode: "more_like_this" | "replace", targetIdea: DiscoveryIdea) => {
+    if (!payload?.brief) return;
+    setBusyCardTitle(targetIdea.title);
+    setInlineNotice(null);
+    try {
+      const res = await fetch("/api/idea-discovery/single", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode,
+          requestId: payload.requestId,
+          brief: payload.brief,
+          targetIdea,
+          currentIdeas: payload.ideas,
+        }),
+      });
+      const json = (await res.json()) as {
+        data: { idea?: DiscoveryIdea; rateLimit?: DiscoveryRateLimitMeta } | null;
+        error: string | null;
+      };
+      if (json.data?.rateLimit) setRateLimit(json.data.rateLimit);
+      if (!res.ok || !json.data?.idea) {
+        setInlineNotice(json.error ?? "Unable to update idea card right now.");
+        return;
+      }
+      const nextIdea = json.data.idea;
+      setPayload((cur) => {
+        if (!cur) return cur;
+        const nextIdeas =
+          mode === "more_like_this"
+            ? [...cur.ideas, nextIdea]
+            : cur.ideas.map((item) => (item.title === targetIdea.title ? nextIdea : item));
+        const updated = { ...cur, ideas: nextIdeas };
+        writeStorage(DISCOVERY_RESULTS_STORAGE_KEY, updated);
+        return updated;
+      });
+    } catch {
+      setInlineNotice("Network error while updating idea card.");
+    } finally {
+      setBusyCardTitle(null);
+    }
+  };
+
   const sendToValidator = (idea: DiscoveryIdea) => {
     const savedMatch = savedRecords.find((r) => r.idea.title.toLowerCase() === idea.title.toLowerCase());
-    writeStorage(VALIDATOR_HANDOFF_KEY, idea);
+    const brief = payload?.brief;
+    writeStorage(VALIDATOR_HANDOFF_KEY, {
+      ...idea,
+      domain: idea.domain || (brief ? resolveEffectiveDomain(brief) : "Open Innovation"),
+      teamSizeHint: brief?.teamSize ?? "",
+      availableTimeHint: brief ? resolveEffectiveTime(brief) : idea.estimatedTime,
+      teamSkillsHint: brief?.teamSkills ?? [],
+    });
     router.push(savedMatch ? `/project-builder/validator?ideaId=${encodeURIComponent(savedMatch.id)}` : "/project-builder/validator");
+  };
+
+  const createWorkspace = async (idea: DiscoveryIdea) => {
+    setInlineNotice(null);
+    try {
+      const res = await fetch("/api/workspace/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: idea.title,
+          ideaSummary: `${idea.concept}\n\nProblem: ${idea.problem}\nSolution: ${idea.solution}`,
+        }),
+      });
+      const json = (await res.json()) as { data: { projectId?: string } | null; error: string | null };
+      if (!res.ok || !json.data?.projectId) {
+        setInlineNotice(json.error ?? "Unable to create workspace project.");
+        return;
+      }
+      router.push(`/project-workspace?projectId=${encodeURIComponent(json.data.projectId)}`);
+    } catch {
+      setInlineNotice("Network error while creating workspace.");
+    }
   };
 
   return {
@@ -138,12 +231,18 @@ export function useIdeaResults(
     savedRecords,
     isLoading,
     errorMsg,
+    inlineNotice,
     savingTitle,
+    busyCardTitle,
+    rateLimit,
     toastUndo,
     dismissToast: () => setToastUndo(null),
+    dismissNotice: () => setInlineNotice(null),
     runGenerate,
     handleSave,
     handleUndoSave,
+    handleSingleIdeaAction,
     sendToValidator,
+    createWorkspace,
   };
 }

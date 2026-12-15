@@ -20,21 +20,27 @@ export function isValidatorInputComplete(input: ProjectValidatorInput): boolean 
   );
 }
 
+export type ValidatorHandoffIdea = DiscoveryIdea & {
+  teamSizeHint?: string;
+  availableTimeHint?: string;
+  teamSkillsHint?: string[];
+};
+
 export function mapDiscoveryIdeaToInput(
-  idea: DiscoveryIdea,
+  idea: ValidatorHandoffIdea,
   sourceId: string | null = null,
   domainHint = ""
 ): ProjectValidatorInput {
   return {
     projectName: idea.title,
-    domain: domainHint || "Open Innovation",
+    domain: idea.domain || domainHint || "Open Innovation",
     problemStatement: idea.problem,
     proposedSolution: idea.solution,
-    teamSize: "",
-    developmentTime: idea.scope || "",
+    teamSize: idea.teamSizeHint ?? "",
+    developmentTime: idea.availableTimeHint || idea.estimatedTime || idea.scope || "",
     targetUsers: idea.targetUsers.join(", "),
     techStack: idea.techStack,
-    teamSkills: [],
+    teamSkills: Array.isArray(idea.teamSkillsHint) ? idea.teamSkillsHint : [],
     judgingCriteria: idea.relevanceReason || "",
     sourceIdeaId: sourceId,
   };

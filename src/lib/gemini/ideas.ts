@@ -1,6 +1,6 @@
 import "server-only";
 import { Type } from "@google/genai";
-import { GEMINI_MODEL, runWithGeminiRotation, withGeminiTimeout } from "./server";
+import { generateWithGeminiRotation } from "./server";
 import {
   validateGeneratedIdeasPayload,
   type GeneratedIdea,
@@ -90,9 +90,8 @@ export async function generateHackathonIdeas(
   const deadlineMs = Date.now() + REQUEST_TIMEOUT_MS;
   const prompt = buildPrompt(input);
 
-  const response = await runWithGeminiRotation(async (ai) => {
-    const generationPromise = ai.models.generateContent({
-      model: GEMINI_MODEL,
+  const response = await generateWithGeminiRotation(
+    {
       contents: prompt,
       config: {
         systemInstruction:
@@ -101,9 +100,9 @@ export async function generateHackathonIdeas(
         responseSchema: IDEA_RESPONSE_SCHEMA,
         temperature: 0.85,
       },
-    });
-    return withGeminiTimeout(generationPromise, deadlineMs);
-  });
+    },
+    deadlineMs
+  );
 
   const rawText = response.text?.trim();
   if (!rawText) {

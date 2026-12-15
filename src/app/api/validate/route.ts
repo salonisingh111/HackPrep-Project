@@ -1,11 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import {
-  GEMINI_MODEL,
   GeminiAllKeysRateLimitedError,
+  GeminiTransientUnavailableError,
+  generateWithGeminiRotation,
   getGeminiConfigStatus,
-  runWithGeminiRotation,
-  withGeminiTimeout,
 } from "@/lib/gemini/server";
 import {
   generateProjectValidationReport,
@@ -25,18 +24,17 @@ const REQUEST_TIMEOUT_MS = 45_000;
 
 async function callGeminiWithTimeout(prompt: string): Promise<string> {
   const deadlineMs = Date.now() + REQUEST_TIMEOUT_MS;
-  const response = await runWithGeminiRotation(async (ai) => {
-    const apiPromise = ai.models.generateContent({
-      model: GEMINI_MODEL,
+  const response = await generateWithGeminiRotation(
+    {
       contents: prompt,
       config: {
         temperature: 0.35,
         responseMimeType: "application/json",
         responseSchema: VALIDATOR_RESPONSE_SCHEMA,
       },
-    });
-    return withGeminiTimeout(apiPromise, deadlineMs);
-  });
+    },
+    deadlineMs
+  );
 
   const finishReason = response.candidates?.[0]?.finishReason;
   const blockReason = response.promptFeedback?.blockReason;
@@ -136,6 +134,12 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   } catch (err) {
+    if (err instanceof GeminiTransientUnavailableError) {
+      return NextResponse.json(
+        { data: null, error: "Gemini AI servers are temporarily experiencing high demand. Please click Retry." },
+        { status: 503 }
+      );
+    }
     if (err instanceof GeminiAllKeysRateLimitedError) {
       return NextResponse.json(
         {

@@ -1,45 +1,74 @@
 "use client";
 
-import { ArrowRight, Bookmark, BookmarkCheck, Eye, Scale } from "lucide-react";
 import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
 import { cn } from "@/lib/utils";
+import { IdeaCardActions } from "./IdeaCardActions";
 
 interface DiscoveryIdeaCardProps {
   idea: DiscoveryIdea;
+  domainLabel?: string;
   index: number;
   isSaved: boolean;
   isSaving: boolean;
   isCompared: boolean;
+  isBusyAction: boolean;
+  validatorId: string | null;
   onViewDetails: () => void;
   onSave: () => void;
   onToggleCompare: () => void;
+  onMoreLikeThis: () => void;
+  onReplace: () => void;
   onSendToValidator: () => void;
 }
 
 export function DiscoveryIdeaCard({
   idea,
+  domainLabel,
   index,
   isSaved,
   isSaving,
   isCompared,
+  isBusyAction,
+  validatorId,
   onViewDetails,
   onSave,
   onToggleCompare,
+  onMoreLikeThis,
+  onReplace,
   onSendToValidator,
 }: DiscoveryIdeaCardProps) {
   return (
     <article
       style={{ animationDelay: `${Math.min(index * 60, 240)}ms` }}
-      className="hp-fade-up flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-accent-primary/45"
+      className={cn(
+        "hp-fade-up flex flex-col justify-between rounded-2xl border bg-bg-card p-6 shadow-[var(--shadow-card)] transition-colors duration-150",
+        isCompared ? "border-accent-primary" : "border-border-main hover:border-accent-primary/45"
+      )}
     >
       <div className="space-y-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <h2 className="text-base font-bold leading-snug text-text-main">{idea.title}</h2>
-          <span className="shrink-0 rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 text-[11px] font-semibold text-accent-primary">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="rounded-full border border-border-main bg-bg-secondary px-2 py-0.5 font-medium text-text-secondary">
+            {domainLabel || idea.domain || "Project"}
+          </span>
+          <span className="rounded-full border border-border-main bg-bg-secondary px-2 py-0.5 font-semibold text-accent-primary">
             {idea.difficulty}
           </span>
+          <span className="rounded-full border border-border-main bg-bg-secondary px-2 py-0.5 text-text-secondary">
+            {idea.estimatedTime}
+          </span>
+          <span className="rounded-full border border-border-main bg-bg-card px-2 py-0.5 text-text-muted">Generated</span>
+          {isSaved && (
+            <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-2 py-0.5 font-semibold text-accent-primary">Saved</span>
+          )}
+          {isCompared && (
+            <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-2 py-0.5 font-semibold text-accent-primary">In Comparison</span>
+          )}
+          {validatorId && (
+            <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-2 py-0.5 font-semibold text-accent-primary">Sent to Validator</span>
+          )}
         </div>
 
+        <h2 className="text-base font-bold leading-snug text-text-main">{idea.title}</h2>
         <p className="text-xs font-medium leading-relaxed text-text-main">{idea.concept}</p>
 
         <div className="space-y-2 border-t border-border-main pt-3 text-xs">
@@ -52,16 +81,22 @@ export function DiscoveryIdeaCard({
             <p className="line-clamp-2 text-text-secondary">{idea.solution}</p>
           </div>
           <div>
-            <p className="font-semibold text-text-main">Target Users</p>
-            <p className="truncate text-text-secondary">{idea.targetUsers.join(", ")}</p>
-          </div>
-          <div>
-            <p className="font-semibold text-text-main">Key Features</p>
+            <p className="font-semibold text-text-main">Core Features</p>
             <p className="line-clamp-2 text-text-secondary">{idea.keyFeatures.slice(0, 3).join(" · ")}</p>
           </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="rounded-lg bg-bg-secondary p-2">
+              <p className="font-semibold text-text-main">Estimated Scope</p>
+              <p className="line-clamp-2 text-[11px] text-text-secondary">{idea.scope}</p>
+            </div>
+            <div className="rounded-lg bg-bg-secondary p-2">
+              <p className="font-semibold text-text-main">Unique Value</p>
+              <p className="line-clamp-2 text-[11px] text-text-secondary">{idea.uniqueValue}</p>
+            </div>
+          </div>
           <div>
-            <p className="font-semibold text-text-main">Estimated Scope &amp; Unique Value</p>
-            <p className="line-clamp-2 text-text-secondary">{idea.scope} — {idea.uniqueValue}</p>
+            <p className="font-semibold text-text-main">Feasibility</p>
+            <p className="line-clamp-2 text-text-secondary">{idea.feasibilitySummary}</p>
           </div>
         </div>
 
@@ -74,57 +109,20 @@ export function DiscoveryIdeaCard({
         </div>
       </div>
 
-      <div className="mt-5 space-y-2 border-t border-border-main pt-4">
-        <div className="grid grid-cols-3 gap-1.5">
-          <button
-            type="button"
-            onClick={onViewDetails}
-            className="inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border border-border-main bg-bg-secondary px-2 text-xs font-medium text-text-main transition-colors duration-150 hover:border-accent-primary/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          >
-            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-            Details
-          </button>
-
-          <button
-            type="button"
-            disabled={isSaving || isSaved}
-            onClick={onSave}
-            className={cn(
-              "inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              isSaved
-                ? "border-accent-primary/40 bg-accent-soft text-accent-primary"
-                : "border-border-main bg-bg-secondary text-text-main hover:border-accent-primary/45"
-            )}
-          >
-            {isSaved ? <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />}
-            {isSaved ? "Saved" : isSaving ? "Saving" : "Save"}
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={isCompared}
-            onClick={onToggleCompare}
-            className={cn(
-              "inline-flex min-h-[40px] items-center justify-center gap-1 rounded-lg border px-2 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring",
-              isCompared
-                ? "border-accent-primary bg-accent-soft text-accent-primary"
-                : "border-border-main bg-bg-secondary text-text-main hover:border-accent-primary/45"
-            )}
-          >
-            <Scale className="h-3.5 w-3.5" aria-hidden="true" />
-            Compare
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={onSendToValidator}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-accent-primary px-3 text-xs font-semibold text-accent-primary-fg transition-colors duration-150 hover:bg-accent-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-        >
-          Continue to Project Validator
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-      </div>
+      <IdeaCardActions
+        idea={idea}
+        domainLabel={domainLabel}
+        isSaved={isSaved}
+        isSaving={isSaving}
+        isCompared={isCompared}
+        isBusyAction={isBusyAction}
+        onViewDetails={onViewDetails}
+        onSave={onSave}
+        onToggleCompare={onToggleCompare}
+        onMoreLikeThis={onMoreLikeThis}
+        onReplace={onReplace}
+        onSendToValidator={onSendToValidator}
+      />
     </article>
   );
 }

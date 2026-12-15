@@ -1,15 +1,21 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
-import { loadSavedDiscoveryIdeas } from "@/lib/idea-discovery/server";
+import {
+  loadDiscoveryDraft,
+  loadDiscoveryHistory,
+  loadDiscoverySkillSuggestions,
+  loadSavedDiscoveryIdeas,
+} from "@/lib/idea-discovery/server";
 import {
   DEFAULT_DISCOVERY_BRIEF,
   DISCOVERY_DIFFICULTIES,
   DISCOVERY_DOMAINS,
   DISCOVERY_DURATIONS,
   DISCOVERY_TEAM_SIZES,
+  normalizeDiscoveryBrief,
+  normalizePreferredTechnologies,
   type DiscoveryDifficulty,
-  type IdeaDiscoveryBrief,
 } from "@/lib/idea-discovery/types";
 import { loadUserSettings } from "@/lib/settings/server";
 import { AppShell } from "@/components/app-shell/AppShell";
@@ -24,16 +30,19 @@ export default async function IdeaDiscoveryPage() {
   if (!user) redirect("/?redirectTo=%2Fproject-builder%2Fidea-generator");
 
   const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
-  const [settings, saved] = await Promise.all([
+  const [settings, skillSuggestions, draftRes, savedRes, historyItems] = await Promise.all([
     loadUserSettings(user.id),
+    loadDiscoverySkillSuggestions(user.id),
+    loadDiscoveryDraft(user.id),
     loadSavedDiscoveryIdeas(user.id),
+    loadDiscoveryHistory(user.id, 12),
   ]);
 
   const ai = settings.aiPreferences;
   const matchedDomain =
     ai.preferredDomains.find((d) => (DISCOVERY_DOMAINS as readonly string[]).includes(d)) ?? "";
 
-  const initialBrief: IdeaDiscoveryBrief = {
+  const settingsDefaultBrief = normalizeDiscoveryBrief({
     ...DEFAULT_DISCOVERY_BRIEF,
     domain: matchedDomain,
     difficulty: pickOrDefault(
@@ -55,16 +64,23 @@ export default async function IdeaDiscoveryPage() {
       DISCOVERY_TEAM_SIZES,
       "3–4 Members"
     ),
-    preferredTechnologies:
-      ai.preferredTechnologies.length > 0 ? ai.preferredTechnologies : ["No Preference"],
-  };
+    teamSkills: skillSuggestions.personalSkills,
+    preferredTechnologies: normalizePreferredTechnologies(ai.preferredTechnologies),
+  });
+
+  const initialBrief = draftRes.brief ?? settingsDefaultBrief;
+  const initialStep = draftRes.brief ? draftRes.step : 1;
 
   return (
     <AppShell pageTitle="Idea Discovery" userName={displayName} userEmail={user.email}>
       <Suspense fallback={<div className="p-8 text-sm text-text-secondary">Loading Idea Discovery...</div>}>
         <IdeaDiscoveryWizardClient
+          initialStep={initialStep}
           initialBrief={initialBrief}
-          initialSavedRecords={saved.records}
+          initialSavedRecords={savedRes.records}
+          initialHistory={historyItems}
+          profileSkills={skillSuggestions.personalSkills}
+          teamSkillsByMember={skillSuggestions.teamSkillsByMember}
         />
       </Suspense>
     </AppShell>

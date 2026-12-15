@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import {
   GeminiAllKeysRateLimitedError,
+  GeminiTransientUnavailableError,
   getGeminiConfigStatus,
 } from "@/lib/gemini/server";
 import { generateHackathonIdeas } from "@/lib/gemini/ideas";
@@ -38,6 +39,12 @@ export async function POST(request: NextRequest) {
     const ideas = await generateHackathonIdeas(validation.data);
     return NextResponse.json({ data: { ideas }, error: null }, { status: 200 });
   } catch (err) {
+    if (err instanceof GeminiTransientUnavailableError) {
+      return NextResponse.json(
+        { data: null, error: "Gemini AI servers are temporarily experiencing high demand. Please click Generate Again." },
+        { status: 503 }
+      );
+    }
     if (err instanceof GeminiAllKeysRateLimitedError) {
       return NextResponse.json(
         {

@@ -2,44 +2,74 @@ import { z } from "zod";
 import {
   DISCOVERY_DIFFICULTIES,
   DISCOVERY_DOMAINS,
+  DISCOVERY_PURPOSES,
+  normalizePreferredTechnologies,
+  resolveEffectiveDomain,
+  resolveEffectiveTime,
   type DiscoveryIdea,
   type IdeaDiscoveryBrief,
 } from "./types";
 
-export const IdeaDiscoveryInputSchema = z.object({
-  domain: z
-    .string()
-    .trim()
-    .min(1, "Please select a project domain before continuing.")
-    .refine(
-      (v) => (DISCOVERY_DOMAINS as readonly string[]).includes(v) || v.length <= 80,
-      "Invalid project domain."
-    ),
-  problemStatement: z.string().trim().max(1500).optional().default(""),
-  difficulty: z.enum(DISCOVERY_DIFFICULTIES),
-  availableTime: z.string().trim().min(1, "Select available development time.").max(60),
-  teamSize: z.string().trim().min(1, "Select team size.").max(40),
-  preferredTechnologies: z.array(z.string().trim().min(1).max(40)).max(12).default(["No Preference"]),
-  additionalRequirements: z.string().trim().max(600).optional().default(""),
-  ideaCount: z.union([z.literal(3), z.literal(5)]),
-});
+export const IdeaDiscoveryInputSchema = z
+  .object({
+    domain: z
+      .string()
+      .trim()
+      .min(1, "Please select a project domain before continuing.")
+      .refine(
+        (v) => (DISCOVERY_DOMAINS as readonly string[]).includes(v) || v.length <= 80,
+        "Invalid project domain."
+      ),
+    customDomain: z.string().trim().max(80).optional().default(""),
+    problemStatement: z.string().trim().max(1500).optional().default(""),
+    projectPurpose: z.enum(DISCOVERY_PURPOSES).optional().default("Hackathon"),
+    difficulty: z.enum(DISCOVERY_DIFFICULTIES),
+    availableTime: z.string().trim().min(1, "Select available development time.").max(60),
+    customTime: z.string().trim().max(60).optional().default(""),
+    teamSize: z.string().trim().min(1, "Select team size.").max(40),
+    teamSkills: z.array(z.string().trim().min(1).max(60)).max(25).optional().default([]),
+    preferredTechnologies: z.array(z.string().trim().min(1).max(40)).max(15).default(["No Preference"]),
+    additionalRequirements: z.string().trim().max(600).optional().default(""),
+    ideaCount: z.union([z.literal(3), z.literal(5)]),
+  })
+  .superRefine((val, ctx) => {
+    if (val.domain === "Other" && val.customDomain.trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["customDomain"],
+        message: "Please enter a custom domain when Other is selected.",
+      });
+    }
+    if (val.availableTime === "Custom" && val.customTime.trim().length < 2) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["customTime"],
+        message: "Please specify your custom development time.",
+      });
+    }
+  });
 
 const NonEmptyStringList = z.array(z.string().trim().min(1)).min(1);
 
 export const DiscoveryIdeaSchema = z.object({
   title: z.string().trim().min(3).max(120),
-  concept: z.string().trim().min(10).max(280),
-  problem: z.string().trim().min(10).max(600),
-  solution: z.string().trim().min(10).max(600),
+  concept: z.string().trim().min(10).max(320),
+  problem: z.string().trim().min(10).max(700),
+  solution: z.string().trim().min(10).max(700),
   targetUsers: NonEmptyStringList.max(8),
   keyFeatures: NonEmptyStringList.max(8),
   optionalFeatures: z.array(z.string().trim().min(1)).max(6).default([]),
   techStack: NonEmptyStringList.max(10),
   difficulty: z.enum(DISCOVERY_DIFFICULTIES),
   scope: z.string().trim().min(4).max(320),
-  uniqueValue: z.string().trim().min(8).max(400),
+  uniqueValue: z.string().trim().min(8).max(420),
+  estimatedTime: z.string().trim().min(2).max(80),
+  requiredSkills: NonEmptyStringList.max(10),
+  feasibilitySummary: z.string().trim().min(10).max(450),
+  mvpRecommendation: z.string().trim().min(10).max(450),
   technicalChallenges: NonEmptyStringList.max(6),
-  relevanceReason: z.string().trim().min(8).max(400),
+  relevanceReason: z.string().trim().min(8).max(420),
+  domain: z.string().trim().max(80).optional(),
 });
 
 export function validateDiscoveryBrief(
@@ -52,7 +82,22 @@ export function validateDiscoveryBrief(
       error: parsed.error.issues[0]?.message ?? "Invalid idea discovery inputs.",
     };
   }
-  return { data: parsed.data, error: null };
+
+  const cleaned: IdeaDiscoveryBrief = {
+    ...parsed.data,
+    domain: parsed.data.domain,
+    customDomain: parsed.data.domain === "Other" ? parsed.data.customDomain.trim() : "",
+    availableTime: parsed.data.availableTime,
+    customTime: parsed.data.availableTime === "Custom" ? parsed.data.customTime.trim() : "",
+    teamSkills: Array.from(new Set(parsed.data.teamSkills.map((s) => s.trim()).filter(Boolean))),
+    preferredTechnologies: normalizePreferredTechnologies(parsed.data.preferredTechnologies),
+  };
+
+  if (!resolveEffectiveDomain(cleaned) || !resolveEffectiveTime(cleaned)) {
+    return { data: null, error: "Domain and development time are required." };
+  }
+
+  return { data: cleaned, error: null };
 }
 
 function wordSet(text: string): Set<string> {
@@ -65,7 +110,7 @@ function wordSet(text: string): Set<string> {
   );
 }
 
-function jaccardSimilarity(a: string, b: string): number {
+export function jaccardSimilarity(a: string, b: string): number {
   const setA = wordSet(a);
   const setB = wordSet(b);
   if (setA.size === 0 || setB.size === 0) return 0;
@@ -77,7 +122,15 @@ function jaccardSimilarity(a: string, b: string): number {
   return union === 0 ? 0 : intersection / union;
 }
 
-export function findNearDuplicateIdea(ideas: readonly DiscoveryIdea[]): string | null {
+export interface IdeaExclusionItem {
+  title: string;
+  concept: string;
+}
+
+export function findNearDuplicateIdea(
+  ideas: readonly DiscoveryIdea[],
+  exclusions: readonly IdeaExclusionItem[] = []
+): string | null {
   for (let i = 0; i < ideas.length; i++) {
     for (let j = i + 1; j < ideas.length; j++) {
       const a = ideas[i];
@@ -85,11 +138,23 @@ export function findNearDuplicateIdea(ideas: readonly DiscoveryIdea[]): string |
       if (a.title.toLowerCase() === b.title.toLowerCase()) {
         return `Duplicate title "${b.title}"`;
       }
-      if (jaccardSimilarity(a.title, b.title) >= 0.72) {
+      if (jaccardSimilarity(a.title, b.title) >= 0.7) {
         return `Near-duplicate titles "${a.title}" and "${b.title}"`;
       }
-      if (jaccardSimilarity(a.concept, b.concept) >= 0.7) {
+      if (jaccardSimilarity(`${a.concept} ${a.solution}`, `${b.concept} ${b.solution}`) >= 0.65) {
         return `Near-duplicate concepts between "${a.title}" and "${b.title}"`;
+      }
+    }
+
+    for (const prev of exclusions) {
+      if (ideas[i].title.toLowerCase() === prev.title.toLowerCase()) {
+        return `Repeated previously generated title "${prev.title}"`;
+      }
+      if (jaccardSimilarity(ideas[i].title, prev.title) >= 0.72) {
+        return `Too similar in title to previous idea "${prev.title}"`;
+      }
+      if (prev.concept && jaccardSimilarity(ideas[i].concept, prev.concept) >= 0.68) {
+        return `Too similar in concept to previous idea "${prev.title}"`;
       }
     }
   }
@@ -98,7 +163,8 @@ export function findNearDuplicateIdea(ideas: readonly DiscoveryIdea[]): string |
 
 export function validateGeneratedIdeasJson(
   rawJson: unknown,
-  expectedCount: 3 | 5
+  expectedCount: 3 | 5,
+  exclusions: readonly IdeaExclusionItem[] = []
 ): { ideas: DiscoveryIdea[]; error: null } | { ideas: null; error: string } {
   const containerSchema = z.object({
     ideas: z.array(DiscoveryIdeaSchema),
@@ -116,9 +182,27 @@ export function validateGeneratedIdeasJson(
       error: `Expected ${expectedCount} ideas, received ${parsed.data.ideas.length}.`,
     };
   }
-  const dupReason = findNearDuplicateIdea(parsed.data.ideas);
+  const dupReason = findNearDuplicateIdea(parsed.data.ideas, exclusions);
   if (dupReason) {
     return { ideas: null, error: dupReason };
   }
   return { ideas: parsed.data.ideas, error: null };
+}
+
+export function validateSingleIdeaJson(
+  rawJson: unknown,
+  exclusions: readonly IdeaExclusionItem[] = []
+): { idea: DiscoveryIdea; error: null } | { idea: null; error: string } {
+  const parsed = DiscoveryIdeaSchema.safeParse(rawJson);
+  if (!parsed.success) {
+    return {
+      idea: null,
+      error: `Schema validation failed: ${parsed.error.issues[0]?.message ?? "invalid shape"}`,
+    };
+  }
+  const dupReason = findNearDuplicateIdea([parsed.data], exclusions);
+  if (dupReason) {
+    return { idea: null, error: dupReason };
+  }
+  return { idea: parsed.data, error: null };
 }
