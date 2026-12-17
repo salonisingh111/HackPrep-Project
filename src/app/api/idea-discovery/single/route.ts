@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const recentExclusions = await loadRecentIdeaExclusions(user.id, 10);
+    const recentExclusions = await loadRecentIdeaExclusions(user.id, 10).catch(() => []);
     const mergedExclusions: IdeaExclusionItem[] = [];
     const seenTitles = new Set<string>();
 
@@ -100,16 +100,26 @@ export async function POST(request: NextRequest) {
     const effectiveDomain = resolveEffectiveDomain(briefValidation.data);
     const enrichedIdea = { ...generated, domain: effectiveDomain };
 
-    await persistSingleIdeaChange({
+    const persisted = await persistSingleIdeaChange({
       userId: user.id,
       requestId: parsedReq.data.requestId ?? null,
       mode: parsedReq.data.mode,
       previousTitle: parsedReq.data.targetIdea.title,
       newIdea: enrichedIdea,
-    });
+    }).catch((err: unknown) => ({
+      generatedIdeaId: undefined,
+      warning: err instanceof Error ? err.message : "Could not persist single idea update.",
+    }));
 
     return NextResponse.json(
-      { data: { idea: enrichedIdea, rateLimit: rate.meta }, error: null },
+      {
+        data: {
+          idea: { ...enrichedIdea, generatedIdeaId: persisted.generatedIdeaId },
+          rateLimit: rate.meta,
+          persistenceWarning: persisted.warning,
+        },
+        error: null,
+      },
       { status: 200 }
     );
   } catch (err) {

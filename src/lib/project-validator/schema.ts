@@ -1,21 +1,151 @@
+import { parseDevelopmentTime, validateAndRepairBuildPlan } from "./time-scale";
 import type {
-  FeasibilityFactorName,
+  FeasibilityFactor,
   FeasibilityStatus,
+  FeatureEffort,
+  FixItemPriority,
+  FixItemType,
+  FixTargetField,
+  JudgingCoverageStatus,
+  JudgingCriterionCheck,
   ProjectValidationReport,
   ProjectValidatorInput,
   ReadinessCheckName,
   ReadinessLevel,
-  RiskScale,
+  RiskSeverity,
+  ValidatorFeatureItem,
+  ValidatorFixItem,
 } from "./types";
 
-const READINESS_NAMES: readonly ReadinessCheckName[] = [
+const MAX_SHORT = 160;
+const MAX_MED = 600;
+const MAX_LONG = 2000;
+
+function cleanStr(val: unknown, maxLen: number): string {
+  if (typeof val !== "string") return "";
+  return val.trim().replace(/\s+/g, " ").slice(0, maxLen);
+}
+
+function cleanArr(val: unknown, maxItems = 12, maxItemLen = 140): string[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of val) {
+    const s = cleanStr(item, maxItemLen);
+    if (s && !seen.has(s.toLowerCase())) {
+      seen.add(s.toLowerCase());
+      out.push(s);
+    }
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
+const VALID_TARGET_FIELDS = new Set<FixTargetField>([
+  "proposedSolution",
+  "problemStatement",
+  "techStack",
+  "teamSkills",
+  "targetUsers",
+  "judgingCriteria",
+]);
+
+function normalizeSectionId(raw: string): string {
+  const s = raw.toLowerCase();
+  if (s.includes("1") || s.includes("idea")) return "sec-1";
+  if (s.includes("2") || s.includes("feasib")) return "sec-2";
+  if (s.includes("3") || s.includes("featur")) return "sec-3";
+  if (s.includes("4") || s.includes("skill")) return "sec-4";
+  if (s.includes("5") || s.includes("risk")) return "sec-5";
+  if (s.includes("judg")) return "sec-judging";
+  if (s.includes("6") || s.includes("recommend") || s.includes("next")) return "sec-6";
+  return "sec-1";
+}
+
+function normalizeFeatureList(val: unknown): ValidatorFeatureItem[] {
+  if (!Array.isArray(val)) return [];
+  const seen = new Set<string>();
+  const out: ValidatorFeatureItem[] = [];
+  for (const item of val) {
+    let title = "";
+    let effort: FeatureEffort = "Medium";
+    if (typeof item === "string") {
+      title = cleanStr(item, 140);
+    } else if (item && typeof item === "object") {
+      const obj = item as Record<string, unknown>;
+      title = cleanStr(obj.title ?? obj.name, 140);
+      const rawEffort = cleanStr(obj.effort, 20);
+      if (rawEffort === "Small" || rawEffort === "Medium" || rawEffort === "Large") {
+        effort = rawEffort;
+      }
+    }
+    if (title && !seen.has(title.toLowerCase())) {
+      seen.add(title.toLowerCase());
+      out.push({ title, effort });
+    }
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+
+export function validateValidatorInput(
+  raw: unknown
+): { input: ProjectValidatorInput; error: null } | { input: null; error: string } {
+  if (!raw || typeof raw !== "object") {
+    return { input: null, error: "Invalid request payload." };
+  }
+  const obj = raw as Record<string, unknown>;
+
+  const projectName = cleanStr(obj.projectName, 100);
+  const domain = cleanStr(obj.domain, 80);
+  const problemStatement = cleanStr(obj.problemStatement, MAX_LONG);
+  const proposedSolution = cleanStr(obj.proposedSolution, MAX_LONG);
+  const targetUsers = cleanStr(obj.targetUsers, 200);
+  const teamSize = cleanStr(obj.teamSize, 60);
+  const developmentTime = cleanStr(obj.developmentTime, 80);
+  const judgingCriteria = cleanStr(obj.judgingCriteria, MAX_MED);
+  const techStack = cleanArr(obj.techStack, 14, 50);
+  const teamSkills = cleanArr(obj.teamSkills, 20, 50);
+  const sourceIdeaId =
+    typeof obj.sourceIdeaId === "string" && /^[0-9a-f-]{36}$/i.test(obj.sourceIdeaId.trim())
+      ? obj.sourceIdeaId.trim()
+      : null;
+  const sourceIdeaTitle = cleanStr(obj.sourceIdeaTitle, 120) || null;
+
+  if (projectName.length < 2) return { input: null, error: "Project name must be at least 2 characters." };
+  if (domain.length < 2) return { input: null, error: "Project domain is required." };
+  if (problemStatement.length < 10) return { input: null, error: "Problem statement must be at least 10 characters." };
+  if (proposedSolution.length < 10) return { input: null, error: "Proposed solution must be at least 10 characters." };
+  if (!teamSize) return { input: null, error: "Team size is required." };
+  if (!developmentTime) return { input: null, error: "Development time is required." };
+
+  return {
+    input: {
+      sourceIdeaId,
+      sourceIdeaTitle,
+      projectName,
+      domain,
+      problemStatement,
+      proposedSolution,
+      targetUsers,
+      teamSize,
+      developmentTime,
+      techStack,
+      teamSkills,
+      judgingCriteria,
+    },
+    error: null,
+  };
+}
+
+const READINESS_NAMES: ReadinessCheckName[] = [
   "problem_clarity",
   "scope_fit",
   "skill_readiness",
   "risk_control",
 ];
 
-const FEASIBILITY_FACTORS: readonly FeasibilityFactorName[] = [
+const FEASIBILITY_FACTORS: FeasibilityFactor[] = [
   "time",
   "team_size",
   "complexity",
@@ -24,287 +154,263 @@ const FEASIBILITY_FACTORS: readonly FeasibilityFactorName[] = [
   "limitations",
 ];
 
-const FEASIBILITY_STATUSES: readonly FeasibilityStatus[] = ["workable", "tight", "needs_attention"];
-const RISK_SCALES: readonly RiskScale[] = ["low", "medium", "high"];
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const READINESS_LABEL_BY_LEVEL: Record<1 | 2 | 3, string> = {
+  1: "Blocked",
+  2: "Needs fixes",
+  3: "Ready",
+};
 
-function cleanStr(val: unknown, maxLen: number): string {
-  return typeof val === "string" ? val.trim().slice(0, maxLen) : "";
+function normalizeFixItems(
+  rawFixItems: unknown,
+  legacyFixFirst: string[]
+): ValidatorFixItem[] {
+  if (Array.isArray(rawFixItems)) {
+    const out: ValidatorFixItem[] = [];
+    for (let i = 0; i < rawFixItems.length; i++) {
+      const row = rawFixItems[i];
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      const title = cleanStr(r.title, 180);
+      if (!title) continue;
+      const type: FixItemType = r.type === "missing_info" ? "missing_info" : "action";
+      const priority: FixItemPriority = r.priority === "critical" ? "critical" : "recommended";
+      const source_section = normalizeSectionId(cleanStr(r.source_section, 40) || "sec-1");
+      const suggested_value = cleanStr(r.suggested_value, 400) || undefined;
+      const rawField = cleanStr(r.field_to_update, 40) as FixTargetField;
+      const field_to_update = VALID_TARGET_FIELDS.has(rawField) ? rawField : undefined;
+
+      out.push({
+        id: cleanStr(r.id, 60) || `fix-${i + 1}`,
+        type,
+        priority,
+        title,
+        source_section,
+        suggested_value,
+        field_to_update,
+      });
+      if (out.length >= 6) break;
+    }
+    if (out.length > 0) return out;
+  }
+
+  return legacyFixFirst.slice(0, 5).map((title, idx) => ({
+    id: `fix-${idx + 1}`,
+    type: "action",
+    priority: idx === 0 ? "critical" : "recommended",
+    title,
+    source_section: "sec-1",
+    suggested_value: title,
+    field_to_update: "proposedSolution",
+  }));
 }
 
-export function parseCsvOrArray(val: unknown, maxItems = 20): string[] {
-  if (Array.isArray(val)) {
-    return val
-      .filter((v): v is string => typeof v === "string")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, maxItems);
-  }
-  if (typeof val === "string") {
-    return val
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, maxItems);
-  }
-  return [];
-}
-
-function cleanArray(val: unknown, minItems: number, maxItems: number): string[] | null {
-  if (!Array.isArray(val)) return null;
-  const items = val
-    .filter((v): v is string => typeof v === "string")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, maxItems);
-  return items.length >= minItems ? items : null;
-}
-
-function containsFakePercentOrScore(text: string): boolean {
-  return /\b\d{1,3}\s?%/.test(text) || /\b\d+(\.\d+)?\s*\/\s*(10|100)\b/.test(text);
-}
-
-export function validateProjectValidatorInput(
-  raw: unknown
-): { data: ProjectValidatorInput; error: null } | { data: null; error: string } {
-  if (!raw || typeof raw !== "object") {
-    return { data: null, error: "Invalid validation request payload." };
-  }
-  const obj = raw as Record<string, unknown>;
-  const rawSourceId = typeof obj.sourceIdeaId === "string" ? obj.sourceIdeaId.trim() : "";
-
-  const input: ProjectValidatorInput = {
-    projectName: cleanStr(obj.projectName, 140),
-    domain: cleanStr(obj.domain ?? obj.projectDomain, 100),
-    problemStatement: cleanStr(obj.problemStatement, 2500),
-    proposedSolution: cleanStr(obj.proposedSolution, 2500),
-    teamSize: cleanStr(obj.teamSize, 80),
-    developmentTime: cleanStr(obj.developmentTime, 80),
-    targetUsers: cleanStr(obj.targetUsers, 200),
-    techStack: parseCsvOrArray(obj.techStack ?? obj.preferredStack, 15),
-    teamSkills: parseCsvOrArray(obj.teamSkills, 20),
-    judgingCriteria: cleanStr(obj.judgingCriteria, 1000),
-    sourceIdeaId: UUID_REGEX.test(rawSourceId) ? rawSourceId : null,
-  };
-
-  if (input.projectName.length < 2) {
-    return { data: null, error: "Please enter a project name (at least 2 characters)." };
-  }
-  if (!input.domain) {
-    return { data: null, error: "Please specify a project domain." };
-  }
-  if (input.problemStatement.length < 10) {
-    return { data: null, error: "Please enter a problem statement (at least 10 characters)." };
-  }
-  if (input.proposedSolution.length < 10) {
-    return { data: null, error: "Please enter a proposed solution (at least 10 characters)." };
-  }
-  if (!input.teamSize) {
-    return { data: null, error: "Please specify your team size." };
-  }
-  if (!input.developmentTime) {
-    return { data: null, error: "Please specify your development time." };
-  }
-
-  return { data: input, error: null };
-}
-
-function normalizeAvailableSkills(aiAvailable: string[], userSkills: string[]): string[] {
-  if (userSkills.length === 0) return [];
-  const lowerUserSkills = userSkills.map((s) => s.toLowerCase());
-  const matched = aiAvailable.filter((skill) => {
-    const low = skill.toLowerCase();
-    return lowerUserSkills.some((u) => low.includes(u) || u.includes(low));
-  });
-  return matched.length > 0 ? matched : [...userSkills];
+export interface ValidateReportOptions {
+  developmentTime?: string;
+  judgingCriteria?: string;
+  isFreshAiOutput?: boolean;
+  allowBuildPlanRepair?: boolean;
 }
 
 export function validateValidationReportJson(
-  parsed: unknown,
-  userTeamSkills: string[]
+  raw: unknown,
+  userTeamSkills: string[],
+  options: ValidateReportOptions = {}
 ): { report: ProjectValidationReport; error: null } | { report: null; error: string } {
-  if (!parsed || typeof parsed !== "object") {
-    return { report: null, error: "AI response was not a JSON object." };
+  if (!raw || typeof raw !== "object") {
+    return { report: null, error: "Validation output is not an object." };
   }
-  const obj = parsed as Record<string, unknown>;
-  const overviewObj = obj.overview as Record<string, unknown> | undefined;
-  const verdictObj = obj.verdict as Record<string, unknown> | undefined;
-  const ideaObj = obj.idea_analysis as Record<string, unknown> | undefined;
-  const featuresObj = obj.features as Record<string, unknown> | undefined;
-  const skillsObj = obj.skills as Record<string, unknown> | undefined;
-  const recObj = obj.recommendations as Record<string, unknown> | undefined;
+  const obj = raw as Record<string, unknown>;
+  const isFresh = Boolean(options.isFreshAiOutput);
+  const scale = parseDevelopmentTime(options.developmentTime ?? "2 Weeks");
 
-  if (!overviewObj || !verdictObj || !ideaObj || !featuresObj || !skillsObj || !recObj) {
-    return { report: null, error: "Missing top-level report sections." };
-  }
+  const overviewObj = (obj.overview ?? {}) as Record<string, unknown>;
+  const verdictObj = (obj.verdict ?? {}) as Record<string, unknown>;
+  const ideaObj = (obj.idea_analysis ?? {}) as Record<string, unknown>;
+  const featObj = (obj.features ?? {}) as Record<string, unknown>;
+  const skillObj = (obj.skills ?? {}) as Record<string, unknown>;
+  const recObj = (obj.recommendations ?? {}) as Record<string, unknown>;
 
-  const summary = cleanStr(overviewObj.summary, 600);
+  const overviewSummary = cleanStr(overviewObj.summary, MAX_MED);
   const verdictLabel = cleanStr(verdictObj.label, 80);
-  const whatWorks = cleanStr(verdictObj.what_works, 400);
-  const fixFirst = cleanStr(verdictObj.fix_first, 400);
-  const buildFirst = cleanStr(verdictObj.build_first, 400);
-  const avoid = cleanStr(verdictObj.avoid, 400);
+  const originalAssessment = cleanStr(verdictObj.original_idea_assessment, MAX_MED) || overviewSummary;
+  const verdictReason = cleanStr(verdictObj.reason, MAX_MED) || originalAssessment;
+  const mvpSummary = cleanStr(featObj.mvp_summary, MAX_MED);
+  const recommendedMvpSummary =
+    cleanStr(verdictObj.recommended_mvp_summary, MAX_MED) || mvpSummary;
 
-  if (!summary || !verdictLabel || !whatWorks || !fixFirst || !buildFirst || !avoid) {
-    return { report: null, error: "Incomplete overview or verdict section." };
+  if (!overviewSummary || !verdictLabel) {
+    return { report: null, error: "Missing overview summary or verdict label." };
   }
-  if (containsFakePercentOrScore(summary) || containsFakePercentOrScore(verdictLabel)) {
-    return { report: null, error: "Verdict or overview must not contain percentage scores." };
-  }
-
-  if (!Array.isArray(obj.readiness_checks) || obj.readiness_checks.length !== 4) {
-    return { report: null, error: "Expected exactly 4 readiness checks." };
+  if (isFresh && (!cleanStr(verdictObj.original_idea_assessment, MAX_MED) || !cleanStr(verdictObj.recommended_mvp_summary, MAX_MED))) {
+    return { report: null, error: "Verdict must include original_idea_assessment and recommended_mvp_summary." };
   }
 
-  const readiness_checks = obj.readiness_checks
+  const rawChecks = Array.isArray(obj.readiness_checks) ? obj.readiness_checks : [];
+  const hasSkills = userTeamSkills.length > 0;
+
+  const readiness_checks = READINESS_NAMES.map((expectedName) => {
+    const found = rawChecks.find(
+      (c): c is Record<string, unknown> => Boolean(c && typeof c === "object" && (c as Record<string, unknown>).name === expectedName)
+    );
+    if (expectedName === "skill_readiness" && !hasSkills) {
+      return {
+        name: "skill_readiness" as const,
+        level: null as ReadinessLevel,
+        label: "Not assessed",
+        reason: "Add your team skills to assess this.",
+      };
+    }
+    const rawLevel = found ? Number(found.level) : NaN;
+    const level: ReadinessLevel = rawLevel === 1 || rawLevel === 2 || rawLevel === 3 ? rawLevel : null;
+    const fallbackLabel = level ? READINESS_LABEL_BY_LEVEL[level] : "Needs fixes";
+    return {
+      name: expectedName,
+      level: level ?? 2,
+      label: cleanStr(found?.label, 40) || fallbackLabel,
+      reason: cleanStr(found?.reason, 220),
+    };
+  });
+
+  for (const check of readiness_checks) {
+    if (!check.reason) {
+      return { report: null, error: `Readiness check "${check.name}" is missing reason.` };
+    }
+  }
+
+  const rawFeasibility = Array.isArray(obj.feasibility) ? obj.feasibility : [];
+  const feasibility = FEASIBILITY_FACTORS.map((factor) => {
+    const found = rawFeasibility.find(
+      (f): f is Record<string, unknown> => Boolean(f && typeof f === "object" && (f as Record<string, unknown>).factor === factor)
+    );
+    const statusRaw = found?.status;
+    const status: FeasibilityStatus =
+      statusRaw === "workable" || statusRaw === "tight" || statusRaw === "needs_attention"
+        ? statusRaw
+        : "tight";
+    return {
+      factor,
+      status,
+      explanation: cleanStr(found?.explanation, 280),
+    };
+  });
+  if (feasibility.some((f) => !f.explanation)) {
+    return { report: null, error: "Every feasibility factor requires an explanation." };
+  }
+
+  const rawRisks = Array.isArray(obj.risks) ? obj.risks : [];
+  const risks = rawRisks
     .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))
-    .map((r) => {
-      const name = READINESS_NAMES.find((n) => n === r.name);
-      const level = r.level === 1 || r.level === 2 || r.level === 3 ? (r.level as ReadinessLevel) : null;
-      const label = cleanStr(r.label, 60);
-      const reason = cleanStr(r.reason, 300);
-      if (!name || !level || !label || !reason) return null;
-      return { name, level, label, reason };
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null);
-
-  if (readiness_checks.length !== 4 || new Set(readiness_checks.map((c) => c.name)).size !== 4) {
-    return { report: null, error: "Invalid readiness check names, levels (1-3), or reasons." };
+    .slice(0, 8)
+    .map((r) => ({
+      title: cleanStr(r.title, 140),
+      category: cleanStr(r.category, 60) || "Technical",
+      likelihood: (r.likelihood === "low" || r.likelihood === "medium" || r.likelihood === "high"
+        ? r.likelihood
+        : "medium") as RiskSeverity,
+      impact: (r.impact === "low" || r.impact === "medium" || r.impact === "high"
+        ? r.impact
+        : "medium") as RiskSeverity,
+      mitigation: cleanStr(r.mitigation, 280),
+    }))
+    .filter((r) => r.title && r.mitigation);
+  if (risks.length < 2) {
+    return { report: null, error: "Expected at least 2 validated risks." };
   }
 
-  const problemClarity = cleanStr(ideaObj.problem_clarity, 400);
-  const targetUsers = cleanStr(ideaObj.target_users, 300);
-  const solutionFit = cleanStr(ideaObj.solution_fit, 400);
-  const strengths = cleanArray(ideaObj.strengths, 1, 6);
-  const weaknesses = cleanArray(ideaObj.weaknesses, 1, 6);
-  const missingInfo = cleanArray(ideaObj.missing_information, 0, 6);
-  const ideaImprovements = cleanArray(ideaObj.improvements, 1, 6);
-  if (!problemClarity || !targetUsers || !solutionFit || !strengths || !weaknesses || !missingInfo || !ideaImprovements) {
-    return { report: null, error: "Incomplete idea_analysis section." };
+  const rawBuildPlan = Array.isArray(obj.build_plan) ? obj.build_plan : [];
+  const allowRepair = options.allowBuildPlanRepair ?? !isFresh;
+  const planCheck = validateAndRepairBuildPlan(rawBuildPlan, scale, allowRepair);
+  if (planCheck.error) {
+    return { report: null, error: planCheck.error };
   }
 
-  if (!Array.isArray(obj.feasibility) || obj.feasibility.length < 4) {
-    return { report: null, error: "Incomplete feasibility array." };
-  }
-  const feasibility = obj.feasibility
-    .filter((f): f is Record<string, unknown> => Boolean(f && typeof f === "object"))
-    .map((f) => {
-      const factor = FEASIBILITY_FACTORS.find((n) => n === f.factor);
-      const status = FEASIBILITY_STATUSES.find((s) => s === f.status);
-      const explanation = cleanStr(f.explanation, 320);
-      if (!factor || !status || !explanation) return null;
-      return { factor, status, explanation };
-    })
-    .filter((f): f is NonNullable<typeof f> => f !== null);
+  const enteredSkillsLower = new Set(userTeamSkills.map((s) => s.toLowerCase()));
+  const returnedAvailable = cleanArr(skillObj.available, 15, 60);
+  const available = !hasSkills
+    ? []
+    : returnedAvailable.filter((s) =>
+        [...enteredSkillsLower].some((u) => s.toLowerCase().includes(u) || u.includes(s.toLowerCase()))
+      );
+  const missing = hasSkills ? cleanArr(skillObj.missing, 15, 60) : [];
 
-  if (feasibility.length < 4) {
-    return { report: null, error: "Invalid feasibility entries." };
+  const verdictFixFirst = cleanArr(verdictObj.fix_first, 5, MAX_SHORT);
+  const fix_items = normalizeFixItems(obj.fix_items, verdictFixFirst);
+  if (isFresh && (!Array.isArray(obj.fix_items) || obj.fix_items.length === 0)) {
+    return { report: null, error: "Report must include structured fix_items." };
   }
 
-  const mustHave = cleanArray(featuresObj.must_have, 1, 7);
-  const optional = cleanArray(featuresObj.optional, 0, 6);
-  const postponeOrRemove = cleanArray(featuresObj.postpone_or_remove, 0, 6);
-  const mvpSummary = cleanStr(featuresObj.mvp_summary, 400);
-  if (!mustHave || !optional || !postponeOrRemove || !mvpSummary) {
-    return { report: null, error: "Incomplete features MVP breakdown." };
-  }
+  const hasJudgingInput = Boolean((options.judgingCriteria ?? "").trim());
+  const rawJudging = Array.isArray(obj.judging_criteria_check) ? obj.judging_criteria_check : [];
+  const judging_criteria_check: JudgingCriterionCheck[] = !hasJudgingInput
+    ? []
+    : rawJudging
+        .filter((j): j is Record<string, unknown> => Boolean(j && typeof j === "object"))
+        .slice(0, 8)
+        .map((j) => {
+          const s = cleanStr(j.status, 30);
+          const status: JudgingCoverageStatus =
+            s === "covered" || s === "partly" || s === "not_covered" ? s : "partly";
+          return {
+            criterion: cleanStr(j.criterion, 160),
+            status,
+            reason: cleanStr(j.reason, 260),
+          };
+        })
+        .filter((j) => j.criterion && j.reason);
 
-  const reqSkills = cleanArray(skillsObj.required, 1, 10);
-  const aiAvail = cleanArray(skillsObj.available, 0, 15) ?? [];
-  const missingSkills = cleanArray(skillsObj.missing, 0, 10);
-  const learningPlan = cleanArray(skillsObj.learning_plan, 0, 8);
-  if (!reqSkills || !missingSkills || !learningPlan) {
-    return { report: null, error: "Incomplete skills assessment." };
-  }
-
-  if (!Array.isArray(obj.risks) || obj.risks.length < 1) {
-    return { report: null, error: "At least one risk item is required." };
-  }
-  const risks = obj.risks
-    .filter((r): r is Record<string, unknown> => Boolean(r && typeof r === "object"))
-    .map((r) => {
-      const title = cleanStr(r.title, 160);
-      const category = cleanStr(r.category, 80);
-      const likelihood = RISK_SCALES.find((s) => s === r.likelihood);
-      const impact = RISK_SCALES.find((s) => s === r.impact);
-      const mitigation = cleanStr(r.mitigation, 360);
-      if (!title || !category || !likelihood || !impact || !mitigation) return null;
-      return { title, category, likelihood, impact, mitigation };
-    })
-    .filter((r): r is NonNullable<typeof r> => r !== null);
-
-  if (risks.length < 1) {
-    return { report: null, error: "Invalid risks payload." };
-  }
-
-  const recImprovements = cleanArray(recObj.improvements, 1, 6);
-  const nextSteps = cleanArray(recObj.next_steps, 1, 6);
-  const assumptions = cleanArray(recObj.assumptions_to_verify, 1, 6);
-  if (!recImprovements || !nextSteps || !assumptions) {
-    return { report: null, error: "Incomplete recommendations section." };
-  }
-
-  if (!Array.isArray(obj.build_plan) || obj.build_plan.length < 2) {
-    return { report: null, error: "Expected at least 2 build_plan phases." };
-  }
-  const build_plan = obj.build_plan
-    .filter((p): p is Record<string, unknown> => Boolean(p && typeof p === "object"))
-    .map((p) => {
-      const phase = cleanStr(p.phase, 140);
-      const start_day = Number(p.start_day);
-      const end_day = Number(p.end_day);
-      if (!phase || !Number.isFinite(start_day) || !Number.isFinite(end_day) || start_day < 1 || end_day < start_day) {
-        return null;
-      }
-      return { phase, start_day: Math.round(start_day), end_day: Math.round(end_day) };
-    })
-    .filter((p): p is NonNullable<typeof p> => p !== null);
-
-  if (build_plan.length < 2) {
-    return { report: null, error: "Invalid build_plan day ranges." };
-  }
-
-  return {
-    report: {
-      overview: { summary },
-      verdict: {
-        label: verdictLabel,
-        what_works: whatWorks,
-        fix_first: fixFirst,
-        build_first: buildFirst,
-        avoid,
-      },
-      readiness_checks,
-      idea_analysis: {
-        problem_clarity: problemClarity,
-        target_users: targetUsers,
-        solution_fit: solutionFit,
-        strengths,
-        weaknesses,
-        missing_information: missingInfo,
-        improvements: ideaImprovements,
-      },
-      feasibility,
-      features: {
-        must_have: mustHave,
-        optional,
-        postpone_or_remove: postponeOrRemove,
-        mvp_summary: mvpSummary,
-      },
-      skills: {
-        required: reqSkills,
-        available: normalizeAvailableSkills(aiAvail, userTeamSkills),
-        missing: missingSkills,
-        learning_plan: learningPlan,
-      },
-      risks,
-      recommendations: {
-        improvements: recImprovements,
-        next_steps: nextSteps,
-        assumptions_to_verify: assumptions,
-      },
-      build_plan,
+  const report: ProjectValidationReport = {
+    overview: { summary: overviewSummary },
+    verdict: {
+      original_idea_assessment: originalAssessment,
+      label: verdictLabel,
+      reason: verdictReason,
+      what_works: cleanArr(verdictObj.what_works, 4, MAX_SHORT),
+      fix_first: verdictFixFirst,
+      build_first: cleanArr(verdictObj.build_first, 4, MAX_SHORT),
+      avoid: cleanArr(verdictObj.avoid, 4, MAX_SHORT),
+      recommended_mvp_summary: recommendedMvpSummary,
     },
-    error: null,
+    readiness_checks,
+    fix_items,
+    idea_analysis: {
+      problem_clarity: cleanStr(ideaObj.problem_clarity, MAX_MED),
+      target_users: cleanStr(ideaObj.target_users, MAX_MED),
+      solution_fit: cleanStr(ideaObj.solution_fit, MAX_MED),
+      strengths: cleanArr(ideaObj.strengths, 6, MAX_SHORT),
+      weaknesses: cleanArr(ideaObj.weaknesses, 6, MAX_SHORT),
+      missing_information: cleanArr(ideaObj.missing_information, 6, MAX_SHORT),
+      improvements: cleanArr(ideaObj.improvements, 6, MAX_SHORT),
+    },
+    feasibility,
+    features: {
+      must_have: normalizeFeatureList(featObj.must_have),
+      optional: normalizeFeatureList(featObj.optional),
+      postpone_or_remove: normalizeFeatureList(featObj.postpone_or_remove),
+      mvp_summary: mvpSummary || recommendedMvpSummary,
+    },
+    skills: {
+      required: cleanArr(skillObj.required, 12, 60),
+      available: available.length > 0 ? available : userTeamSkills,
+      missing,
+      learning_plan: cleanArr(skillObj.learning_plan, 6, MAX_SHORT),
+    },
+    risks,
+    recommendations: {
+      improvements: cleanArr(recObj.improvements, 6, MAX_SHORT),
+      next_steps: cleanArr(recObj.next_steps, 6, MAX_SHORT),
+      assumptions_to_verify: cleanArr(recObj.assumptions_to_verify, 6, MAX_SHORT),
+    },
+    judging_criteria_check,
+    build_plan: planCheck.phases,
   };
+
+  if (
+    !report.idea_analysis.problem_clarity ||
+    !report.idea_analysis.solution_fit ||
+    report.features.must_have.length === 0
+  ) {
+    return { report: null, error: "Validation output omitted core analysis or must-have features." };
+  }
+
+  return { report, error: null };
 }

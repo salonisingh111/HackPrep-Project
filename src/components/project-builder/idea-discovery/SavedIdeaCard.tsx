@@ -47,9 +47,14 @@ export function SavedIdeaCard({
     <article className="flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-2.5 py-0.5 font-semibold text-accent-primary">Saved</span>
+          <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-2.5 py-0.5 font-semibold text-accent-primary">
+            {record.status === "validated" ? "Validated" : "Saved"}
+          </span>
           <span className="rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 font-medium text-text-main">{record.idea.difficulty}</span>
           {record.domain && <span className="rounded-full border border-border-main bg-bg-secondary px-2.5 py-0.5 text-text-secondary">{record.domain}</span>}
+          <span className="ml-auto text-[11px] text-text-muted">
+            {new Date(record.createdAt).toLocaleDateString()}
+          </span>
           {record.validatorId && (
             <Link href={`/project-builder/validator/${encodeURIComponent(record.validatorId)}`} className="rounded-full border border-accent-primary/40 bg-accent-soft px-2.5 py-0.5 font-medium text-accent-primary hover:underline">
               Sent to Validator

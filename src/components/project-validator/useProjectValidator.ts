@@ -1,266 +1,522 @@
 "use client";
 
-import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { DiscoveryIdea, DiscoverySessionPayload } from "@/lib/idea-discovery/types";
-import { computeStructuredRevisionDiff, type StructuredRevisionDiff } from "@/lib/project-validator/diff";
-import { handoffValidatedIdeaToBlueprint, mapDiscoveryIdeaToInput, mapImportableToInput } from "@/lib/project-validator/mappers";
+import * as React from "react";
+import type { StructuredRevisionDiff } from "@/lib/project-validator/diff";
+import {
+  handoffValidatedIdeaToBlueprint,
+  isValidatorInputComplete,
+  mapImportableToInput,
+  VALIDATOR_IMPORT_STORAGE_KEY,
+} from "@/lib/project-validator/mappers";
+import {
+  countInputDifferences,
+  readLocalValidatorDraft,
+  writeLocalValidatorDraft,
+} from "@/lib/project-validator/storage";
 import {
   EMPTY_VALIDATOR_INPUT,
   type ImportableDiscoveryIdea,
   type ProjectValidationReport,
   type ProjectValidatorInput,
   type SavedValidationRecord,
+  type ValidationRevisionEntry,
   type ValidationStatus,
+  type ValidatorFixItem,
 } from "@/lib/project-validator/types";
-import { DISCOVERY_RESULTS_STORAGE_KEY, VALIDATOR_HANDOFF_KEY } from "@/components/project-builder/idea-discovery/useIdeaResults";
 
-function draftKey(id: string | null) {
-  return `hackprep_validator_draft_${id ?? "session"}`;
-}
-
-export function useProjectValidator(params: {
+interface UseProjectValidatorArgs {
   initialInput: ProjectValidatorInput | null;
   initialRecord?: SavedValidationRecord | null;
   serverImportableIdeas: ImportableDiscoveryIdea[];
   initialHistory: SavedValidationRecord[];
-}) {
+}
+
+export function useProjectValidator({
+  initialInput,
+  initialRecord = null,
+  serverImportableIdeas,
+  initialHistory,
+}: UseProjectValidatorArgs) {
   const router = useRouter();
   const nameRef = React.useRef<HTMLInputElement>(null);
-  const initRec = params.initialRecord ?? null;
+  const undoTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [viewMode, setViewMode] = React.useState<"input" | "report">(initRec ? "report" : "input");
-  const [input, setInput] = React.useState<ProjectValidatorInput>(initRec?.input ?? params.initialInput ?? EMPTY_VALIDATOR_INPUT);
-  const [validatedInput, setValidatedInput] = React.useState<ProjectValidatorInput | null>(initRec?.input ?? null);
-  const [report, setReport] = React.useState<ProjectValidationReport | null>(initRec?.report ?? null);
-  const [revision, setRevision] = React.useState(initRec?.revision ?? 1);
-  const [status, setStatus] = React.useState<ValidationStatus>(initRec?.status ?? "validated");
-  const [updatedAt, setUpdatedAt] = React.useState(initRec?.updatedAt ?? new Date().toISOString());
-  const [activeRecordId, setActiveRecordId] = React.useState<string | null>(initRec?.id ?? null);
-  const [resolvedFixes, setResolvedFixes] = React.useState<string[]>([]);
-  const [diff, setDiff] = React.useState<StructuredRevisionDiff | null>(() =>
-    initRec && initRec.revisions.length >= 2
-      ? computeStructuredRevisionDiff(initRec.revisions[1].report, initRec.revisions[0].report)
-      : null
+  const [activeTab, setActiveTab] = React.useState<"new" | "saved">("new");
+  const [input, setInput] = React.useState<ProjectValidatorInput>(
+    initialRecord?.draftInput ?? initialInput ?? initialRecord?.input ?? EMPTY_VALIDATOR_INPUT
   );
-  const [isHighlighted, setIsHighlighted] = React.useState(false);
-  const [history, setHistory] = React.useState<SavedValidationRecord[]>(params.initialHistory);
-  const [importableIdeas, setImportableIdeas] = React.useState<ImportableDiscoveryIdea[]>(params.serverImportableIdeas);
+  const [validatedInput, setValidatedInput] = React.useState<ProjectValidatorInput | null>(
+    initialRecord?.input ?? null
+  );
+  const [report, setReport] = React.useState<ProjectValidationReport | null>(
+    initialRecord?.report ?? null
+  );
+  const [activeRecordId, setActiveRecordId] = React.useState<string | null>(initialRecord?.id ?? null);
+  const [revision, setRevision] = React.useState<number>(initialRecord?.revision ?? 1);
+  const [viewedRevision, setViewedRevision] = React.useState<number>(initialRecord?.revision ?? 1);
+  const [revisions, setRevisions] = React.useState<ValidationRevisionEntry[]>(
+    initialRecord?.revisions ?? []
+  );
+  const [status, setStatus] = React.useState<ValidationStatus>(initialRecord?.status ?? "validated");
+  const [updatedAt, setUpdatedAt] = React.useState<string>(
+    initialRecord?.updatedAt ?? new Date().toISOString()
+  );
+  const [diff, setDiff] = React.useState<StructuredRevisionDiff | null>(null);
+  const [showWhatChanged, setShowWhatChanged] = React.useState<boolean>(false);
+  const [resolvedFixes, setResolvedFixes] = React.useState<string[]>(initialRecord?.resolvedFixes ?? []);
+  const [viewMode, setViewMode] = React.useState<"input" | "report">(initialRecord ? "report" : "input");
+  const [focusField, setFocusField] = React.useState<keyof ProjectValidatorInput | null>(null);
+  const [history, setHistory] = React.useState<SavedValidationRecord[]>(initialHistory);
+  const [importableIdeas] = React.useState<ImportableDiscoveryIdea[]>(serverImportableIdeas);
   const [isImportOpen, setIsImportOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSavingReport, setIsSavingReport] = React.useState(false);
   const [deletingId, setDeletingId] = React.useState<string | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+  const [isHighlighted, setIsHighlighted] = React.useState(false);
+  const [undoSnapshot, setUndoSnapshot] = React.useState<{
+    input: ProjectValidatorInput;
+    resolvedFixes: string[];
+    title: string;
+  } | null>(null);
 
-  React.useEffect(() => {
-    try {
-      const resultsRaw = window.sessionStorage.getItem(DISCOVERY_RESULTS_STORAGE_KEY);
-      if (resultsRaw) {
-        const parsed = JSON.parse(resultsRaw) as DiscoverySessionPayload;
-        if (Array.isArray(parsed?.ideas) && parsed.ideas.length > 0) {
-          const seen = new Set(params.serverImportableIdeas.map((i) => i.projectName.toLowerCase()));
-          const extra: ImportableDiscoveryIdea[] = parsed.ideas
-            .filter((i) => !seen.has(i.title.toLowerCase()))
-            .map((idea, idx) => ({
-              id: `session-${idx}-${idea.title}`,
-              sourceLabel: "Recent Discovery",
-              projectName: idea.title,
-              domain: parsed.brief?.domain ?? "",
-              targetUsers: idea.targetUsers.join(", "),
-              problemStatement: idea.problem,
-              proposedSolution: idea.solution,
-              teamSize: parsed.brief?.teamSize ?? "",
-              developmentTime: parsed.brief?.availableTime ?? idea.scope,
-              techStack: idea.techStack,
-              createdAt: new Date().toISOString(),
-            }));
-          if (extra.length > 0) setImportableIdeas([...extra, ...params.serverImportableIdeas]);
-        }
-      }
-
-      const savedDraftRaw = window.localStorage.getItem(draftKey(initRec?.id ?? null));
-      if (savedDraftRaw) {
-        const draft = JSON.parse(savedDraftRaw) as {
-          input?: ProjectValidatorInput;
-          resolvedFixes?: string[];
-          report?: ProjectValidationReport | null;
-        };
-        if (draft.input) setInput(draft.input);
-        if (Array.isArray(draft.resolvedFixes)) setResolvedFixes(draft.resolvedFixes);
-        if (!initRec && draft.report) {
-          setReport(draft.report);
-          setValidatedInput(draft.input ?? null);
-        }
-        return;
-      }
-
-      if (initRec || params.initialInput) return;
-      const handoffRaw = window.sessionStorage.getItem(VALIDATOR_HANDOFF_KEY);
-      if (handoffRaw) {
-        const idea = JSON.parse(handoffRaw) as DiscoveryIdea;
-        if (idea?.title) setInput(mapDiscoveryIdeaToInput(idea));
-      }
-    } catch { /* Ignore storage errors. */ }
-  }, [initRec, params.initialInput, params.serverImportableIdeas]);
-
-  React.useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        draftKey(activeRecordId),
-        JSON.stringify({ input, resolvedFixes, report: activeRecordId ? undefined : report })
-      );
-    } catch { /* Ignore storage errors. */ }
-  }, [activeRecordId, input, resolvedFixes, report]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 3000);
-  };
-
-  const applyFixTextToInput = (fixText: string) => {
-    setInput((prev) => {
-      if (prev.proposedSolution.includes(fixText)) return prev;
-      return {
-        ...prev,
-        proposedSolution: `${prev.proposedSolution.trim()}\n- ${fixText}`.slice(0, 2500),
-      };
-    });
-  };
-
-  const handleToggleFix = (fixText: string) => {
-    setResolvedFixes((prev) => {
-      const exists = prev.includes(fixText);
-      if (!exists) applyFixTextToInput(fixText);
-      return exists ? prev.filter((item) => item !== fixText) : [...prev, fixText];
-    });
-  };
-
-  const handleApplySingleFix = (fixText: string) => {
-    applyFixTextToInput(fixText);
-    setResolvedFixes((prev) => (prev.includes(fixText) ? prev : [...prev, fixText]));
-  };
-
-  const hasDraftChanges = Boolean(
-    validatedInput && (JSON.stringify(input) !== JSON.stringify(validatedInput) || resolvedFixes.length > 0)
+  const draftChangeCount = React.useMemo(
+    () => (report ? countInputDifferences(input, validatedInput) : 0),
+    [input, validatedInput, report]
   );
 
-  const runValidation = async (isRevalidation = false) => {
+  const showToast = React.useCallback((msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage((cur) => (cur === msg ? null : cur)), 3200);
+  }, []);
+
+  // Warn before unloading tab when unvalidated/unsaved draft edits exist
+  React.useEffect(() => {
+    if (draftChangeCount === 0) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [draftChangeCount]);
+
+  // Restore Idea Discovery handoff or saved draft on mount
+  React.useEffect(() => {
+    if (initialRecord || initialInput) return;
+    try {
+      const imported = sessionStorage.getItem(VALIDATOR_IMPORT_STORAGE_KEY);
+      if (imported) {
+        const parsed = JSON.parse(imported) as ProjectValidatorInput;
+        sessionStorage.removeItem(VALIDATOR_IMPORT_STORAGE_KEY);
+        if (parsed.projectName) {
+          setInput(parsed);
+          return;
+        }
+      }
+      const savedDraft = readLocalValidatorDraft();
+      if (savedDraft) {
+        setActiveRecordId(savedDraft.recordId);
+        setRevision(savedDraft.revision || 1);
+        setViewedRevision(savedDraft.revision || 1);
+        setInput(savedDraft.input);
+        setValidatedInput(savedDraft.validatedInput);
+        setReport(savedDraft.report);
+        setResolvedFixes(savedDraft.resolvedFixes ?? []);
+        if (savedDraft.report && savedDraft.viewMode === "report") {
+          setViewMode("report");
+        }
+      }
+    } catch {
+      // Ignore storage read errors
+    }
+  }, [initialRecord, initialInput]);
+
+  // Persist local draft immediately
+  React.useEffect(() => {
+    writeLocalValidatorDraft({
+      recordId: activeRecordId,
+      revision,
+      input,
+      validatedInput,
+      report,
+      resolvedFixes,
+      viewMode,
+    });
+  }, [activeRecordId, revision, input, validatedInput, report, resolvedFixes, viewMode]);
+
+  // Debounced DB sync of draftInput + resolvedFixes when working on an existing saved validation
+  React.useEffect(() => {
+    if (!activeRecordId || !report) return;
+    const t = setTimeout(() => {
+      void fetch("/api/validate", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          validationId: activeRecordId,
+          draftInput: draftChangeCount > 0 ? input : null,
+          resolvedFixes,
+        }),
+      }).catch(() => {});
+    }, 650);
+    return () => clearTimeout(t);
+  }, [activeRecordId, report, input, resolvedFixes, draftChangeCount]);
+
+  const handleFieldChange = (field: keyof ProjectValidatorInput, value: string | string[]) => {
+    setInput((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleNewProject = () => {
+    setActiveTab("new");
+    setActiveRecordId(null);
+    setInput(EMPTY_VALIDATOR_INPUT);
+    setValidatedInput(null);
+    setReport(null);
+    setRevisions([]);
+    setDiff(null);
+    setShowWhatChanged(false);
+    setResolvedFixes([]);
+    setRevision(1);
+    setViewedRevision(1);
+    setStatus("validated");
+    setViewMode("input");
+    setFocusField(null);
     setErrorMsg(null);
+    setTimeout(() => nameRef.current?.focus(), 60);
+  };
+
+  const selectImportedIdea = (idea: ImportableDiscoveryIdea) => {
+    setActiveTab("new");
+    setActiveRecordId(null);
+    setInput(mapImportableToInput(idea));
+    setValidatedInput(null);
+    setReport(null);
+    setRevisions([]);
+    setDiff(null);
+    setShowWhatChanged(false);
+    setResolvedFixes([]);
+    setViewMode("input");
+    setIsImportOpen(false);
+    setErrorMsg(null);
+  };
+
+  const loadSavedRecord = async (record: SavedValidationRecord) => {
+    setActiveTab("new");
+    setActiveRecordId(record.id);
+    setInput(record.draftInput ?? record.input);
+    setValidatedInput(record.input);
+    setReport(record.report);
+    setRevision(record.revision);
+    setViewedRevision(record.revision);
+    setRevisions(record.revisions ?? []);
+    setStatus(record.status);
+    setUpdatedAt(record.updatedAt);
+    setResolvedFixes(record.resolvedFixes ?? []);
+    setDiff(null);
+    setShowWhatChanged(false);
+    setViewMode("report");
+    setErrorMsg(null);
+    if ((record.revisions ?? []).length === 0) {
+      const res = await fetch(`/api/validate`).catch(() => null);
+      if (res?.ok) router.push(`/project-builder/validator/${record.id}`);
+    }
+  };
+
+  const runValidation = async (isRevalidate: boolean) => {
+    if (!isValidatorInputComplete(input)) {
+      setErrorMsg("Fill all 6 required fields (min 10 chars for problem and solution).");
+      return;
+    }
+    setActiveTab("new");
     setIsSubmitting(true);
-    const previousReport = report;
+    setErrorMsg(null);
+
     try {
       const res = await fetch("/api/validate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...input, validationId: isRevalidation ? activeRecordId : null }),
+        body: JSON.stringify({
+          ...input,
+          existingValidationId: isRevalidate ? activeRecordId : null,
+          previousReport: isRevalidate ? report : null,
+        }),
       });
       const json = (await res.json()) as {
-        data: { record: SavedValidationRecord | null; recordId: string | null; input: ProjectValidatorInput; report: ProjectValidationReport; revision: number } | null;
+        data: {
+          validationId: string | null;
+          revision: number;
+          status: ValidationStatus;
+          input: ProjectValidatorInput;
+          report: ProjectValidationReport;
+          revisions: ValidationRevisionEntry[];
+          createdAt: string;
+          updatedAt: string;
+          diff: StructuredRevisionDiff | null;
+        } | null;
         error: string | null;
       };
-      if (!res.ok || !json.data) {
-        setErrorMsg(json.error ?? "Validation failed. Your previous report and edits were kept.");
+
+      if (!res.ok || json.error || !json.data) {
+        setErrorMsg(json.error ?? "Unable to validate your project.");
         return;
       }
 
-      const nextReport = json.data.report;
-      setReport(nextReport);
-      setValidatedInput(json.data.input);
-      setInput(json.data.input);
+      const d = json.data;
+      setActiveRecordId(d.validationId);
+      setInput(d.input);
+      setValidatedInput(d.input);
+      setReport(d.report);
+      setRevision(d.revision);
+      setViewedRevision(d.revision);
+      setRevisions(d.revisions ?? []);
+      setStatus(d.status);
+      setUpdatedAt(d.updatedAt);
+      setDiff(d.diff);
+      setShowWhatChanged(Boolean(d.diff));
       setResolvedFixes([]);
-      setRevision(json.data.revision);
-      setStatus(json.data.record?.status ?? "validated");
-      setUpdatedAt(json.data.record?.updatedAt ?? new Date().toISOString());
       setViewMode("report");
+      setFocusField(null);
 
-      if (isRevalidation && previousReport) {
-        setDiff(computeStructuredRevisionDiff(previousReport, nextReport));
+      if (d.diff) {
         setIsHighlighted(true);
-        window.setTimeout(() => setIsHighlighted(false), 1500);
-      } else {
-        setDiff(null);
+        setTimeout(() => setIsHighlighted(false), 1500);
       }
 
-      if (json.data.recordId && json.data.record) {
-        const rec = json.data.record;
-        setActiveRecordId(rec.id);
-        setHistory((prev) => [rec, ...prev.filter((r) => r.id !== rec.id)].slice(0, 12));
-        if (!isRevalidation) {
-          router.push(`/project-builder/validator/${encodeURIComponent(rec.id)}`);
-        }
+      if (d.validationId) {
+        const nextRec: SavedValidationRecord = {
+          id: d.validationId,
+          sourceIdeaId: d.input.sourceIdeaId,
+          status: d.status,
+          revision: d.revision,
+          input: d.input,
+          draftInput: null,
+          resolvedFixes: [],
+          report: d.report,
+          revisions: d.revisions ?? [],
+          createdAt: d.createdAt,
+          updatedAt: d.updatedAt,
+        };
+        setHistory((prev) => [nextRec, ...prev.filter((r) => r.id !== d.validationId)]);
       }
     } catch {
-      setErrorMsg("Network error while validating project. Your inputs and report are preserved.");
+      setErrorMsg("Network error while validating. Your inputs were kept — click Retry.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleToggleFix = (title: string) => {
+    setResolvedFixes((prev) =>
+      prev.includes(title) ? prev.filter((x) => x !== title) : [...prev, title]
+    );
+  };
+
+  const handleApplyActionFix = (item: ValidatorFixItem) => {
+    const field = item.field_to_update === "problemStatement" ? "problemStatement" : "proposedSolution";
+    const before = field === "problemStatement" ? input.problemStatement : input.proposedSolution;
+    const after = item.suggested_value?.trim() || `${before} (Scope focused: ${item.title})`;
+
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoSnapshot({ input, resolvedFixes, title: item.title });
+    undoTimerRef.current = setTimeout(() => setUndoSnapshot(null), 10_000);
+
+    setInput((prev) => ({ ...prev, [field]: after }));
+    setResolvedFixes((prev) => (prev.includes(item.title) ? prev : [...prev, item.title]));
+    showToast("Fix applied to draft — click Revalidate to update the report.");
+  };
+
+  const handleSaveMissingInfoFix = (item: ValidatorFixItem, value: string) => {
+    const clean = value.trim();
+    if (!clean) return;
+    const listVal = clean.split(",").map((s) => s.trim()).filter(Boolean);
+    setInput((prev) => {
+      if (item.field_to_update === "techStack") {
+        return { ...prev, techStack: Array.from(new Set([...prev.techStack, ...listVal])) };
+      }
+      if (item.field_to_update === "teamSkills") {
+        return { ...prev, teamSkills: Array.from(new Set([...prev.teamSkills, ...listVal])) };
+      }
+      if (item.field_to_update === "targetUsers") {
+        return { ...prev, targetUsers: clean };
+      }
+      return { ...prev, judgingCriteria: prev.judgingCriteria ? `${prev.judgingCriteria}; ${clean}` : clean };
+    });
+    setResolvedFixes((prev) => (prev.includes(item.title) ? prev : [...prev, item.title]));
+    showToast("Saved missing info to project brief — Revalidate enabled.");
+  };
+
+  const handleUndoLastFix = () => {
+    if (!undoSnapshot) return;
+    setInput(undoSnapshot.input);
+    setResolvedFixes(undoSnapshot.resolvedFixes);
+    setUndoSnapshot(null);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    showToast("Reverted applied fix.");
+  };
+
+  const handleMoveFeatureToOptional = (title: string) => {
+    setReport((prev) => {
+      if (!prev) return prev;
+      const target = prev.features.must_have.find((f) => f.title === title);
+      if (!target) return prev;
+      return {
+        ...prev,
+        features: {
+          ...prev.features,
+          must_have: prev.features.must_have.filter((f) => f.title !== title),
+          optional: [...prev.features.optional, target],
+        },
+      };
+    });
+    setInput((prev) => ({
+      ...prev,
+      proposedSolution: `${prev.proposedSolution.trim()} (Moved "${title}" to optional scope.)`,
+    }));
+    showToast(`Moved "${title}" to optional and updated draft.`);
+  };
+
+  const handleSaveTeamSkillsInline = (skills: string[]) => {
+    setInput((prev) => ({ ...prev, teamSkills: skills }));
+    showToast("Team skills saved to draft — click Revalidate to score skill readiness.");
+  };
+
   const handleSaveReport = async () => {
-    if (isSavingReport) return;
     if (!activeRecordId) {
-      showToast("Saved in browser draft (run 0008_project_validator.sql to sync)");
+      showToast("Validate your project first before saving.");
       return;
     }
     setIsSavingReport(true);
-    setErrorMsg(null);
     try {
       const res = await fetch("/api/validate", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: activeRecordId, status: "saved" }),
+        body: JSON.stringify({
+          validationId: activeRecordId,
+          status: "saved",
+          draftInput: draftChangeCount > 0 ? input : null,
+          resolvedFixes,
+        }),
       });
-      const json = (await res.json()) as { data: unknown; error: string | null };
+      const json = (await res.json()) as { data?: { updatedAt?: string }; error: string | null };
       if (!res.ok || json.error) {
-        setErrorMsg(json.error ?? "Failed to save report.");
+        setErrorMsg(json.error ?? "Unable to save report.");
         return;
       }
+      const nextTime = json.data?.updatedAt ?? new Date().toISOString();
       setStatus("saved");
-      setHistory((prev) => prev.map((r) => (r.id === activeRecordId ? { ...r, status: "saved" } : r)));
+      setUpdatedAt(nextTime);
+      setHistory((prev) =>
+        prev.map((r) => (r.id === activeRecordId ? { ...r, status: "saved", updatedAt: nextTime } : r))
+      );
       showToast("Report saved");
     } catch {
-      setErrorMsg("Network error while saving report. Please retry.");
+      setErrorMsg("Network error while saving report.");
     } finally {
       setIsSavingReport(false);
     }
   };
 
+  const handleRenameRecord = async (id: string, nextName: string) => {
+    const clean = nextName.trim();
+    if (clean.length < 2) return;
+    const res = await fetch("/api/validate", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ validationId: id, projectName: clean }),
+    });
+    if (!res.ok) return;
+    setHistory((prev) =>
+      prev.map((r) =>
+        r.id === id ? { ...r, input: { ...r.input, projectName: clean }, updatedAt: new Date().toISOString() } : r
+      )
+    );
+    if (activeRecordId === id) setInput((p) => ({ ...p, projectName: clean }));
+    showToast("Report renamed");
+  };
+
+  const handleDeleteRecord = async (id: string) => {
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/validate?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        setHistory((prev) => prev.filter((r) => r.id !== id));
+        if (activeRecordId === id) handleNewProject();
+        showToast("Report deleted");
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const displayedRevisionEntry = React.useMemo(
+    () => revisions.find((r) => r.revision === viewedRevision) ?? null,
+    [revisions, viewedRevision]
+  );
+
+  const displayedReport =
+    viewedRevision !== revision && displayedRevisionEntry ? displayedRevisionEntry.report : report;
+  const displayedInput =
+    viewedRevision !== revision && displayedRevisionEntry ? displayedRevisionEntry.inputSnapshot : input;
+
   return {
-    nameRef, viewMode, input, report, revision, status, updatedAt, diff, resolvedFixes,
-    hasDraftChanges, isHighlighted, activeRecordId, history, importableIdeas,
-    isImportOpen, isSubmitting, isSavingReport, deletingId, errorMsg, toastMessage,
-    setViewMode, setIsImportOpen,
-    handleFieldChange: (field: keyof ProjectValidatorInput, value: string | string[]) =>
-      setInput((prev) => ({ ...prev, [field]: value })),
-    handleNewProject: () => {
-      setInput(EMPTY_VALIDATOR_INPUT); setValidatedInput(null); setReport(null);
-      setResolvedFixes([]); setDiff(null); setActiveRecordId(null); setViewMode("input"); setErrorMsg(null);
-      try { window.localStorage.removeItem(draftKey(activeRecordId)); } catch { /* ignore */ }
-      if (initRec) router.push("/project-builder/validator");
-      else nameRef.current?.focus();
-    },
-    handleToggleFix, handleApplySingleFix, runValidation, handleSaveReport,
-    handleDeleteRecord: async (id: string) => {
-      setDeletingId(id);
-      try {
-        const res = await fetch(`/api/validate?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-        if (res.ok) {
-          setHistory((prev) => prev.filter((r) => r.id !== id));
-          if (activeRecordId === id) router.push("/project-builder/validator");
-        }
-      } finally { setDeletingId(null); }
-    },
-    selectImportedIdea: (item: ImportableDiscoveryIdea) => {
-      setInput(mapImportableToInput(item)); setValidatedInput(null); setReport(null);
-      setResolvedFixes([]); setActiveRecordId(null); setViewMode("input"); setIsImportOpen(false); setErrorMsg(null);
-      if (initRec) router.push("/project-builder/validator");
-    },
-    loadSavedRecord: (rec: SavedValidationRecord) => router.push(`/project-builder/validator/${encodeURIComponent(rec.id)}`),
+    nameRef,
+    activeTab,
+    setActiveTab,
+    input,
+    displayedInput,
+    report,
+    displayedReport,
+    activeRecordId,
+    revision,
+    viewedRevision,
+    setViewedRevision,
+    revisions,
+    status,
+    updatedAt,
+    diff,
+    showWhatChanged,
+    setShowWhatChanged,
+    resolvedFixes,
+    draftChangeCount,
+    focusField,
+    setFocusField,
+    viewMode,
+    setViewMode,
+    history,
+    importableIdeas,
+    isImportOpen,
+    setIsImportOpen,
+    isSubmitting,
+    isSavingReport,
+    deletingId,
+    errorMsg,
+    toastMessage,
+    showToast,
+    isHighlighted,
+    undoBannerText: undoSnapshot?.title ?? null,
+    handleFieldChange,
+    handleNewProject,
+    selectImportedIdea,
+    loadSavedRecord,
+    runValidation,
+    handleToggleFix,
+    handleApplyActionFix,
+    handleSaveMissingInfoFix,
+    handleUndoLastFix,
+    handleMoveFeatureToOptional,
+    handleSaveTeamSkillsInline,
+    handleSaveReport,
+    handleRenameRecord,
+    handleDeleteRecord,
     continueToBlueprint: () => {
-      if (!report) return;
-      handoffValidatedIdeaToBlueprint(input, report);
-      router.push("/project-builder/technical-blueprint");
+      handoffValidatedIdeaToBlueprint(input, activeRecordId);
+      router.push(
+        activeRecordId
+          ? `/project-builder/blueprint/new?from=${encodeURIComponent(activeRecordId)}`
+          : "/project-builder/blueprint/new"
+      );
     },
   };
 }

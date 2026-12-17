@@ -39,6 +39,7 @@ export default async function ProjectValidatorPage({ searchParams }: ValidatorPa
         importableIdeas={importableIdeas}
         initialHistory={historyRes.records}
         profileSkills={profileSkills}
+        missingTables={historyRes.missingTables ?? []}
       />
     </AppShell>
   );

@@ -34,7 +34,7 @@ export const MAIN_NAV_ITEMS: readonly AppNavItem[] = [
     subItems: [
       { label: "Idea Discovery", href: "/project-builder/idea-generator", icon: Lightbulb },
       { label: "Project Validator", href: "/project-builder/validator", icon: ScanSearch },
-      { label: "Technical Blueprint", href: "/project-builder/technical-blueprint", icon: Layers },
+      { label: "Technical Blueprint", href: "/project-builder/blueprint", icon: Layers },
     ],
   },
   { label: "Project Workspace", href: "/project-workspace", icon: FolderKanban },

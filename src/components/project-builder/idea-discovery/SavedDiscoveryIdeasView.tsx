@@ -1,6 +1,6 @@
 "use client";
 
-import { BookmarkCheck, Scale, Search } from "lucide-react";
+import { BookmarkCheck, CheckCircle2, Scale, Search } from "lucide-react";
 import type { SavedDiscoveryIdeaRecord } from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,12 +8,12 @@ import { DeleteIdeaDialog } from "./DeleteIdeaDialog";
 import { IdeaCompareModal } from "./IdeaCompareModal";
 import { IdeaDetailDrawer } from "./IdeaDetailDrawer";
 import { SavedIdeaCard } from "./SavedIdeaCard";
-import { useSavedDiscoveryIdeas } from "./useSavedDiscoveryIdeas";
+import { type SavedMutationResult, useSavedDiscoveryIdeas } from "./useSavedDiscoveryIdeas";
 
 interface SavedDiscoveryIdeasViewProps {
   records: SavedDiscoveryIdeaRecord[];
-  onRename: (id: string, customTitle: string) => Promise<boolean>;
-  onDelete: (id: string) => Promise<boolean>;
+  onRename: (id: string, customTitle: string) => Promise<SavedMutationResult>;
+  onDelete: (id: string) => Promise<SavedMutationResult>;
   onStartDiscovery: () => void;
 }
 
@@ -25,13 +25,25 @@ export function SavedDiscoveryIdeasView({
 }: SavedDiscoveryIdeasViewProps) {
   const s = useSavedDiscoveryIdeas(records, onDelete);
 
+  const handleRename = async (id: string, title: string): Promise<boolean> => {
+    s.setActionError(null);
+    s.setActionSuccess(null);
+    const res = await onRename(id, title);
+    if (!res.ok) {
+      s.setActionError(res.error ?? "Unable to rename saved idea.");
+      return false;
+    }
+    s.setActionSuccess(`Renamed idea to "${title}".`);
+    return true;
+  };
+
   if (records.length === 0) {
     return (
       <div className="mx-auto max-w-[700px] rounded-2xl border border-dashed border-border-main bg-bg-card p-10 text-center">
         <BookmarkCheck className="mx-auto mb-3 h-7 w-7 text-accent-primary" aria-hidden="true" />
         <h2 className="text-base font-semibold text-text-main">No saved ideas yet</h2>
         <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">
-          Generate ideas through the 3-step wizard and save favorites to manage, rename, compare, and validate them later.
+          Generate ideas through the 3-step wizard and click Save to persist them in Supabase across refreshes and logins.
         </p>
         <Button type="button" size="sm" className="mt-4" onClick={onStartDiscovery}>
           Start Idea Discovery
@@ -56,6 +68,12 @@ export function SavedDiscoveryIdeasView({
       </div>
 
       {s.actionError && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">{s.actionError}</p>}
+      {s.actionSuccess && (
+        <p role="status" className="flex items-center gap-2 rounded-xl border border-accent-primary/40 bg-accent-soft px-4 py-2.5 text-xs font-medium text-text-main">
+          <CheckCircle2 className="h-4 w-4 text-accent-primary" aria-hidden="true" />
+          {s.actionSuccess}
+        </p>
+      )}
 
       {s.comparedIdeas.length >= 2 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-primary/35 bg-accent-soft px-4 py-2.5 text-xs">
@@ -78,7 +96,7 @@ export function SavedDiscoveryIdeasView({
               record={rec}
               isCompared={s.comparedIds.includes(rec.id)}
               isBusyWorkspace={s.creatingWorkspaceId === rec.id}
-              onRename={onRename}
+              onRename={handleRename}
               onViewDetails={() => s.setDetailRecord(rec)}
               onToggleCompare={() => s.toggleCompare(rec.id)}
               onRequestDelete={() => s.setDeleteTarget(rec)}

@@ -93,7 +93,10 @@ export function WorkspaceTasksBoard({ workspaceId, tasks, teamMembers, onRefresh
                   {list.map((task) => (
                     <li key={task.id} className="space-y-2 rounded-xl border border-border-main bg-bg-secondary p-3">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-text-main">{task.title}</p>
+                        <div>
+                          <p className="text-sm font-medium text-text-main">{task.title}</p>
+                          {task.phase && <p className="mt-0.5 text-[10px] font-medium text-accent-primary">{task.phase}</p>}
+                        </div>
                         <button type="button" onClick={() => void handleDelete(task.id)} aria-label={`Delete ${task.title}`} className="text-text-muted hover:text-danger-text"><Trash2 className="h-3.5 w-3.5" /></button>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-xs text-text-muted">

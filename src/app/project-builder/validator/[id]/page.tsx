@@ -37,6 +37,7 @@ export default async function ValidatorReportByIdPage({ params }: ValidatorRepor
           importableIdeas={importableIdeas}
           initialHistory={historyRes.records}
           profileSkills={profileSkills}
+          missingTables={historyRes.missingTables ?? []}
         />
       ) : (
         <ValidatorRecordErrorState

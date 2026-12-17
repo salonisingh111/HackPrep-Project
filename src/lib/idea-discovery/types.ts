@@ -108,14 +108,19 @@ export interface DiscoveryIdea {
   technicalChallenges: string[];
   relevanceReason: string;
   domain?: string;
+  generatedIdeaId?: string;
 }
+
+export type SavedIdeaWorkflowStatus = "saved" | "validated" | "archived";
 
 export interface SavedDiscoveryIdeaRecord {
   id: string;
   requestId: string | null;
+  generatedIdeaId: string | null;
   customTitle: string | null;
   domain: string;
   validatorId: string | null;
+  status: SavedIdeaWorkflowStatus;
   idea: DiscoveryIdea;
   createdAt: string;
 }
@@ -141,6 +146,7 @@ export interface DiscoverySessionPayload {
   ideas: DiscoveryIdea[];
   rateLimit?: DiscoveryRateLimitMeta;
   validatorLinks?: Record<string, string>;
+  persistenceWarning?: string | null;
 }
 
 export const DEFAULT_DISCOVERY_BRIEF: IdeaDiscoveryBrief = {

@@ -1,8 +1,21 @@
-import { Type } from "@google/genai";
+import { Type, type Schema } from "@google/genai";
 import { validateValidationReportJson } from "./schema";
+import { parseDevelopmentTime } from "./time-scale";
 import type { ProjectValidationReport, ProjectValidatorInput } from "./types";
 
-export const VALIDATOR_RESPONSE_SCHEMA = {
+const FEATURE_LIST_SCHEMA: Schema = {
+  type: Type.ARRAY,
+  items: {
+    type: Type.OBJECT,
+    properties: {
+      title: { type: Type.STRING },
+      effort: { type: Type.STRING, enum: ["Small", "Medium", "Large"] },
+    },
+    required: ["title", "effort"],
+  },
+};
+
+export const VALIDATOR_RESPONSE_SCHEMA: Schema = {
   type: Type.OBJECT,
   properties: {
     overview: {
@@ -13,25 +26,69 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
     verdict: {
       type: Type.OBJECT,
       properties: {
+        original_idea_assessment: { type: Type.STRING },
         label: { type: Type.STRING },
-        what_works: { type: Type.STRING },
-        fix_first: { type: Type.STRING },
-        build_first: { type: Type.STRING },
-        avoid: { type: Type.STRING },
+        reason: { type: Type.STRING },
+        what_works: { type: Type.ARRAY, items: { type: Type.STRING } },
+        fix_first: { type: Type.ARRAY, items: { type: Type.STRING } },
+        build_first: { type: Type.ARRAY, items: { type: Type.STRING } },
+        avoid: { type: Type.ARRAY, items: { type: Type.STRING } },
+        recommended_mvp_summary: { type: Type.STRING },
       },
-      required: ["label", "what_works", "fix_first", "build_first", "avoid"],
+      required: [
+        "original_idea_assessment",
+        "label",
+        "reason",
+        "what_works",
+        "fix_first",
+        "build_first",
+        "avoid",
+        "recommended_mvp_summary",
+      ],
     },
     readiness_checks: {
       type: Type.ARRAY,
       items: {
         type: Type.OBJECT,
         properties: {
-          name: { type: Type.STRING },
-          level: { type: Type.INTEGER },
+          name: {
+            type: Type.STRING,
+            enum: ["problem_clarity", "scope_fit", "skill_readiness", "risk_control"],
+          },
+          level: { type: Type.INTEGER, nullable: true },
           label: { type: Type.STRING },
           reason: { type: Type.STRING },
         },
         required: ["name", "level", "label", "reason"],
+      },
+    },
+    fix_items: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          id: { type: Type.STRING },
+          type: { type: Type.STRING, enum: ["action", "missing_info"] },
+          priority: { type: Type.STRING, enum: ["critical", "recommended"] },
+          title: { type: Type.STRING },
+          source_section: {
+            type: Type.STRING,
+            enum: ["sec-1", "sec-2", "sec-3", "sec-4", "sec-5", "sec-6", "sec-judging"],
+          },
+          suggested_value: { type: Type.STRING },
+          field_to_update: {
+            type: Type.STRING,
+            enum: [
+              "proposedSolution",
+              "problemStatement",
+              "techStack",
+              "teamSkills",
+              "targetUsers",
+              "judgingCriteria",
+            ],
+          },
+        },
+        required: ["id", "type", "priority", "title", "source_section"],
       },
     },
     idea_analysis: {
@@ -60,8 +117,11 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
       items: {
         type: Type.OBJECT,
         properties: {
-          factor: { type: Type.STRING },
-          status: { type: Type.STRING },
+          factor: {
+            type: Type.STRING,
+            enum: ["time", "team_size", "complexity", "resources", "dependencies", "limitations"],
+          },
+          status: { type: Type.STRING, enum: ["workable", "tight", "needs_attention"] },
           explanation: { type: Type.STRING },
         },
         required: ["factor", "status", "explanation"],
@@ -70,9 +130,9 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
     features: {
       type: Type.OBJECT,
       properties: {
-        must_have: { type: Type.ARRAY, items: { type: Type.STRING } },
-        optional: { type: Type.ARRAY, items: { type: Type.STRING } },
-        postpone_or_remove: { type: Type.ARRAY, items: { type: Type.STRING } },
+        must_have: FEATURE_LIST_SCHEMA,
+        optional: FEATURE_LIST_SCHEMA,
+        postpone_or_remove: FEATURE_LIST_SCHEMA,
         mvp_summary: { type: Type.STRING },
       },
       required: ["must_have", "optional", "postpone_or_remove", "mvp_summary"],
@@ -94,8 +154,8 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
         properties: {
           title: { type: Type.STRING },
           category: { type: Type.STRING },
-          likelihood: { type: Type.STRING },
-          impact: { type: Type.STRING },
+          likelihood: { type: Type.STRING, enum: ["low", "medium", "high"] },
+          impact: { type: Type.STRING, enum: ["low", "medium", "high"] },
           mitigation: { type: Type.STRING },
         },
         required: ["title", "category", "likelihood", "impact", "mitigation"],
@@ -110,16 +170,29 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
       },
       required: ["improvements", "next_steps", "assumptions_to_verify"],
     },
+    judging_criteria_check: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          criterion: { type: Type.STRING },
+          status: { type: Type.STRING, enum: ["covered", "partly", "not_covered"] },
+          reason: { type: Type.STRING },
+        },
+        required: ["criterion", "status", "reason"],
+      },
+    },
     build_plan: {
       type: Type.ARRAY,
       items: {
         type: Type.OBJECT,
         properties: {
           phase: { type: Type.STRING },
-          start_day: { type: Type.INTEGER },
-          end_day: { type: Type.INTEGER },
+          start: { type: Type.INTEGER },
+          end: { type: Type.INTEGER },
+          unit: { type: Type.STRING, enum: ["hours", "days"] },
         },
-        required: ["phase", "start_day", "end_day"],
+        required: ["phase", "start", "end", "unit"],
       },
     },
   },
@@ -127,47 +200,54 @@ export const VALIDATOR_RESPONSE_SCHEMA = {
     "overview",
     "verdict",
     "readiness_checks",
+    "fix_items",
     "idea_analysis",
     "feasibility",
     "features",
     "skills",
     "risks",
     "recommendations",
+    "judging_criteria_check",
     "build_plan",
   ],
 };
 
-export function buildValidatorPrompt(input: ProjectValidatorInput, correctionHint?: string): string {
-  const stackLine = input.techStack.length > 0 ? input.techStack.join(", ") : "Not specified";
-  const skillsLine =
-    input.teamSkills.length > 0
-      ? input.teamSkills.join(", ")
-      : "None provided by user — return [] for skills.available and explicitly note no team skills were provided";
+export function buildValidatorPrompt(input: ProjectValidatorInput, retryReason?: string): string {
+  const hasSkills = input.teamSkills.length > 0;
+  const hasJudging = Boolean(input.judgingCriteria.trim());
+  const scale = parseDevelopmentTime(input.developmentTime);
 
   return [
-    "Evaluate this hackathon/software project idea rigorously against real constraints and return valid JSON matching the schema.",
+    "You are a senior software architect and hackathon evaluator for HackPrep.",
+    "Evaluate this project pragmatically against the user's real constraints.",
     "",
-    "Inputs:",
-    `- Project Name: ${input.projectName}`,
+    "STRICT GROUNDING RULES:",
+    "- Do NOT invent percentages, probabilities, success rates, or numeric feasibility scores.",
+    "- VERDICT FIRST: Judge the ORIGINAL submitted idea directly in verdict.original_idea_assessment (e.g. 'Too broad for 48 hours with 2 members'). Put any reduced/scoped alternative separately in verdict.recommended_mvp_summary. Never silently pretend the reduced MVP was the original idea.",
+    "- Readiness scale: 1 = Blocked or oversized, 2 = Workable with fixes, 3 = Ready.",
+    hasSkills
+      ? `- Team skills entered: ${input.teamSkills.join(", ")}. Compare required vs entered skills ONLY.`
+      : "- Team skills were NOT provided: set skill_readiness to { name: 'skill_readiness', level: null, label: 'Not assessed', reason: 'Add your team skills to assess this.' } and leave skills.available = [] and skills.missing = [].",
+    "- Fix items: output 3 to 5 typed items in fix_items. Use type='action' for concrete scope/solution edits (include suggested_value as replacement text and field_to_update='proposedSolution' or 'problemStatement') and type='missing_info' when structured details like techStack, teamSkills, targetUsers, or judgingCriteria are missing.",
+    `- Build plan scaling: Total budget is ${scale.total} ${scale.unit}. Output 4 ordered sequential phases using unit='${scale.unit}' with integer start >= 0, end > start, end <= ${scale.total}, and NO overlapping or identical bars (phase i+1 start >= phase i end).`,
+    "- Features: give each item a realistic effort ('Small' | 'Medium' | 'Large').",
+    hasJudging
+      ? `- Judging criteria check: break down '${input.judgingCriteria}' into individual criteria and rate each 'covered' | 'partly' | 'not_covered' with a short reason.`
+      : "- No judging criteria entered: return judging_criteria_check = [].",
+    "- Never invent fake citations or unentered facts.",
+    retryReason ? `\nPREVIOUS OUTPUT ERROR (FIX STRICTLY): ${retryReason}` : "",
+    "",
+    "PROJECT INPUTS:",
+    `- Name: ${input.projectName}`,
     `- Domain: ${input.domain}`,
     `- Target Users: ${input.targetUsers || "Not specified"}`,
     `- Problem Statement: ${input.problemStatement}`,
     `- Proposed Solution: ${input.proposedSolution}`,
     `- Team Size: ${input.teamSize}`,
-    `- Development Time: ${input.developmentTime}`,
-    `- Preferred Tech Stack: ${stackLine}`,
-    `- Team Skills Entered by User: ${skillsLine}`,
-    `- Hackathon Requirements / Judging Criteria: ${input.judgingCriteria || "Not specified"}`,
-    "",
-    "Strict Rules:",
-    "1. Do NOT output any percentages, success probabilities, or numeric scores (e.g. no 85% or 8/10).",
-    '2. "readiness_checks" MUST contain exactly 4 items with names: "problem_clarity", "scope_fit", "skill_readiness", "risk_control".',
-    '3. Each readiness level MUST be integer 1 (blocked or oversized), 2 (workable with fixes), or 3 (ready), paired with a concise label and specific reason.',
-    '4. "feasibility" MUST cover factors: "time", "team_size", "complexity", "resources", "dependencies", "limitations" with status "workable" | "tight" | "needs_attention".',
-    '5. "skills.available" may ONLY list skills from Team Skills Entered by User. If none were provided, "skills.available" MUST be [] and learning_plan/missing must explain how to cover required skills.',
-    '6. "risks" items must use likelihood/impact values "low" | "medium" | "high".',
-    '7. "build_plan" must outline practical phases within the stated development time using start_day >= 1 and end_day >= start_day.',
-    correctionHint ? `\nCorrection needed from prior invalid JSON response: ${correctionHint}` : "",
+    `- Development Time: ${input.developmentTime} (${scale.total} ${scale.unit})`,
+    `- Preferred Stack: ${input.techStack.length > 0 ? input.techStack.join(", ") : "None specified"}`,
+    `- Team Skills: ${hasSkills ? input.teamSkills.join(", ") : "None specified"}`,
+    `- Judging Criteria: ${input.judgingCriteria || "None specified"}`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -193,7 +273,12 @@ export async function generateProjectValidationReport(
       continue;
     }
 
-    const validated = validateValidationReportJson(parsedJson, input.teamSkills);
+    const validated = validateValidationReportJson(parsedJson, input.teamSkills, {
+      developmentTime: input.developmentTime,
+      judgingCriteria: input.judgingCriteria,
+      isFreshAiOutput: true,
+      allowBuildPlanRepair: attempt === 2,
+    });
     if (validated.error === null) {
       return { report: validated.report, attempts: attempt };
     }

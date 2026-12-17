@@ -36,9 +36,10 @@ export async function PUT(request: NextRequest) {
 
   const res = await saveDiscoveryDraft(user, step, brief);
   if (!res.saved) {
+    const isMissing = Boolean(res.error?.includes("missing"));
     return NextResponse.json(
       { data: null, error: res.error ?? "Unable to save wizard draft." },
-      { status: 500 }
+      { status: isMissing ? 503 : 500 }
     );
   }
 
@@ -51,6 +52,13 @@ export async function DELETE() {
     return NextResponse.json({ data: null, error: "Authentication required." }, { status: 401 });
   }
 
-  await deleteDiscoveryDraft(user.id);
+  const res = await deleteDiscoveryDraft(user.id);
+  if (!res.deleted) {
+    const isMissing = Boolean(res.error?.includes("missing"));
+    return NextResponse.json(
+      { data: null, error: res.error ?? "Unable to clear wizard draft." },
+      { status: isMissing ? 503 : 500 }
+    );
+  }
   return NextResponse.json({ data: { cleared: true }, error: null }, { status: 200 });
 }

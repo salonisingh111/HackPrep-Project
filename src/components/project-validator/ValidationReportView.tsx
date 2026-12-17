@@ -2,13 +2,17 @@
 
 import * as React from "react";
 import type { StructuredRevisionDiff } from "@/lib/project-validator/diff";
-import { extractChecklistItems } from "@/lib/project-validator/mappers";
+import { getCriticalOpenFixCount } from "@/lib/project-validator/mappers";
 import type {
   ProjectValidationReport,
   ProjectValidatorInput,
+  ValidationRevisionEntry,
   ValidationStatus,
+  ValidatorFixItem,
 } from "@/lib/project-validator/types";
 import { BlueprintConfirmModal } from "./BlueprintConfirmModal";
+import { JudgingCriteriaSection } from "./JudgingCriteriaSection";
+import { ReportExportBar } from "./ReportExportBar";
 import { ValidatorActionBar } from "./ValidatorActionBar";
 import { ValidatorBriefStrip } from "./ValidatorBriefStrip";
 import { ValidatorBuildPlan } from "./ValidatorBuildPlan";
@@ -24,22 +28,33 @@ import { ValidatorWorkflowStrip } from "./ValidatorWorkflowStrip";
 interface ValidationReportViewProps {
   input: ProjectValidatorInput;
   report: ProjectValidationReport;
-  revision: number;
+  latestRevision: number;
+  viewedRevision: number;
+  revisions: ValidationRevisionEntry[];
   status: ValidationStatus;
   updatedAt: string;
   diff: StructuredRevisionDiff | null;
+  showWhatChanged: boolean;
   resolvedFixes: string[];
-  hasDraftChanges: boolean;
+  draftChangeCount: number;
   isHighlighted: boolean;
   isSavingReport: boolean;
   isRevalidating: boolean;
   toastMessage: string | null;
-  onEditDetails: () => void;
-  onToggleFix: (fixText: string) => void;
-  onApplySingleFix: (fixText: string) => void;
+  undoBannerText: string | null;
+  onSelectRevision: (rev: number) => void;
+  onDismissWhatChanged: () => void;
+  onEditDetails: (focusField?: keyof ProjectValidatorInput) => void;
+  onToggleFix: (title: string) => void;
+  onApplyActionFix: (item: ValidatorFixItem) => void;
+  onSaveMissingInfoFix: (item: ValidatorFixItem, value: string) => void;
+  onUndoLastFix: () => void;
+  onMoveFeatureToOptional: (title: string) => void;
+  onSaveTeamSkills: (skills: string[]) => void;
   onSaveReport: () => void;
   onRevalidate: () => void;
   onContinueToBlueprint: () => void;
+  onShowToast: (msg: string) => void;
 }
 
 export function ValidationReportView(props: ValidationReportViewProps) {
@@ -48,90 +63,64 @@ export function ValidationReportView(props: ValidationReportViewProps) {
 
   React.useEffect(() => {
     if (hasInteracted) return;
-    const stopPulse = () => setHasInteracted(true);
-    window.addEventListener("pointerdown", stopPulse, { once: true });
-    window.addEventListener("keydown", stopPulse, { once: true });
+    const stop = () => setHasInteracted(true);
+    window.addEventListener("pointerdown", stop, { once: true });
+    window.addEventListener("keydown", stop, { once: true });
     return () => {
-      window.removeEventListener("pointerdown", stopPulse);
-      window.removeEventListener("keydown", stopPulse);
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("keydown", stop);
     };
   }, [hasInteracted]);
 
-  const checklistItems = React.useMemo(() => extractChecklistItems(props.report), [props.report]);
-  const resolvedSet = new Set(props.resolvedFixes);
-  const openFixCount = checklistItems.filter((item) => !resolvedSet.has(item)).length;
-  const hasLevelOneCheck = props.report.readiness_checks.some((c) => c.level === 1);
+  const isReadOnly = props.viewedRevision !== props.latestRevision;
+  const criticalOpen = getCriticalOpenFixCount(props.report.fix_items, props.resolvedFixes);
+  const openFixCount = props.report.fix_items.filter((f) => !props.resolvedFixes.includes(f.title)).length;
+  const hasJudging = props.report.judging_criteria_check.length > 0 && Boolean(props.input.judgingCriteria.trim());
 
   return (
     <div id="validation-report" className="mx-auto max-w-[1160px] space-y-6">
-      <ValidatorWorkflowStrip hasFixesDone={openFixCount === 0} />
-
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ValidatorWorkflowStrip hasFixesDone={openFixCount === 0} />
+        <ReportExportBar input={props.input} report={props.report} revision={props.viewedRevision} onNotify={props.onShowToast} />
+      </div>
       <ValidatorBriefStrip
-        input={props.input}
-        revision={props.revision}
-        status={props.status}
-        updatedAt={props.updatedAt}
-        diff={props.diff}
-        isHighlighted={props.isHighlighted}
-        onEditDetails={props.onEditDetails}
+        input={props.input} latestRevision={props.latestRevision} viewedRevision={props.viewedRevision}
+        revisions={props.revisions} status={props.status} updatedAt={props.updatedAt} diff={props.diff}
+        showWhatChanged={props.showWhatChanged} isHighlighted={props.isHighlighted}
+        onSelectRevision={props.onSelectRevision} onDismissWhatChanged={props.onDismissWhatChanged} onEditDetails={props.onEditDetails}
       />
-
-      <ValidatorVerdictPanel report={props.report} />
-
+      <ValidatorVerdictPanel report={props.report} changedChecks={props.diff?.changedCheckNames} />
       <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <ValidatorSectionIndex />
-
+        <ValidatorSectionIndex hasJudgingCriteria={hasJudging} />
         <div className="min-w-0 space-y-6">
           <ValidatorFixChecklist
-            report={props.report}
-            resolvedFixes={props.resolvedFixes}
-            isHighlighted={props.isHighlighted}
-            onToggleFix={props.onToggleFix}
-            onApplySingleFix={props.onApplySingleFix}
+            items={props.report.fix_items} input={props.input} resolvedFixes={props.resolvedFixes}
+            isReadOnly={isReadOnly} undoBannerText={props.undoBannerText} onUndoLastFix={props.onUndoLastFix}
+            onToggleFix={props.onToggleFix} onApplyActionFix={props.onApplyActionFix} onSaveMissingInfoFix={props.onSaveMissingInfoFix}
           />
-          <ValidatorSectionOneTwo
-            report={props.report}
-            isHighlighted={props.isHighlighted && Boolean(props.diff?.readinessChanges.length)}
-          />
+          <ValidatorSectionOneTwo report={props.report} isHighlighted={props.isHighlighted && Boolean(props.diff?.readinessMoved.length)} />
           <ValidatorSectionThreeFour
-            report={props.report}
-            isFeaturesHighlighted={props.isHighlighted && Boolean(props.diff?.featureChanges.length)}
+            report={props.report} enteredTeamSkills={props.input.teamSkills} isReadOnly={isReadOnly}
+            isFeaturesHighlighted={props.isHighlighted && Boolean(props.diff?.featuresChanged.length)}
+            onMoveFeatureToOptional={props.onMoveFeatureToOptional} onSaveTeamSkills={props.onSaveTeamSkills}
           />
-          <ValidatorSectionFiveSix
-            report={props.report}
-            isRisksHighlighted={props.isHighlighted && Boolean(props.diff?.riskChanges.length)}
-          />
-          <ValidatorBuildPlan phases={props.report.build_plan} />
+          <ValidatorSectionFiveSix report={props.report} isRisksHighlighted={props.isHighlighted && Boolean(props.diff?.risksChanged.length)} />
+          {hasJudging && <JudgingCriteriaSection items={props.report.judging_criteria_check} />}
+          <ValidatorBuildPlan developmentTime={props.input.developmentTime} phases={props.report.build_plan} />
         </div>
       </div>
-
       <ValidatorActionBar
-        status={props.status}
-        hasDraftChanges={props.hasDraftChanges}
-        isSavingReport={props.isSavingReport}
-        isRevalidating={props.isRevalidating}
-        isPulsing={!hasInteracted}
-        onSaveReport={props.onSaveReport}
-        onRevalidate={props.onRevalidate}
-        onContinueClick={() =>
-          openFixCount > 0 || hasLevelOneCheck ? setIsConfirmOpen(true) : props.onContinueToBlueprint()
-        }
+        status={props.status} updatedAt={props.updatedAt} draftChangeCount={props.draftChangeCount}
+        isReadOnly={isReadOnly} isSavingReport={props.isSavingReport} isRevalidating={props.isRevalidating}
+        isPulsing={!hasInteracted && openFixCount === 0} onSaveReport={props.onSaveReport}
+        onRevalidate={props.onRevalidate} onContinueClick={() => (criticalOpen > 0 ? setIsConfirmOpen(true) : props.onContinueToBlueprint())}
       />
-
-      <ValidatorToast message={props.toastMessage} />
-
       <BlueprintConfirmModal
-        isOpen={isConfirmOpen}
-        openFixCount={openFixCount}
-        onReviewFixes={() => {
-          setIsConfirmOpen(false);
-          document.getElementById("fix-checklist")?.scrollIntoView({ behavior: "smooth" });
-        }}
-        onConfirmContinue={() => {
-          setIsConfirmOpen(false);
-          props.onContinueToBlueprint();
-        }}
+        isOpen={isConfirmOpen} criticalFixCount={criticalOpen} openFixCount={openFixCount}
+        onReviewFixes={() => { setIsConfirmOpen(false); document.getElementById("fix-checklist-heading")?.scrollIntoView({ behavior: "smooth" }); }}
+        onConfirmContinue={() => { setIsConfirmOpen(false); props.onContinueToBlueprint(); }}
       />
+      <ValidatorToast message={props.toastMessage} />
     </div>
   );
 }

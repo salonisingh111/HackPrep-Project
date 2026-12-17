@@ -9,6 +9,7 @@ export interface WorkspaceProjectItem {
   ideaSummary: string;
   status: string;
   teamId: string | null;
+  sourceBlueprintId: string | null;
   documentation: string;
   submissionChecklist: { id: string; label: string; done: boolean }[];
 }
@@ -21,6 +22,8 @@ export interface WorkspaceTaskItem {
   priority: "low" | "medium" | "high";
   assigneeId: string | null;
   assigneeName: string;
+  phase: string;
+  source: string;
   dueAt: string | null;
 }
 
@@ -52,8 +55,8 @@ export async function loadWorkspaceData(
 
   const missingTables: string[] = [];
   const [projRes, wsRes, memberRes, profRes] = await Promise.all([
-    client.from("projects").select("id, owner_id, title, idea_summary, status").eq("owner_id", userId).order("updated_at", { ascending: false }),
-    client.from("workspaces").select("id, owner_id, project_id, team_id, name, documentation, submission_checklist"),
+    client.from("projects").select("*").eq("owner_id", userId).order("updated_at", { ascending: false }),
+    client.from("workspaces").select("*"),
     client.from("team_members").select("team_id, user_id"),
     client.from("user_profiles").select("user_id, full_name, username"),
   ]);
@@ -81,6 +84,7 @@ export async function loadWorkspaceData(
       ideaSummary: String(p.idea_summary ?? ""),
       status: String(p.status ?? "Planning"),
       teamId: ws?.team_id ? String(ws.team_id) : null,
+      sourceBlueprintId: p.source_blueprint_id ? String(p.source_blueprint_id) : (ws?.source_blueprint_id ? String(ws.source_blueprint_id) : null),
       documentation: String(ws?.documentation ?? ""),
       submissionChecklist: checklistRaw.map((c: unknown, idx: number) => {
         const rec = (c && typeof c === "object" ? c : {}) as Record<string, unknown>;
@@ -112,7 +116,9 @@ export async function loadWorkspaceData(
           status: (t.status as WorkspaceTaskItem["status"]) ?? "todo",
           priority: (t.priority as WorkspaceTaskItem["priority"]) ?? "medium",
           assigneeId: aid,
-          assigneeName: aid ? (nameMap.get(aid) ?? "Member") : "Unassigned",
+          assigneeName: t.assignee_label ? String(t.assignee_label) : (aid ? (nameMap.get(aid) ?? "Member") : "Unassigned"),
+          phase: t.phase ? String(t.phase) : "",
+          source: t.source ? String(t.source) : "manual",
           dueAt: t.due_at ? String(t.due_at) : null,
         };
       });

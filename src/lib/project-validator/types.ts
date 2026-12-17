@@ -4,9 +4,9 @@ export type ReadinessCheckName =
   | "skill_readiness"
   | "risk_control";
 
-export type ReadinessLevel = 1 | 2 | 3;
+export type ReadinessLevel = 1 | 2 | 3 | null;
 
-export type FeasibilityFactorName =
+export type FeasibilityFactor =
   | "time"
   | "team_size"
   | "complexity"
@@ -15,32 +15,46 @@ export type FeasibilityFactorName =
   | "limitations";
 
 export type FeasibilityStatus = "workable" | "tight" | "needs_attention";
-export type RiskScale = "low" | "medium" | "high";
+export type RiskSeverity = "low" | "medium" | "high";
 export type ValidationStatus = "draft" | "validated" | "saved";
+export type BuildPlanUnit = "hours" | "days";
+export type FeatureEffort = "Small" | "Medium" | "Large";
+export type JudgingCoverageStatus = "covered" | "partly" | "not_covered";
+
+export type FixItemType = "action" | "missing_info";
+export type FixItemPriority = "critical" | "recommended";
+export type FixTargetField =
+  | "proposedSolution"
+  | "problemStatement"
+  | "techStack"
+  | "teamSkills"
+  | "targetUsers"
+  | "judgingCriteria";
 
 export interface ProjectValidatorInput {
+  sourceIdeaId: string | null;
+  sourceIdeaTitle?: string | null;
   projectName: string;
   domain: string;
   problemStatement: string;
   proposedSolution: string;
+  targetUsers: string;
   teamSize: string;
   developmentTime: string;
-  targetUsers: string;
   techStack: string[];
   teamSkills: string[];
   judgingCriteria: string;
-  sourceIdeaId: string | null;
 }
 
-export interface ValidatorReadinessCheck {
+export interface ReadinessCheckItem {
   name: ReadinessCheckName;
   level: ReadinessLevel;
   label: string;
   reason: string;
 }
 
-export interface ValidatorFeasibilityItem {
-  factor: FeasibilityFactorName;
+export interface FeasibilityItem {
+  factor: FeasibilityFactor;
   status: FeasibilityStatus;
   explanation: string;
 }
@@ -48,29 +62,57 @@ export interface ValidatorFeasibilityItem {
 export interface ValidatorRiskItem {
   title: string;
   category: string;
-  likelihood: RiskScale;
-  impact: RiskScale;
+  likelihood: RiskSeverity;
+  impact: RiskSeverity;
   mitigation: string;
 }
 
 export interface ValidatorBuildPhase {
   phase: string;
-  start_day: number;
-  end_day: number;
+  start: number;
+  end: number;
+  unit: BuildPlanUnit;
+}
+
+export interface ValidatorFeatureItem {
+  title: string;
+  effort: FeatureEffort;
+}
+
+export interface ValidatorFixItem {
+  id: string;
+  type: FixItemType;
+  priority: FixItemPriority;
+  title: string;
+  source_section: string;
+  suggested_value?: string;
+  field_to_update?: FixTargetField;
+}
+
+export interface JudgingCriterionCheck {
+  criterion: string;
+  status: JudgingCoverageStatus;
+  reason: string;
+}
+
+export interface ValidatorVerdict {
+  original_idea_assessment: string;
+  label: string;
+  reason: string;
+  what_works: string[];
+  fix_first: string[];
+  build_first: string[];
+  avoid: string[];
+  recommended_mvp_summary: string;
 }
 
 export interface ProjectValidationReport {
   overview: {
     summary: string;
   };
-  verdict: {
-    label: string;
-    what_works: string;
-    fix_first: string;
-    build_first: string;
-    avoid: string;
-  };
-  readiness_checks: ValidatorReadinessCheck[];
+  verdict: ValidatorVerdict;
+  readiness_checks: ReadinessCheckItem[];
+  fix_items: ValidatorFixItem[];
   idea_analysis: {
     problem_clarity: string;
     target_users: string;
@@ -80,11 +122,11 @@ export interface ProjectValidationReport {
     missing_information: string[];
     improvements: string[];
   };
-  feasibility: ValidatorFeasibilityItem[];
+  feasibility: FeasibilityItem[];
   features: {
-    must_have: string[];
-    optional: string[];
-    postpone_or_remove: string[];
+    must_have: ValidatorFeatureItem[];
+    optional: ValidatorFeatureItem[];
+    postpone_or_remove: ValidatorFeatureItem[];
     mvp_summary: string;
   };
   skills: {
@@ -99,14 +141,17 @@ export interface ProjectValidationReport {
     next_steps: string[];
     assumptions_to_verify: string[];
   };
+  judging_criteria_check: JudgingCriterionCheck[];
   build_plan: ValidatorBuildPhase[];
 }
 
 export interface ValidationRevisionEntry {
+  id: string;
   revision: number;
-  createdAt: string;
-  changesSummary: string[];
+  inputSnapshot: ProjectValidatorInput;
   report: ProjectValidationReport;
+  changesSummary: string[];
+  createdAt: string;
 }
 
 export interface SavedValidationRecord {
@@ -115,6 +160,8 @@ export interface SavedValidationRecord {
   status: ValidationStatus;
   revision: number;
   input: ProjectValidatorInput;
+  draftInput?: ProjectValidatorInput | null;
+  resolvedFixes?: string[];
   report: ProjectValidationReport;
   revisions: ValidationRevisionEntry[];
   createdAt: string;
@@ -123,28 +170,36 @@ export interface SavedValidationRecord {
 
 export interface ImportableDiscoveryIdea {
   id: string;
-  sourceLabel: "Saved Idea" | "Recent Discovery";
-  projectName: string;
+  title: string;
   domain: string;
-  targetUsers: string;
-  problemStatement: string;
-  proposedSolution: string;
+  difficulty: string;
+  availableTime: string;
   teamSize: string;
-  developmentTime: string;
+  concept: string;
+  problem: string;
+  solution: string;
+  targetUsers: string[];
   techStack: string[];
-  createdAt: string;
+  additionalRequirements?: string;
+}
+
+export interface RateLimitMeta {
+  limit: number;
+  remaining: number;
+  resetAt: string;
 }
 
 export const EMPTY_VALIDATOR_INPUT: ProjectValidatorInput = {
+  sourceIdeaId: null,
+  sourceIdeaTitle: null,
   projectName: "",
   domain: "",
   problemStatement: "",
   proposedSolution: "",
+  targetUsers: "",
   teamSize: "",
   developmentTime: "",
-  targetUsers: "",
   techStack: [],
   teamSkills: [],
   judgingCriteria: "",
-  sourceIdeaId: null,
 };

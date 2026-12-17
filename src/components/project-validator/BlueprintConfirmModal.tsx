@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 
 interface BlueprintConfirmModalProps {
   isOpen: boolean;
+  criticalFixCount: number;
   openFixCount: number;
   onReviewFixes: () => void;
   onConfirmContinue: () => void;
@@ -12,6 +13,7 @@ interface BlueprintConfirmModalProps {
 
 export function BlueprintConfirmModal({
   isOpen,
+  criticalFixCount,
   openFixCount,
   onReviewFixes,
   onConfirmContinue,
@@ -35,7 +37,9 @@ export function BlueprintConfirmModal({
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
             <h2 id="blueprint-confirm-title" className="text-base font-bold text-text-main">
-              Unresolved items remain
+              {criticalFixCount > 0
+                ? `${criticalFixCount} critical ${criticalFixCount === 1 ? "fix is" : "fixes are"} still open. Continue anyway?`
+                : "Unresolved checklist items remain"}
             </h2>
           </div>
 
@@ -50,7 +54,9 @@ export function BlueprintConfirmModal({
         </div>
 
         <p className="text-xs leading-relaxed text-text-secondary">
-          You still have <strong>{openFixCount} open fix {openFixCount === 1 ? "item" : "items"}</strong> in your checklist before generating the Technical Blueprint. Would you like to review them first or continue now?
+          {criticalFixCount > 0
+            ? `Addressing critical blockers reduces scope risk before building your Technical Blueprint (${openFixCount} total open).`
+            : `You still have ${openFixCount} open ${openFixCount === 1 ? "item" : "items"} in your checklist.`}
         </p>
 
         <div className="flex flex-wrap justify-end gap-2.5 pt-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, RefreshCw, SlidersHorizontal } from "lucide-react";
+import { Bookmark, ChevronRight, RefreshCw, SlidersHorizontal } from "lucide-react";
 import {
   type DiscoveryRateLimitMeta,
   type IdeaDiscoveryBrief,
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 interface ResultsBriefBarProps {
   brief: IdeaDiscoveryBrief | null;
   rateLimit?: DiscoveryRateLimitMeta | null;
+  savedCount: number;
   isGenerating: boolean;
   onEditRequirements: () => void;
   onRegenerate: () => void;
@@ -21,6 +22,7 @@ interface ResultsBriefBarProps {
 export function ResultsBriefBar({
   brief,
   rateLimit,
+  savedCount,
   isGenerating,
   onEditRequirements,
   onRegenerate,
@@ -63,6 +65,12 @@ export function ResultsBriefBar({
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          <Button asChild type="button" variant="secondary" size="sm">
+            <Link href="/project-builder/idea-generator?tab=saved">
+              <Bookmark className="h-4 w-4" aria-hidden="true" />
+              Saved Ideas ({savedCount})
+            </Link>
+          </Button>
           <Button type="button" variant="secondary" size="sm" onClick={onEditRequirements} disabled={isGenerating}>
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Edit requirements

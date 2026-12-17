@@ -7,6 +7,7 @@ import {
   isStepTwoValid,
   type SavedDiscoveryIdeaRecord,
 } from "@/lib/idea-discovery/types";
+import { DeleteIdeaDialog } from "./DeleteIdeaDialog";
 import { DiscoveryPageBackdrop } from "./DiscoveryPageBackdrop";
 import { DiscoveryStepper } from "./DiscoveryStepper";
 import { DiscoveryWizardHeader } from "./DiscoveryWizardHeader";
@@ -26,24 +27,32 @@ interface IdeaDiscoveryWizardClientProps {
   initialHistory: DiscoveryHistoryItem[];
   profileSkills: string[];
   teamSkillsByMember: { memberName: string; skills: string[] }[];
+  missingTables?: string[];
 }
 
 export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps) {
   const wizard = useDiscoveryWizard(props);
 
   return (
-    <div className="hp-discovery-surface relative mx-auto max-w-[1180px] space-y-6">
+    <div className="relative mx-auto max-w-[1180px] space-y-6">
       <DiscoveryPageBackdrop />
       <div className="relative z-10 space-y-6">
         <DiscoveryWizardHeader
           activeTab={wizard.activeTab}
           savedCount={wizard.savedRecords.length}
-          historyCount={props.initialHistory.length}
+          historyCount={wizard.historyItems.length}
           draftStatus={wizard.draftStatus}
           onSelectTab={wizard.setActiveTab}
           onRetryDraftSave={wizard.retrySaveDraft}
-          onReset={wizard.handleReset}
+          onReset={() => wizard.setIsResetDialogOpen(true)}
         />
+
+        {props.missingTables && props.missingTables.length > 0 && (
+          <div role="alert" className="rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-xs text-warning-text">
+            <strong>Database setup required:</strong> Supabase tables ({props.missingTables.join(", ")}) are missing in your Supabase project. Run{" "}
+            <code className="font-mono font-semibold">supabase/FULL_SETUP_SQL_EDITOR.sql</code> once in Supabase SQL Editor to persist saved ideas, drafts, and history.
+          </div>
+        )}
 
         {wizard.activeTab === "saved" ? (
           <SavedDiscoveryIdeasView
@@ -54,7 +63,8 @@ export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps)
           />
         ) : wizard.activeTab === "history" ? (
           <RecentGenerationsPanel
-            items={props.initialHistory}
+            items={wizard.historyItems}
+            onDeleteHistory={wizard.handleDeleteHistory}
             onStartDiscovery={() => wizard.setActiveTab("wizard")}
           />
         ) : (
@@ -73,11 +83,7 @@ export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps)
                   onChange={wizard.updateBrief}
                   onNext={() => {
                     if (!isStepOneValid(wizard.brief)) {
-                      wizard.setValidationError(
-                        wizard.brief.domain === "Other"
-                          ? "Please enter a custom domain name before continuing."
-                          : "Please select a project domain before continuing."
-                      );
+                      wizard.setValidationError(wizard.brief.domain === "Other" ? "Please enter a custom domain name before continuing." : "Please select a project domain before continuing.");
                       return;
                     }
                     wizard.goStep(2);
@@ -115,6 +121,16 @@ export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps)
           </div>
         )}
       </div>
+
+      <DeleteIdeaDialog
+        ideaTitle={wizard.isResetDialogOpen ? "wizard draft" : null}
+        isDeleting={wizard.isResetting}
+        titleText="Reset Idea Discovery draft?"
+        confirmLabel="Clear Draft & Reset"
+        descriptionText="This will clear your saved wizard draft in Supabase and reset all 3 steps to defaults."
+        onCancel={() => wizard.setIsResetDialogOpen(false)}
+        onConfirm={() => void wizard.handleConfirmReset()}
+      />
     </div>
   );
 }

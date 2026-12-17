@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   DEFAULT_DISCOVERY_BRIEF,
+  type DiscoveryHistoryItem,
   type IdeaDiscoveryBrief,
   isDiscoveryBriefReady,
   isStepOneValid,
@@ -19,6 +20,7 @@ export function useDiscoveryWizard(params: {
   initialStep: 1 | 2 | 3;
   initialBrief: IdeaDiscoveryBrief;
   initialSavedRecords: SavedDiscoveryIdeaRecord[];
+  initialHistory: DiscoveryHistoryItem[];
   profileSkills: string[];
 }) {
   const router = useRouter();
@@ -27,6 +29,38 @@ export function useDiscoveryWizard(params: {
   const [activeTab, setActiveTab] = React.useState<"wizard" | "saved" | "history">(
     tabParam === "saved" ? "saved" : tabParam === "history" ? "history" : "wizard"
   );
+
+  React.useEffect(() => {
+    if (tabParam === "saved" || tabParam === "history" || tabParam === "wizard") {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
+  React.useEffect(() => {
+    setSavedRecords(params.initialSavedRecords);
+  }, [params.initialSavedRecords]);
+
+  React.useEffect(() => {
+    if (activeTab !== "saved") return;
+    let isCancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/idea-discovery/saved");
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          data?: { records?: SavedDiscoveryIdeaRecord[] };
+        };
+        if (!isCancelled && Array.isArray(json.data?.records)) {
+          setSavedRecords(json.data.records);
+        }
+      } catch {
+        // Keep current records if offline.
+      }
+    })();
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeTab]);
 
   const urlStep = Number(searchParams.get("step"));
   const [step, setStep] = React.useState<1 | 2 | 3>(
@@ -40,6 +74,9 @@ export function useDiscoveryWizard(params: {
     normalizeDiscoveryBrief(params.initialBrief)
   );
   const [savedRecords, setSavedRecords] = React.useState(params.initialSavedRecords);
+  const [historyItems, setHistoryItems] = React.useState(params.initialHistory);
+  const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false);
+  const [isResetting, setIsResetting] = React.useState(false);
   const [draftStatus, setDraftStatus] = React.useState<DraftSaveStatus>("idle");
   const [validationError, setValidationError] = React.useState<string | null>(null);
   const debounceRef = React.useRef<number | null>(null);
@@ -96,7 +133,26 @@ export function useDiscoveryWizard(params: {
     persistDraft(nextStep, brief);
   };
 
-  const handleReset = () => {
+  const handleConfirmReset = async () => {
+    setIsResetting(true);
+    try {
+      const res = await fetch("/api/idea-discovery/draft", { method: "DELETE" });
+      const json = (await res.json()) as { error?: string | null };
+      if (!res.ok) {
+        setDraftStatus("error");
+        setValidationError(json.error ?? "Unable to clear saved draft in Supabase.");
+        setIsResetting(false);
+        setIsResetDialogOpen(false);
+        return;
+      }
+    } catch {
+      setDraftStatus("error");
+      setValidationError("Network error while clearing saved draft in Supabase.");
+      setIsResetting(false);
+      setIsResetDialogOpen(false);
+      return;
+    }
+
     const resetBrief = normalizeDiscoveryBrief({
       ...DEFAULT_DISCOVERY_BRIEF,
       teamSkills: params.profileSkills,
@@ -104,6 +160,8 @@ export function useDiscoveryWizard(params: {
     setBrief(resetBrief);
     setStep(1);
     setValidationError(null);
+    setIsResetDialogOpen(false);
+    setIsResetting(false);
     try {
       window.sessionStorage.setItem(
         DISCOVERY_WIZARD_STORAGE_KEY,
@@ -113,7 +171,6 @@ export function useDiscoveryWizard(params: {
     } catch {
       // Ignore.
     }
-    void fetch("/api/idea-discovery/draft", { method: "DELETE" });
     setDraftStatus("idle");
   };
 
@@ -139,22 +196,54 @@ export function useDiscoveryWizard(params: {
     router.push("/project-builder/idea-generator/results?mode=generate");
   };
 
-  const handleRenameSaved = async (id: string, customTitle: string): Promise<boolean> => {
-    const res = await fetch("/api/idea-discovery/saved", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, customTitle }),
-    });
-    if (!res.ok) return false;
-    setSavedRecords((cur) => cur.map((r) => (r.id === id ? { ...r, customTitle } : r)));
-    return true;
+  const handleRenameSaved = async (
+    id: string,
+    customTitle: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch("/api/idea-discovery/saved", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, customTitle }),
+      });
+      const json = (await res.json()) as { error?: string | null };
+      if (!res.ok) return { ok: false, error: json.error ?? "Unable to rename saved idea." };
+      setSavedRecords((cur) => cur.map((r) => (r.id === id ? { ...r, customTitle } : r)));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error while renaming saved idea." };
+    }
   };
 
-  const handleDeleteSaved = async (id: string): Promise<boolean> => {
-    const res = await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (!res.ok) return false;
-    setSavedRecords((cur) => cur.filter((r) => r.id !== id));
-    return true;
+  const handleDeleteSaved = async (id: string): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const json = (await res.json()) as { error?: string | null };
+      if (!res.ok) return { ok: false, error: json.error ?? "Unable to delete saved idea." };
+      setSavedRecords((cur) => cur.filter((r) => r.id !== id));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error while deleting saved idea." };
+    }
+  };
+
+  const handleDeleteHistory = async (
+    requestId: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const res = await fetch(
+        `/api/idea-discovery/history?requestId=${encodeURIComponent(requestId)}`,
+        { method: "DELETE" }
+      );
+      const json = (await res.json()) as { error?: string | null };
+      if (!res.ok) return { ok: false, error: json.error ?? "Unable to delete history item." };
+      setHistoryItems((cur) => cur.filter((item) => item.requestId !== requestId));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error while deleting history item." };
+    }
   };
 
   return {
@@ -163,18 +252,23 @@ export function useDiscoveryWizard(params: {
     step,
     brief,
     savedRecords,
+    historyItems,
     draftStatus,
     validationError,
     setValidationError,
     canReachStep2,
     canReachStep3,
     canGenerate,
+    isResetDialogOpen,
+    setIsResetDialogOpen,
+    isResetting,
     updateBrief,
     goStep,
-    handleReset,
+    handleConfirmReset,
     handleGenerate,
     handleRenameSaved,
     handleDeleteSaved,
+    handleDeleteHistory,
     retrySaveDraft: () => void saveDraftRemote(step, brief),
   };
 }

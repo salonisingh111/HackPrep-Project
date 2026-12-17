@@ -1,7 +1,5 @@
-import "server-only";
-import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
-import { isMissingSchemaRelation } from "@/lib/settings/server";
-import { summarizeRevisionChanges } from "./diff";
+import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
+import { getDbClient } from "@/lib/notifications/server";
 import { validateValidationReportJson } from "./schema";
 import type {
   ImportableDiscoveryIdea,
@@ -12,315 +10,339 @@ import type {
   ValidationStatus,
 } from "./types";
 
-function mapIdeaFromRow(
-  row: Record<string, unknown>,
-  sourceLabel: "Saved Idea" | "Recent Discovery",
-  reqMeta?: Record<string, unknown>
-): ImportableDiscoveryIdea | null {
-  const rawIdea =
-    row.idea && typeof row.idea === "object"
-      ? (row.idea as Record<string, unknown>)
-      : row;
+// Uses shared getDbClient() from notifications/server
 
-  const title = typeof rawIdea.title === "string" ? rawIdea.title.trim() : "";
-  if (!title) return null;
-
-  const targetUsersRaw = rawIdea.targetUsers ?? rawIdea.target_users;
-  const targetUsers = Array.isArray(targetUsersRaw)
-    ? targetUsersRaw.map(String).join(", ")
-    : String(targetUsersRaw ?? "");
-
-  const stackRaw = rawIdea.techStack ?? rawIdea.tech_stack;
-  const techStack = Array.isArray(stackRaw) ? stackRaw.map(String).filter(Boolean) : [];
-
-  return {
-    id: String(row.id),
-    sourceLabel,
-    projectName: title,
-    domain: String(reqMeta?.domain ?? rawIdea.domain ?? ""),
-    targetUsers,
-    problemStatement: String(rawIdea.problem ?? rawIdea.problem_statement ?? ""),
-    proposedSolution: String(rawIdea.solution ?? rawIdea.proposed_solution ?? ""),
-    teamSize: String(reqMeta?.team_size ?? ""),
-    developmentTime: String(reqMeta?.available_time ?? rawIdea.scope ?? rawIdea.estimated_scope ?? ""),
-    techStack,
-    createdAt: String(row.created_at ?? new Date().toISOString()),
-  };
+function isMissingColumnError(msg: string): boolean {
+  const lower = msg.toLowerCase();
+  return lower.includes("column") && (lower.includes("does not exist") || lower.includes("schema cache"));
 }
 
-export async function loadImportableDiscoveryIdeas(
-  userId: string
-): Promise<ImportableDiscoveryIdea[]> {
-  const client = getDbClient();
+function isMissingTableError(msg: string): boolean {
+  const lower = msg.toLowerCase();
+  return lower.includes("could not find the table") || (lower.includes("relation") && lower.includes("does not exist"));
+}
+
+export async function loadImportableDiscoveryIdeas(userId: string): Promise<ImportableDiscoveryIdea[]> {
+  const client = await getDbClient();
   if (!client) return [];
 
-  const [savedRes, reqRes, genRes] = await Promise.all([
-    client.from("saved_ideas").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
-    client.from("idea_requests").select("id, domain, available_time, team_size").eq("user_id", userId).order("created_at", { ascending: false }).limit(15),
-    client.from("generated_ideas").select("id, request_id, idea, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
-  ]);
+  const { data, error } = await client
+    .from("saved_ideas")
+    .select("id, custom_title, domain, estimated_time, team_size, idea, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(40);
 
-  const reqMap = new Map<string, Record<string, unknown>>();
-  if (Array.isArray(reqRes.data)) {
-    for (const r of reqRes.data as Record<string, unknown>[]) {
-      reqMap.set(String(r.id), r);
-    }
+  if (error || !Array.isArray(data)) return [];
+
+  const ideas: ImportableDiscoveryIdea[] = [];
+  for (const row of data) {
+    const r = row as {
+      id: string;
+      custom_title?: string | null;
+      domain?: string | null;
+      estimated_time?: string | null;
+      team_size?: string | null;
+      idea: DiscoveryIdea | null;
+    };
+    if (!r.idea || typeof r.idea !== "object") continue;
+    ideas.push({
+      id: r.id,
+      title: r.custom_title?.trim() || r.idea.title || "Untitled Idea",
+      domain: r.domain?.trim() || "Open Innovation",
+      difficulty: r.idea.difficulty || "Intermediate",
+      availableTime: r.estimated_time?.trim() || r.idea.estimatedTime || "2 Weeks",
+      teamSize: r.team_size?.trim() || "2 Members",
+      concept: r.idea.concept || "",
+      problem: r.idea.problem || "",
+      solution: r.idea.solution || "",
+      targetUsers: Array.isArray(r.idea.targetUsers) ? r.idea.targetUsers : [],
+      techStack: Array.isArray(r.idea.techStack) ? r.idea.techStack : [],
+      additionalRequirements: "",
+    });
   }
-
-  const items: ImportableDiscoveryIdea[] = [];
-  const seenTitles = new Set<string>();
-
-  for (const row of (Array.isArray(savedRes.data) ? savedRes.data : []) as Record<string, unknown>[]) {
-    const mapped = mapIdeaFromRow(row, "Saved Idea", row.request_id ? reqMap.get(String(row.request_id)) : undefined);
-    if (!mapped) continue;
-    seenTitles.add(mapped.projectName.toLowerCase());
-    items.push(mapped);
-  }
-
-  for (const row of (Array.isArray(genRes.data) ? genRes.data : []) as Record<string, unknown>[]) {
-    const mapped = mapIdeaFromRow(row, "Recent Discovery", row.request_id ? reqMap.get(String(row.request_id)) : undefined);
-    if (!mapped || seenTitles.has(mapped.projectName.toLowerCase())) continue;
-    seenTitles.add(mapped.projectName.toLowerCase());
-    items.push(mapped);
-  }
-
-  return items;
+  return ideas;
 }
 
 export async function loadUserProfileSkillsArray(userId: string): Promise<string[]> {
-  const client = getDbClient();
+  const client = await getDbClient();
   if (!client) return [];
-  const { data, error } = await client.from("user_skills").select("skill_name").eq("user_id", userId).order("skill_name").limit(15);
+
+  const { data, error } = await client
+    .from("user_skills")
+    .select("name")
+    .eq("user_id", userId)
+    .order("name")
+    .limit(20);
+
   if (error || !Array.isArray(data)) return [];
-  return (data as { skill_name?: string }[]).map((s) => s.skill_name?.trim() ?? "").filter(Boolean);
+  return (data as { name?: string }[])
+    .map((s) => s.name?.trim() ?? "")
+    .filter(Boolean);
 }
 
-function mapValidationRow(
-  row: Record<string, unknown>,
-  revisions: ValidationRevisionEntry[]
-): SavedValidationRecord {
-  const rawTech = Array.isArray(row.tech_stack) ? row.tech_stack.map(String) : [];
-  const rawSkills = Array.isArray(row.team_skills) ? row.team_skills.map(String) : [];
+interface RawValidationRow {
+  id: string;
+  user_id: string;
+  source_idea_id: string | null;
+  source_idea_title?: string | null;
+  project_name: string;
+  domain: string;
+  problem_statement: string;
+  proposed_solution: string;
+  target_users: string;
+  development_time: string;
+  judging_criteria: string;
+  team_size: string;
+  tech_stack: string[] | null;
+  team_skills: string[] | null;
+  draft_input?: ProjectValidatorInput | null;
+  resolved_fixes?: string[] | null;
+  report: unknown;
+  status: ValidationStatus;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToInput(row: RawValidationRow): ProjectValidatorInput {
   return {
-    id: String(row.id),
-    sourceIdeaId: row.source_idea_id ? String(row.source_idea_id) : null,
-    status: (row.status as ValidationStatus) ?? "validated",
-    revision: Number(row.revision ?? 1),
-    input: {
-      projectName: String(row.project_name ?? ""),
-      domain: String(row.domain ?? ""),
-      problemStatement: String(row.problem_statement ?? ""),
-      proposedSolution: String(row.proposed_solution ?? ""),
-      targetUsers: String(row.target_users ?? ""),
-      developmentTime: String(row.development_time ?? ""),
-      teamSize: String(row.team_size ?? ""),
-      judgingCriteria: String(row.judging_criteria ?? ""),
-      techStack: rawTech,
-      teamSkills: rawSkills,
-      sourceIdeaId: row.source_idea_id ? String(row.source_idea_id) : null,
-    },
-    report: row.report as ProjectValidationReport,
+    sourceIdeaId: row.source_idea_id,
+    sourceIdeaTitle: row.source_idea_title || null,
+    projectName: row.project_name,
+    domain: row.domain,
+    problemStatement: row.problem_statement,
+    proposedSolution: row.proposed_solution,
+    targetUsers: row.target_users ?? "",
+    teamSize: row.team_size,
+    developmentTime: row.development_time,
+    techStack: Array.isArray(row.tech_stack) ? row.tech_stack : [],
+    teamSkills: Array.isArray(row.team_skills) ? row.team_skills : [],
+    judgingCriteria: row.judging_criteria ?? "",
+  };
+}
+
+function mapRowToSavedRecord(
+  row: RawValidationRow,
+  revisions: ValidationRevisionEntry[] = []
+): SavedValidationRecord | null {
+  const input = rowToInput(row);
+  const validated = validateValidationReportJson(row.report, input.teamSkills, {
+    developmentTime: input.developmentTime,
+    judgingCriteria: input.judgingCriteria,
+    isFreshAiOutput: false,
+    allowBuildPlanRepair: true,
+  });
+  if (!validated.report) return null;
+
+  return {
+    id: row.id,
+    sourceIdeaId: row.source_idea_id,
+    status: row.status,
+    revision: row.revision,
+    input,
+    draftInput: row.draft_input ?? null,
+    resolvedFixes: Array.isArray(row.resolved_fixes) ? row.resolved_fixes : [],
+    report: validated.report,
     revisions,
-    createdAt: String(row.created_at),
-    updatedAt: String(row.updated_at ?? row.created_at),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
   };
 }
 
 export async function persistValidationRun(params: {
-  user: { id: string; email: string; fullName: string };
+  userId: string;
+  existingValidationId?: string | null;
   input: ProjectValidatorInput;
   report: ProjectValidationReport;
-  existingValidationId?: string | null;
-}): Promise<{ record: SavedValidationRecord | null; isPersisted: boolean; missingTables: string[] }> {
-  const client = getDbClient();
+  status: ValidationStatus;
+  changesSummary: string[];
+}): Promise<{
+  id: string | null;
+  revision: number;
+  createdAt: string;
+  updatedAt: string;
+  dbWarning: string | null;
+}> {
+  const nowIso = new Date().toISOString();
+  const client = await getDbClient();
   if (!client) {
-    return { record: null, isPersisted: false, missingTables: ["supabase_env_not_configured"] };
+    return {
+      id: null,
+      revision: 1,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      dbWarning: "Supabase client unavailable.",
+    };
   }
 
-  await ensureUserProfile(client, params.user);
-  const { input, report, user, existingValidationId } = params;
+  let validationId = params.existingValidationId ?? null;
+  let nextRevision = 1;
+  let createdAt = nowIso;
 
-  if (existingValidationId) {
-    const { data: prevRow } = await client
+  if (validationId) {
+    const { data: existing } = await client
       .from("project_validations")
-      .select("*")
-      .eq("id", existingValidationId)
-      .eq("user_id", user.id)
+      .select("id, revision, created_at, status")
+      .eq("id", validationId)
+      .eq("user_id", params.userId)
       .maybeSingle();
 
-    if (prevRow) {
-      const prevReport = prevRow.report as ProjectValidationReport;
-      const nextRevision = Number(prevRow.revision ?? 1) + 1;
-      const changesSummary = summarizeRevisionChanges(prevReport, report);
+    if (existing) {
+      const ex = existing as { id: string; revision: number; created_at: string; status: ValidationStatus };
+      nextRevision = (ex.revision ?? 1) + 1;
+      createdAt = ex.created_at;
 
-      const { data: updated, error: updErr } = await client
+      const basePayload = {
+        source_idea_id: params.input.sourceIdeaId,
+        project_name: params.input.projectName,
+        domain: params.input.domain,
+        problem_statement: params.input.problemStatement,
+        proposed_solution: params.input.proposedSolution,
+        target_users: params.input.targetUsers,
+        development_time: params.input.developmentTime,
+        judging_criteria: params.input.judgingCriteria,
+        team_size: params.input.teamSize,
+        tech_stack: params.input.techStack,
+        team_skills: params.input.teamSkills,
+        report: params.report,
+        status: ex.status === "saved" ? "saved" : params.status,
+        revision: nextRevision,
+        updated_at: nowIso,
+      };
+
+      const extendedPayload = {
+        ...basePayload,
+        source_idea_title: params.input.sourceIdeaTitle ?? "",
+        draft_input: null,
+        resolved_fixes: [],
+      };
+
+      let { error: upErr } = await client
         .from("project_validations")
-        .update({
-          source_idea_id: input.sourceIdeaId,
-          project_name: input.projectName,
-          domain: input.domain,
-          problem_statement: input.problemStatement,
-          proposed_solution: input.proposedSolution,
-          target_users: input.targetUsers,
-          development_time: input.developmentTime,
-          judging_criteria: input.judgingCriteria,
-          team_size: input.teamSize,
-          tech_stack: input.techStack,
-          team_skills: input.teamSkills,
-          report,
-          status: "validated",
-          revision: nextRevision,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", existingValidationId)
-        .eq("user_id", user.id)
-        .select("*")
-        .single();
+        .update(extendedPayload)
+        .eq("id", validationId)
+        .eq("user_id", params.userId);
 
-      if (!updErr && updated) {
-        await client.from("project_validation_revisions").insert({
-          validation_id: existingValidationId,
-          user_id: user.id,
-          revision: nextRevision,
-          input_snapshot: input,
-          report,
-          changes_summary: changesSummary,
-        });
-
-        const revisions = await loadRevisionsForValidation(client, user.id, existingValidationId);
-        return {
-          record: mapValidationRow(updated as Record<string, unknown>, revisions),
-          isPersisted: true,
-          missingTables: [],
-        };
+      if (upErr && isMissingColumnError(upErr.message)) {
+        const retry = await client
+          .from("project_validations")
+          .update(basePayload)
+          .eq("id", validationId)
+          .eq("user_id", params.userId);
+        upErr = retry.error;
       }
+
+      if (upErr) {
+        return { id: null, revision: 1, createdAt: nowIso, updatedAt: nowIso, dbWarning: upErr.message };
+      }
+    } else {
+      validationId = null;
     }
   }
 
-  const { data, error } = await client
-    .from("project_validations")
-    .insert({
-      user_id: user.id,
-      source_idea_id: input.sourceIdeaId,
-      project_name: input.projectName,
-      domain: input.domain,
-      problem_statement: input.problemStatement,
-      proposed_solution: input.proposedSolution,
-      target_users: input.targetUsers,
-      development_time: input.developmentTime,
-      judging_criteria: input.judgingCriteria,
-      team_size: input.teamSize,
-      tech_stack: input.techStack,
-      team_skills: input.teamSkills,
-      report,
-      status: "validated",
+  if (!validationId) {
+    const baseInsert = {
+      user_id: params.userId,
+      source_idea_id: params.input.sourceIdeaId,
+      project_name: params.input.projectName,
+      domain: params.input.domain,
+      problem_statement: params.input.problemStatement,
+      proposed_solution: params.input.proposedSolution,
+      target_users: params.input.targetUsers,
+      development_time: params.input.developmentTime,
+      judging_criteria: params.input.judgingCriteria,
+      team_size: params.input.teamSize,
+      tech_stack: params.input.techStack,
+      team_skills: params.input.teamSkills,
+      report: params.report,
+      status: params.status,
       revision: 1,
-    })
-    .select("*")
-    .single();
+      created_at: nowIso,
+      updated_at: nowIso,
+    };
 
-  if (error || !data) {
-    if (error && isMissingSchemaRelation(error.code, error.message)) {
-      return { record: null, isPersisted: false, missingTables: ["project_validations"] };
+    const extendedInsert = {
+      ...baseInsert,
+      source_idea_title: params.input.sourceIdeaTitle ?? "",
+      draft_input: null,
+      resolved_fixes: [],
+    };
+
+    let res = await client
+      .from("project_validations")
+      .insert(extendedInsert)
+      .select("id, created_at")
+      .single();
+
+    if (res.error && isMissingColumnError(res.error.message)) {
+      res = await client
+        .from("project_validations")
+        .insert(baseInsert)
+        .select("id, created_at")
+        .single();
     }
-    return { record: null, isPersisted: false, missingTables: [] };
+
+    if (res.error || !res.data) {
+      return {
+        id: null,
+        revision: 1,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        dbWarning: res.error?.message ?? "Failed to store validation report.",
+      };
+    }
+
+    validationId = (res.data as { id: string; created_at: string }).id;
+    createdAt = (res.data as { id: string; created_at: string }).created_at;
   }
 
-  const validationId = String((data as Record<string, unknown>).id);
   await client.from("project_validation_revisions").insert({
     validation_id: validationId,
-    user_id: user.id,
-    revision: 1,
-    input_snapshot: input,
-    report,
-    changes_summary: ["Initial project validation run."],
+    user_id: params.userId,
+    revision: nextRevision,
+    input_snapshot: params.input,
+    report: params.report,
+    changes_summary: params.changesSummary,
   });
 
-  const revisions = await loadRevisionsForValidation(client, user.id, validationId);
   return {
-    record: mapValidationRow(data as Record<string, unknown>, revisions),
-    isPersisted: true,
-    missingTables: [],
+    id: validationId,
+    revision: nextRevision,
+    createdAt,
+    updatedAt: nowIso,
+    dbWarning: null,
   };
 }
 
-async function loadRevisionsForValidation(
-  client: NonNullable<ReturnType<typeof getDbClient>>,
-  userId: string,
-  validationId: string
-): Promise<ValidationRevisionEntry[]> {
-  const { data, error } = await client
-    .from("project_validation_revisions")
-    .select("revision, created_at, changes_summary, report")
-    .eq("validation_id", validationId)
-    .eq("user_id", userId)
-    .order("revision", { ascending: false })
-    .limit(10);
-
-  if (error || !Array.isArray(data)) return [];
-  return (data as Record<string, unknown>[]).map((r) => ({
-    revision: Number(r.revision ?? 1),
-    createdAt: String(r.created_at),
-    changesSummary: Array.isArray(r.changes_summary) ? r.changes_summary.map(String) : [],
-    report: r.report as ProjectValidationReport,
-  }));
-}
-
-export async function loadValidationHistory(userId: string): Promise<{
-  records: SavedValidationRecord[];
-  missingTables: string[];
-}> {
-  const client = getDbClient();
-  if (!client) return { records: [], missingTables: ["supabase_env_not_configured"] };
+export async function loadValidationHistory(
+  userId: string
+): Promise<{ records: SavedValidationRecord[]; error: string | null; missingTables?: string[] }> {
+  const client = await getDbClient();
+  if (!client) return { records: [], error: null };
 
   const { data, error } = await client
     .from("project_validations")
     .select("*")
     .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(12);
+    .order("updated_at", { ascending: false })
+    .limit(40);
 
   if (error) {
-    if (isMissingSchemaRelation(error.code, error.message)) {
-      return { records: [], missingTables: ["project_validations"] };
+    if (isMissingTableError(error.message)) {
+      return { records: [], error: null, missingTables: ["project_validations"] };
     }
-    return { records: [], missingTables: [] };
+    return { records: [], error: error.message };
   }
+  if (!Array.isArray(data)) return { records: [], error: null };
 
-  const rows = (Array.isArray(data) ? data : []) as Record<string, unknown>[];
-  const ids = rows.map((r) => String(r.id));
-  const revMap = new Map<string, ValidationRevisionEntry[]>();
-
-  if (ids.length > 0) {
-    const revRes = await client
-      .from("project_validation_revisions")
-      .select("validation_id, revision, created_at, changes_summary, report")
-      .in("validation_id", ids)
-      .eq("user_id", userId)
-      .order("revision", { ascending: false });
-
-    if (Array.isArray(revRes.data)) {
-      for (const r of revRes.data as Record<string, unknown>[]) {
-        const vid = String(r.validation_id);
-        const list = revMap.get(vid) ?? [];
-        list.push({
-          revision: Number(r.revision ?? 1),
-          createdAt: String(r.created_at),
-          changesSummary: Array.isArray(r.changes_summary) ? r.changes_summary.map(String) : [],
-          report: r.report as ProjectValidationReport,
-        });
-        revMap.set(vid, list);
-      }
-    }
+  const records: SavedValidationRecord[] = [];
+  for (const raw of data) {
+    const mapped = mapRowToSavedRecord(raw as RawValidationRow);
+    if (mapped) records.push(mapped);
   }
-
-  return {
-    records: rows.map((row) => mapValidationRow(row, revMap.get(String(row.id)) ?? [])),
-    missingTables: [],
-  };
+  return { records, error: null };
 }
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function loadValidationById(
   userId: string,
@@ -330,16 +352,12 @@ export async function loadValidationById(
   errorType: "not_found" | "invalid_report" | "db_error" | null;
   errorMessage: string | null;
 }> {
-  if (!UUID_REGEX.test(validationId)) {
-    return { record: null, errorType: "not_found", errorMessage: "Validation report not found." };
-  }
-
-  const client = getDbClient();
+  const client = await getDbClient();
   if (!client) {
-    return { record: null, errorType: "db_error", errorMessage: "Supabase is not configured." };
+    return { record: null, errorType: "db_error", errorMessage: "Database client unavailable." };
   }
 
-  const { data, error } = await client
+  const { data: row, error } = await client
     .from("project_validations")
     .select("*")
     .eq("id", validationId)
@@ -347,71 +365,114 @@ export async function loadValidationById(
     .maybeSingle();
 
   if (error) {
-    if (isMissingSchemaRelation(error.code, error.message)) {
-      return {
-        record: null,
-        errorType: "db_error",
-        errorMessage: "Project validations table is missing. Run 0008_project_validator.sql first.",
-      };
-    }
-    return { record: null, errorType: "db_error", errorMessage: "Unable to load validation report." };
+    return { record: null, errorType: "db_error", errorMessage: error.message };
   }
-
-  if (!data) {
+  if (!row) {
     return { record: null, errorType: "not_found", errorMessage: "Validation report not found." };
   }
 
-  const row = data as Record<string, unknown>;
-  const revisions = await loadRevisionsForValidation(client, userId, validationId);
-  const mapped = mapValidationRow(row, revisions);
-  const checked = validateValidationReportJson(row.report, mapped.input.teamSkills);
-  if (checked.error !== null) {
-    return {
-      record: null,
-      errorType: "invalid_report",
-      errorMessage: `Stored report failed validation (${checked.error}).`,
-    };
+  const typedRow = row as RawValidationRow;
+  const fallbackInput = rowToInput(typedRow);
+
+  const { data: revRows } = await client
+    .from("project_validation_revisions")
+    .select("id, revision, input_snapshot, report, changes_summary, created_at")
+    .eq("validation_id", validationId)
+    .eq("user_id", userId)
+    .order("revision", { ascending: false })
+    .limit(20);
+
+  const revisions: ValidationRevisionEntry[] = [];
+  if (Array.isArray(revRows)) {
+    for (const r of revRows) {
+      const rr = r as {
+        id: string;
+        revision: number;
+        input_snapshot?: Partial<ProjectValidatorInput> | null;
+        report: unknown;
+        changes_summary: string[] | null;
+        created_at: string;
+      };
+      const snapInput: ProjectValidatorInput = {
+        ...fallbackInput,
+        ...(rr.input_snapshot ?? {}),
+      };
+      const v = validateValidationReportJson(rr.report, snapInput.teamSkills, {
+        developmentTime: snapInput.developmentTime,
+        judgingCriteria: snapInput.judgingCriteria,
+        isFreshAiOutput: false,
+        allowBuildPlanRepair: true,
+      });
+      if (v.report) {
+        revisions.push({
+          id: rr.id,
+          revision: rr.revision,
+          inputSnapshot: snapInput,
+          report: v.report,
+          changesSummary: Array.isArray(rr.changes_summary) ? rr.changes_summary : [],
+          createdAt: rr.created_at,
+        });
+      }
+    }
   }
 
-  return {
-    record: { ...mapped, report: checked.report },
-    errorType: null,
-    errorMessage: null,
-  };
+  const record = mapRowToSavedRecord(typedRow, revisions);
+  if (!record) {
+    return { record: null, errorType: "invalid_report", errorMessage: "Stored report failed validation schema." };
+  }
+  return { record, errorType: null, errorMessage: null };
 }
 
-export async function updateValidationStatus(
+export async function updateValidationRecord(
   userId: string,
   validationId: string,
-  status: ValidationStatus
-): Promise<{ updated: boolean; error: string | null }> {
-  const client = getDbClient();
-  if (!client) return { updated: false, error: "Supabase is not configured." };
-
-  const { data, error } = await client
-    .from("project_validations")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", validationId)
-    .eq("user_id", userId)
-    .select("id")
-    .maybeSingle();
-
-  if (error) {
-    if (isMissingSchemaRelation(error.code, error.message)) {
-      return { updated: false, error: "Run migration 0008_project_validator.sql first." };
-    }
-    return { updated: false, error: "Failed to save validation report." };
+  patch: {
+    status?: ValidationStatus;
+    projectName?: string;
+    draftInput?: ProjectValidatorInput | null;
+    resolvedFixes?: string[];
   }
-  if (!data) return { updated: false, error: "Validation record not found." };
-  return { updated: true, error: null };
+): Promise<{ updated: boolean; updatedAt: string; error: string | null }> {
+  const updatedAt = new Date().toISOString();
+  const client = await getDbClient();
+  if (!client) return { updated: false, updatedAt, error: "Supabase client unavailable." };
+
+  const basePatch: Record<string, unknown> = { updated_at: updatedAt };
+  if (patch.status) basePatch.status = patch.status;
+  if (patch.projectName?.trim()) basePatch.project_name = patch.projectName.trim().slice(0, 100);
+
+  const extendedPatch: Record<string, unknown> = { ...basePatch };
+  if (patch.draftInput !== undefined) extendedPatch.draft_input = patch.draftInput;
+  if (patch.resolvedFixes !== undefined) extendedPatch.resolved_fixes = patch.resolvedFixes;
+
+  let { error } = await client
+    .from("project_validations")
+    .update(extendedPatch)
+    .eq("id", validationId)
+    .eq("user_id", userId);
+
+  if (error && isMissingColumnError(error.message)) {
+    if (Object.keys(basePatch).length <= 1) {
+      return { updated: true, updatedAt, error: null };
+    }
+    const retry = await client
+      .from("project_validations")
+      .update(basePatch)
+      .eq("id", validationId)
+      .eq("user_id", userId);
+    error = retry.error;
+  }
+
+  if (error) return { updated: false, updatedAt, error: error.message };
+  return { updated: true, updatedAt, error: null };
 }
 
 export async function deleteValidationRecord(
   userId: string,
   validationId: string
 ): Promise<{ deleted: boolean; error: string | null }> {
-  const client = getDbClient();
-  if (!client) return { deleted: false, error: "Supabase is not configured." };
+  const client = await getDbClient();
+  if (!client) return { deleted: false, error: "Supabase client unavailable." };
 
   const { error } = await client
     .from("project_validations")
@@ -419,11 +480,6 @@ export async function deleteValidationRecord(
     .eq("id", validationId)
     .eq("user_id", userId);
 
-  if (error) {
-    if (isMissingSchemaRelation(error.code, error.message)) {
-      return { deleted: false, error: "Run migration 0008_project_validator.sql first." };
-    }
-    return { deleted: false, error: "Failed to delete validation record." };
-  }
+  if (error) return { deleted: false, error: error.message };
   return { deleted: true, error: null };
 }

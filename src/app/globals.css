@@ -103,32 +103,6 @@
   --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
-[data-theme="day"] .hp-discovery-surface {
-  --background: #F7FBF8;
-  --surface-secondary: #F0F8F3;
-  --surface: #FFFFFF;
-  --surface-elevated: #E6F3EA;
-  --primary: #16845B;
-  --primary-hover: #116D4B;
-  --primary-foreground: #FFFFFF;
-  --accent-secondary: #24A875;
-  --accent-soft: #DDF4E7;
-  --nav-active-bg: #E4F4EA;
-  --foreground: #172B22;
-  --secondary-text: #607269;
-  --muted: #84948B;
-  --border: #DCE9DF;
-  --divider: #E8F0EA;
-  --input: #FFFFFF;
-  --focus-ring: #16845B;
-  --focus-ring-glow: rgba(22, 132, 91, 0.22);
-  --success: #16845B;
-  --wave-stroke-hero-soft: rgba(22, 132, 91, 0.16);
-  --wave-stroke-mid-1: rgba(36, 168, 117, 0.13);
-  --wave-stroke-mid-2: rgba(185, 217, 200, 0.34);
-  --shadow-card: 0 8px 24px rgba(23, 43, 34, 0.05);
-}
-
 @theme inline {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --color-bg-main: var(--background);

@@ -23,7 +23,6 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
   const state = useIdeaResults(initialPayload, initialSavedRecords, shouldAutoGenerate);
   const [filters, setFilters] = React.useState({ search: "", difficulty: "All", tech: "All", saved: "all", sort: "relevance" });
   const [detailIdea, setDetailIdea] = React.useState<DiscoveryIdea | null>(null);
-  const [comparedTitles, setComparedTitles] = React.useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = React.useState(false);
 
   const ideas = state.payload?.ideas ?? [];
@@ -46,19 +45,20 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
     return filters.sort === "title" ? [...list].sort((a, b) => a.title.localeCompare(b.title)) : list;
   }, [ideas, filters, isSavedTitle]);
 
-  const comparedIdeas = ideas.filter((i) => comparedTitles.includes(i.title));
+  const comparedIdeas = ideas.filter((i) => state.comparedTitles.includes(i.title));
   const getValidatorId = (title: string) => {
     const lower = title.toLowerCase();
     return state.payload?.validatorLinks?.[lower] ?? state.savedRecords.find((r) => r.idea.title.toLowerCase() === lower)?.validatorId ?? null;
   };
 
   return (
-    <div className="hp-discovery-surface relative mx-auto max-w-[1320px] space-y-6">
+    <div className="relative mx-auto max-w-[1320px] space-y-6">
       <DiscoveryPageBackdrop />
       <div className="relative z-10 space-y-6">
         <ResultsBriefBar
           brief={state.payload?.brief ?? null}
           rateLimit={state.rateLimit}
+          savedCount={state.savedRecords.length}
           isGenerating={state.isLoading}
           onEditRequirements={() => router.push("/project-builder/idea-generator")}
           onRegenerate={() => state.payload?.brief && void state.runGenerate(state.payload.brief)}
@@ -94,7 +94,7 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
               onSavedFilterChange={(saved) => setFilters((f) => ({ ...f, saved }))}
               onSortChange={(sort) => setFilters((f) => ({ ...f, sort }))}
               onOpenCompare={() => setIsCompareOpen(true)}
-              onClearCompare={() => setComparedTitles([])}
+              onClearCompare={state.clearCompare}
               onUndoSave={() => void state.handleUndoSave()}
               onDismissToast={state.dismissToast}
             />
@@ -111,12 +111,12 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
                     index={idx}
                     isSaved={isSavedTitle(idea.title)}
                     isSaving={state.savingTitle === idea.title}
-                    isCompared={comparedTitles.includes(idea.title)}
+                    isCompared={state.comparedTitles.includes(idea.title)}
                     isBusyAction={state.busyCardTitle === idea.title}
                     validatorId={getValidatorId(idea.title)}
                     onViewDetails={() => setDetailIdea(idea)}
                     onSave={() => void state.handleSave(idea)}
-                    onToggleCompare={() => setComparedTitles((cur) => (cur.includes(idea.title) ? cur.filter((t) => t !== idea.title) : [...cur.slice(-2), idea.title]))}
+                    onToggleCompare={() => state.toggleCompare(idea.title)}
                     onMoreLikeThis={() => void state.handleSingleIdeaAction("more_like_this", idea)}
                     onReplace={() => void state.handleSingleIdeaAction("replace", idea)}
                     onSendToValidator={() => state.sendToValidator(idea)}

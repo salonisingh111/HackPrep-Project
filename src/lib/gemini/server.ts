@@ -16,14 +16,14 @@ export const GEMINI_MODEL = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flas
 const GEMINI_MODEL_CHAIN = Array.from(
   new Set([
     GEMINI_MODEL,
-    "gemini-flash-latest",
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
     "gemini-3.5-flash",
     "gemini-3-flash-preview",
-    "gemini-3.1-flash-lite",
   ])
 );
 
-const PER_MODEL_TIMEOUT_MS = 22_000;
+const PER_MODEL_TIMEOUT_MS = 20_000;
 
 export interface GeminiConfigStatus {
   isConfigured: boolean;
@@ -87,7 +87,7 @@ export function createGeminiServerClient(): GoogleGenAI {
 
   const snapshot = getGeminiKeyPool().getSnapshot();
   const activeKey = keys[snapshot.activeIndex] ?? keys[0];
-  return new GoogleGenAI({ apiKey: activeKey });
+  return new GoogleGenAI({ apiKey: activeKey, httpOptions: { timeout: PER_MODEL_TIMEOUT_MS } });
 }
 
 /**
@@ -131,7 +131,7 @@ export async function runWithGeminiRotation<T>(
 
   const pool = getGeminiKeyPool();
   return pool.execute((apiKey) => {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: PER_MODEL_TIMEOUT_MS } });
     return runner(ai);
   });
 }

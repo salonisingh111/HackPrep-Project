@@ -4,9 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import type { SavedDiscoveryIdeaRecord } from "@/lib/idea-discovery/types";
 
+export type SavedMutationResult = { ok: boolean; error?: string };
+
 export function useSavedDiscoveryIdeas(
   records: SavedDiscoveryIdeaRecord[],
-  onDelete: (id: string) => Promise<boolean>
+  onDelete: (id: string) => Promise<SavedMutationResult>
 ) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -18,6 +20,28 @@ export function useSavedDiscoveryIdeas(
   const [isDeleting, setIsDeleting] = React.useState(false);
   const [creatingWorkspaceId, setCreatingWorkspaceId] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionSuccess, setActionSuccess] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let isCancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/idea-discovery/compare");
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          data?: { sourceType?: string; ideaIds?: string[] };
+        };
+        if (!isCancelled && json.data?.sourceType === "saved" && Array.isArray(json.data.ideaIds)) {
+          setComparedIds(json.data.ideaIds);
+        }
+      } catch {
+        // Ignore offline comparison fetch.
+      }
+    })();
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const filtered = React.useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -31,19 +55,32 @@ export function useSavedDiscoveryIdeas(
   const comparedIdeas = records.filter((r) => comparedIds.includes(r.id)).map((r) => r.idea);
 
   const toggleCompare = (id: string) => {
-    setComparedIds((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur.slice(-2), id]));
+    const nextIds = comparedIds.includes(id)
+      ? comparedIds.filter((x) => x !== id)
+      : [...comparedIds.slice(-2), id];
+    setComparedIds(nextIds);
+    const snapshot = records.filter((r) => nextIds.includes(r.id)).map((r) => r.idea);
+    void fetch("/api/idea-discovery/compare", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sourceType: "saved", ideaIds: nextIds, ideasSnapshot: snapshot }),
+    });
   };
 
   const confirmDelete = async () => {
     if (!deleteTarget) return;
+    setActionError(null);
+    setActionSuccess(null);
     setIsDeleting(true);
-    const ok = await onDelete(deleteTarget.id);
+    const res = await onDelete(deleteTarget.id);
     setIsDeleting(false);
-    if (ok) {
+    if (res.ok) {
+      const deletedTitle = deleteTarget.customTitle || deleteTarget.idea.title;
       setComparedIds((cur) => cur.filter((id) => id !== deleteTarget.id));
       setDeleteTarget(null);
+      setActionSuccess(`Deleted "${deletedTitle}" from Supabase.`);
     } else {
-      setActionError("Unable to delete saved idea. Please retry.");
+      setActionError(res.error ?? "Unable to delete saved idea. Please retry.");
     }
   };
 
@@ -90,6 +127,9 @@ export function useSavedDiscoveryIdeas(
     isDeleting,
     creatingWorkspaceId,
     actionError,
+    setActionError,
+    actionSuccess,
+    setActionSuccess,
     toggleCompare,
     confirmDelete,
     createWorkspace,

@@ -32,9 +32,9 @@ export function ImportIdeaModal({ isOpen, ideas, onSelect, onClose }: ImportIdea
   const filtered = q
     ? ideas.filter(
         (i) =>
-          i.projectName.toLowerCase().includes(q) ||
+          i.title.toLowerCase().includes(q) ||
           i.domain.toLowerCase().includes(q) ||
-          i.problemStatement.toLowerCase().includes(q)
+          i.problem.toLowerCase().includes(q)
       )
     : ideas;
 
@@ -89,13 +89,13 @@ export function ImportIdeaModal({ isOpen, ideas, onSelect, onClose }: ImportIdea
                 className="flex min-h-[44px] w-full flex-col gap-1.5 rounded-xl border border-border-main bg-bg-secondary/60 p-4 text-left transition-all duration-150 hover:border-accent-primary/50 hover:bg-bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-text-main">{item.projectName}</span>
+                  <span className="text-sm font-semibold text-text-main">{item.title}</span>
                   <span className="rounded-full border border-border-main bg-bg-card px-2.5 py-0.5 text-[11px] font-medium text-accent-primary">
-                    {item.sourceLabel}
+                    Saved Idea
                   </span>
                 </div>
                 <p className="line-clamp-2 text-xs text-text-secondary">
-                  {item.problemStatement || item.proposedSolution}
+                  {item.problem || item.solution}
                 </p>
                 <div className="flex flex-wrap gap-2 text-[11px] text-text-muted">
                   {item.domain && <span>Domain: {item.domain}</span>}

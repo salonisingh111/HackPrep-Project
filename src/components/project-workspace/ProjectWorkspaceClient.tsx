@@ -54,6 +54,13 @@ export function ProjectWorkspaceClient({ initialData }: { initialData: Workspace
               {initialData.projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           )}
+          {initialData.activeProject?.sourceBlueprintId && (
+            <Button asChild variant="secondary">
+              <Link href={`/project-builder/blueprint/${encodeURIComponent(initialData.activeProject.sourceBlueprintId)}`}>
+                View Linked Blueprint
+              </Link>
+            </Button>
+          )}
           <Button asChild variant="secondary"><Link href="/dashboard">Back to Dashboard</Link></Button>
         </div>
       </header>

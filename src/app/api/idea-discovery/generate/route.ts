@@ -60,8 +60,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const [exclusions, validatorLinks] = await Promise.all([
-      loadRecentIdeaExclusions(user.id, 15),
-      loadValidatorLinksByIdeaTitle(user.id),
+      loadRecentIdeaExclusions(user.id, 15).catch(() => []),
+      loadValidatorLinksByIdeaTitle(user.id).catch(() => ({})),
     ]);
 
     const { ideas } = await generateValidatedDiscoveryIdeas(
@@ -72,16 +72,23 @@ export async function POST(request: NextRequest) {
 
     const effectiveDomain = resolveEffectiveDomain(validation.data);
     const enrichedIdeas = ideas.map((idea) => ({ ...idea, domain: effectiveDomain }));
-    const requestId = await persistDiscoveryGeneration(user, validation.data, enrichedIdeas);
+    const persisted = await persistDiscoveryGeneration(user, validation.data, enrichedIdeas).catch(
+      (err: unknown) => ({
+        requestId: null,
+        ideas: enrichedIdeas,
+        warning: err instanceof Error ? err.message : "Failed to save generation history.",
+      })
+    );
 
     return NextResponse.json(
       {
         data: {
-          requestId,
+          requestId: persisted.requestId,
           brief: validation.data,
-          ideas: enrichedIdeas,
+          ideas: persisted.ideas,
           rateLimit: rate.meta,
           validatorLinks,
+          persistenceWarning: persisted.warning,
         },
         error: null,
       },

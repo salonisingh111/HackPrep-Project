@@ -50,7 +50,29 @@ export function useIdeaResults(
     initialPayload?.rateLimit ?? null
   );
   const [toastUndo, setToastUndo] = React.useState<{ id: string; title: string } | null>(null);
+  const [comparedTitles, setComparedTitles] = React.useState<string[]>([]);
   const hasTriggeredRef = React.useRef(false);
+
+  React.useEffect(() => {
+    let isCancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/idea-discovery/compare");
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          data?: { sourceType?: string; ideaIds?: string[] };
+        };
+        if (!isCancelled && json.data?.sourceType === "generated" && Array.isArray(json.data.ideaIds)) {
+          setComparedTitles(json.data.ideaIds);
+        }
+      } catch {
+        // Ignore offline restore.
+      }
+    })();
+    return () => {
+      isCancelled = true;
+    };
+  }, []);
 
   const runGenerate = React.useCallback(
     async (brief: IdeaDiscoveryBrief) => {
@@ -63,10 +85,19 @@ export function useIdeaResults(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(brief),
         });
-        const json = (await res.json()) as {
+        const rawText = await res.text();
+        let json: {
           data: DiscoverySessionPayload | { rateLimit?: DiscoveryRateLimitMeta } | null;
           error: string | null;
-        };
+        } = { data: null, error: null };
+        try {
+          json = JSON.parse(rawText) as typeof json;
+        } catch {
+          json = {
+            data: null,
+            error: `Server returned status ${res.status}. Please click Retry.`,
+          };
+        }
         if (json.data && "rateLimit" in json.data && json.data.rateLimit) {
           setRateLimit(json.data.rateLimit);
         }
@@ -75,6 +106,9 @@ export function useIdeaResults(
           return;
         }
         setPayload(json.data);
+        if (json.data.persistenceWarning) {
+          setInlineNotice(json.data.persistenceWarning);
+        }
         writeStorage(DISCOVERY_RESULTS_STORAGE_KEY, json.data);
         writeStorage(DISCOVERY_WIZARD_STORAGE_KEY, { step: 3, brief, pendingGenerate: false });
         if (json.data.requestId) {
@@ -121,18 +155,25 @@ export function useIdeaResults(
       const res = await fetch("/api/idea-discovery/saved", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idea, requestId: payload?.requestId ?? null, domain }),
+        body: JSON.stringify({
+          idea,
+          requestId: payload?.requestId ?? null,
+          generatedIdeaId: idea.generatedIdeaId ?? null,
+          teamSize: payload?.brief?.teamSize ?? "",
+          domain,
+        }),
       });
       const json = (await res.json()) as {
-        data: { record?: SavedDiscoveryIdeaRecord } | null;
+        data: { alreadySaved?: boolean; record?: SavedDiscoveryIdeaRecord } | null;
         error: string | null;
       };
       if (!res.ok || !json.data?.record) {
         setInlineNotice(json.error ?? "Failed to save idea.");
         return;
       }
-      setSavedRecords((cur) => [json.data!.record!, ...cur]);
-      setToastUndo({ id: json.data.record.id, title: idea.title });
+      const savedRec = json.data.record;
+      setSavedRecords((cur) => [savedRec, ...cur.filter((r) => r.id !== savedRec.id)]);
+      setToastUndo({ id: savedRec.id, title: idea.title });
     } catch {
       setInlineNotice("Network error while saving idea.");
     } finally {
@@ -144,8 +185,18 @@ export function useIdeaResults(
     if (!toastUndo) return;
     const target = toastUndo;
     setToastUndo(null);
+    const prev = savedRecords;
     setSavedRecords((cur) => cur.filter((r) => r.id !== target.id));
-    await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(target.id)}`, { method: "DELETE" });
+    try {
+      const res = await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(target.id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        setSavedRecords(prev);
+        setInlineNotice("Could not undo save in Supabase. Please retry.");
+      }
+    } catch {
+      setSavedRecords(prev);
+      setInlineNotice("Network error while undoing save.");
+    }
   };
 
   const handleSingleIdeaAction = async (mode: "more_like_this" | "replace", targetIdea: DiscoveryIdea) => {
@@ -226,6 +277,36 @@ export function useIdeaResults(
     }
   };
 
+  const persistCompareSelection = (titles: string[]) => {
+    const selectedIdeas = (payload?.ideas ?? []).filter((i) => titles.includes(i.title));
+    if (titles.length === 0) {
+      void fetch("/api/idea-discovery/compare", { method: "DELETE" });
+      return;
+    }
+    void fetch("/api/idea-discovery/compare", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sourceType: "generated",
+        ideaIds: titles,
+        ideasSnapshot: selectedIdeas,
+      }),
+    });
+  };
+
+  const toggleCompare = (title: string) => {
+    const next = comparedTitles.includes(title)
+      ? comparedTitles.filter((t) => t !== title)
+      : [...comparedTitles.slice(-2), title];
+    setComparedTitles(next);
+    persistCompareSelection(next);
+  };
+
+  const clearCompare = () => {
+    setComparedTitles([]);
+    persistCompareSelection([]);
+  };
+
   return {
     payload,
     savedRecords,
@@ -236,6 +317,9 @@ export function useIdeaResults(
     busyCardTitle,
     rateLimit,
     toastUndo,
+    comparedTitles,
+    toggleCompare,
+    clearCompare,
     dismissToast: () => setToastUndo(null),
     dismissNotice: () => setInlineNotice(null),
     runGenerate,

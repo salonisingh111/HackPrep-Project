@@ -60,16 +60,16 @@ export function exportDiscoveryIdeaAsPdf(idea: DiscoveryIdea, domainLabel?: stri
   <meta charset="utf-8" />
   <title>${escapeHtml(idea.title)} — HackPrep Idea Brief</title>
   <style>
-    body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #172B22; margin: 36px; line-height: 1.55; }
+    body { font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; color: #101828; margin: 36px; line-height: 1.55; }
     .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #DDF4E7; color: #116D4B; border: 1px solid #B7E4CC; font-weight: 600; }
+    .badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: #F2F4F7; color: #101828; border: 1px solid #EAECF0; font-weight: 600; }
     h1 { font-size: 24px; margin: 0 0 8px; }
-    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #16845B; margin: 20px 0 6px; border-bottom: 1px solid #DCE9DF; padding-bottom: 4px; }
-    p, li { font-size: 13px; color: #2D3F36; margin: 4px 0; }
+    h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #DC6D04; margin: 20px 0 6px; border-bottom: 1px solid #EAECF0; padding-bottom: 4px; }
+    p, li { font-size: 13px; color: #344054; margin: 4px 0; }
     ul { margin: 6px 0 0 18px; padding: 0; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .box { background: #F7FBF8; border: 1px solid #DCE9DF; border-radius: 10px; padding: 12px; margin-top: 10px; }
-    .footer { margin-top: 28px; font-size: 11px; color: #607269; border-top: 1px solid #DCE9DF; padding-top: 10px; }
+    .box { background: #F9FAFB; border: 1px solid #EAECF0; border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .footer { margin-top: 28px; font-size: 11px; color: #667085; border-top: 1px solid #EAECF0; padding-top: 10px; }
     @media print { body { margin: 20px; } }
   </style>
 </head>

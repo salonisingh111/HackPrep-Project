@@ -7,6 +7,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 interface DeleteIdeaDialogProps {
   ideaTitle: string | null;
   isDeleting: boolean;
+  titleText?: string;
+  confirmLabel?: string;
+  descriptionText?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
@@ -14,6 +17,9 @@ interface DeleteIdeaDialogProps {
 export function DeleteIdeaDialog({
   ideaTitle,
   isDeleting,
+  titleText = "Delete saved idea?",
+  confirmLabel = "Delete Permanently",
+  descriptionText,
   onCancel,
   onConfirm,
 }: DeleteIdeaDialogProps) {
@@ -23,11 +29,15 @@ export function DeleteIdeaDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold text-text-main">
             <AlertTriangle className="h-5 w-5 text-danger-text" aria-hidden="true" />
-            Delete saved idea?
+            {titleText}
           </DialogTitle>
         </DialogHeader>
         <p className="mt-2 text-xs leading-relaxed text-text-secondary">
-          This will permanently remove <strong className="text-text-main">{ideaTitle}</strong> from your saved ideas in Supabase.
+          {descriptionText ?? (
+            <>
+              This will permanently remove <strong className="text-text-main">{ideaTitle}</strong> from your saved ideas in Supabase.
+            </>
+          )}
         </p>
         <div className="mt-5 flex justify-end gap-2.5">
           <Button type="button" size="sm" variant="secondary" onClick={onCancel} disabled={isDeleting}>
@@ -40,7 +50,7 @@ export function DeleteIdeaDialog({
             disabled={isDeleting}
             className="bg-danger-text text-white hover:opacity-90"
           >
-            {isDeleting ? "Deleting..." : "Delete Permanently"}
+            {isDeleting ? "Processing..." : confirmLabel}
           </Button>
         </div>
       </DialogContent>

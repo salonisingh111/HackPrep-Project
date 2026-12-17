@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+
+export const dynamic = "force-dynamic";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import {
   loadDiscoveryDraft,
@@ -81,6 +83,7 @@ export default async function IdeaDiscoveryPage() {
           initialHistory={historyItems}
           profileSkills={skillSuggestions.personalSkills}
           teamSkillsByMember={skillSuggestions.teamSkillsByMember}
+          missingTables={savedRes.missingTables}
         />
       </Suspense>
     </AppShell>

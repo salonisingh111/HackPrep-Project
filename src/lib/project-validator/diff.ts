@@ -1,78 +1,103 @@
-import type { ProjectValidationReport } from "./types";
+import type {
+  ProjectValidationReport,
+  ReadinessCheckName,
+  ReadinessLevel,
+} from "./types";
 
-const LEVEL_NAMES: Record<1 | 2 | 3, string> = {
-  1: "Blocked or oversized",
-  2: "Workable with fixes",
-  3: "Ready",
+const CHECK_TITLES: Record<ReadinessCheckName, string> = {
+  problem_clarity: "Problem clarity",
+  scope_fit: "Scope fit",
+  skill_readiness: "Skill readiness",
+  risk_control: "Risk control",
 };
 
-export interface StructuredRevisionDiff {
-  summary: string[];
-  readinessChanges: string[];
-  riskChanges: string[];
-  featureChanges: string[];
+function formatLevel(level: ReadinessLevel): string {
+  if (level === null) return "Not assessed";
+  return `Level ${level}`;
 }
 
+export interface StructuredRevisionDiff {
+  verdictChanged: boolean;
+  readinessMoved: string[];
+  resolvedFixes: string[];
+  addedFixes: string[];
+  featuresChanged: string[];
+  risksChanged: string[];
+  changedCheckNames: string[];
+}
+
+/**
+ * Computes structured revision-to-revision changes for the "What changed" panel.
+ */
 export function computeStructuredRevisionDiff(
   prevReport: ProjectValidationReport,
   nextReport: ProjectValidationReport
 ): StructuredRevisionDiff {
-  const readinessChanges: string[] = [];
-  const riskChanges: string[] = [];
-  const featureChanges: string[] = [];
-
-  if (prevReport.verdict.label !== nextReport.verdict.label) {
-    readinessChanges.push(`Verdict updated: "${prevReport.verdict.label}" -> "${nextReport.verdict.label}".`);
-  }
+  const readinessMoved: string[] = [];
+  const changedCheckNames: string[] = [];
 
   for (const nextCheck of nextReport.readiness_checks) {
     const prevCheck = prevReport.readiness_checks.find((c) => c.name === nextCheck.name);
-    if (!prevCheck) continue;
-    if (prevCheck.level !== nextCheck.level) {
-      readinessChanges.push(
-        `${nextCheck.name.replace("_", " ")}: level ${prevCheck.level} (${LEVEL_NAMES[prevCheck.level]}) -> level ${nextCheck.level} (${LEVEL_NAMES[nextCheck.level]}).`
+    if (prevCheck && prevCheck.level !== nextCheck.level) {
+      readinessMoved.push(
+        `${CHECK_TITLES[nextCheck.name]} moved from ${formatLevel(prevCheck.level)} (${prevCheck.label}) to ${formatLevel(nextCheck.level)} (${nextCheck.label}).`
       );
+      changedCheckNames.push(nextCheck.name);
     }
   }
 
-  const prevRiskTitles = new Set(prevReport.risks.map((r) => r.title.toLowerCase()));
-  const nextRiskTitles = new Set(nextReport.risks.map((r) => r.title.toLowerCase()));
-  for (const r of nextReport.risks) {
-    if (!prevRiskTitles.has(r.title.toLowerCase())) {
-      riskChanges.push(`Added risk: ${r.title}`);
-    } else {
-      const old = prevReport.risks.find((p) => p.title.toLowerCase() === r.title.toLowerCase());
-      if (old && old.impact !== r.impact) {
-        riskChanges.push(`${r.title} impact: ${old.impact} -> ${r.impact}`);
-      }
-    }
-  }
-  for (const r of prevReport.risks) {
-    if (!nextRiskTitles.has(r.title.toLowerCase())) {
-      riskChanges.push(`Resolved risk: ${r.title}`);
-    }
-  }
+  const prevFixes = new Set(prevReport.fix_items.map((f) => f.title.toLowerCase()));
+  const nextFixes = new Set(nextReport.fix_items.map((f) => f.title.toLowerCase()));
 
-  const prevMust = new Set(prevReport.features.must_have.map((f) => f.toLowerCase()));
-  const nextMust = new Set(nextReport.features.must_have.map((f) => f.toLowerCase()));
-  for (const f of nextReport.features.must_have) {
-    if (!prevMust.has(f.toLowerCase())) featureChanges.push(`Added to MVP: ${f}`);
-  }
-  for (const f of prevReport.features.must_have) {
-    if (!nextMust.has(f.toLowerCase())) featureChanges.push(`Deferred/removed from MVP: ${f}`);
-  }
+  const resolvedFixes = prevReport.fix_items
+    .map((f) => f.title)
+    .filter((f) => !nextFixes.has(f.toLowerCase()));
+  const addedFixes = nextReport.fix_items
+    .map((f) => f.title)
+    .filter((f) => !prevFixes.has(f.toLowerCase()));
 
-  const summary = [...readinessChanges, ...riskChanges, ...featureChanges];
-  if (summary.length === 0) {
-    summary.push("Revalidated with updated draft; readiness levels, risks, and MVP features held steady.");
-  }
+  const prevMust = new Set(prevReport.features.must_have.map((f) => f.title.toLowerCase()));
+  const featuresChanged = nextReport.features.must_have
+    .map((f) => f.title)
+    .filter((f) => !prevMust.has(f.toLowerCase()))
+    .map((f) => `Added must-have feature: ${f}`);
 
-  return { summary, readinessChanges, riskChanges, featureChanges };
+  const prevRisks = new Set(prevReport.risks.map((r) => r.title.toLowerCase()));
+  const nextRisks = new Set(nextReport.risks.map((r) => r.title.toLowerCase()));
+  const risksChanged = [
+    ...nextReport.risks
+      .filter((r) => !prevRisks.has(r.title.toLowerCase()))
+      .map((r) => `New risk flagged: ${r.title}`),
+    ...prevReport.risks
+      .filter((r) => !nextRisks.has(r.title.toLowerCase()))
+      .map((r) => `Risk resolved: ${r.title}`),
+  ];
+
+  return {
+    verdictChanged: prevReport.verdict.label !== nextReport.verdict.label,
+    readinessMoved,
+    resolvedFixes,
+    addedFixes,
+    featuresChanged,
+    risksChanged,
+    changedCheckNames,
+  };
 }
 
 export function summarizeRevisionChanges(
   prevReport: ProjectValidationReport,
   nextReport: ProjectValidationReport
 ): string[] {
-  return computeStructuredRevisionDiff(prevReport, nextReport).summary;
+  const diff = computeStructuredRevisionDiff(prevReport, nextReport);
+  const items = [
+    diff.verdictChanged
+      ? `Verdict updated from "${prevReport.verdict.label}" to "${nextReport.verdict.label}".`
+      : null,
+    ...diff.readinessMoved,
+    ...diff.resolvedFixes.map((f) => `Resolved fix: ${f}`),
+    ...diff.featuresChanged,
+    ...diff.risksChanged.slice(0, 3),
+  ].filter((v): v is string => Boolean(v));
+
+  return items.length > 0 ? items : ["Report revalidated against updated project details."];
 }

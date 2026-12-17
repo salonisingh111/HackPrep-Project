@@ -52,6 +52,14 @@ function mapIdeaFromRow(row: Record<string, unknown>, domainHint = ""): Discover
         : [],
       relevanceReason: String(raw.relevanceReason ?? ""),
       domain: typeof raw.domain === "string" && raw.domain ? raw.domain : domainHint || undefined,
+      generatedIdeaId:
+        row.generated_idea_id
+          ? String(row.generated_idea_id)
+          : row.request_id && row.id
+            ? String(row.id)
+            : typeof raw.generatedIdeaId === "string"
+              ? raw.generatedIdeaId
+              : undefined,
     };
   }
 
@@ -254,35 +262,84 @@ export async function saveDiscoveryDraft(
   if (!client) return { saved: false, updatedAt: null, error: "Supabase is not configured." };
 
   await ensureUserProfile(client, user);
+  const normalized = normalizeDiscoveryBrief(brief);
+  const effectiveDomain = normalized.domain === "Other" ? normalized.customDomain.trim() : normalized.domain;
+  const effectiveTime = normalized.availableTime === "Custom" ? normalized.customTime.trim() : normalized.availableTime;
   const updatedAt = new Date().toISOString();
-  const { error } = await client.from("idea_discovery_drafts").upsert(
+
+  let { error } = await client.from("idea_discovery_drafts").upsert(
     {
       user_id: user.id,
       current_step: step,
-      brief: normalizeDiscoveryBrief(brief),
+      brief: normalized,
+      selected_domain: effectiveDomain,
+      problem_context: normalized.problemStatement,
+      difficulty: normalized.difficulty,
+      available_time: effectiveTime,
+      team_size: normalized.teamSize,
+      selected_technologies: normalized.preferredTechnologies,
+      additional_requirements: normalized.additionalRequirements,
+      idea_count: normalized.ideaCount,
       updated_at: updatedAt,
     },
     { onConflict: "user_id" }
   );
+
+  if (error && isMissingColumnError(error.code, error.message)) {
+    const fallback = await client.from("idea_discovery_drafts").upsert(
+      { user_id: user.id, current_step: step, brief: normalized, updated_at: updatedAt },
+      { onConflict: "user_id" }
+    );
+    error = fallback.error;
+  }
 
   if (error) {
     if (isMissingSchemaRelation(error.code, error.message)) {
       return {
         saved: false,
         updatedAt: null,
-        error: "Run migration 0009_idea_discovery_enhancements.sql to enable database draft sync.",
+        error: "Database table idea_discovery_drafts is missing. Complete Supabase database setup.",
       };
     }
-    return { saved: false, updatedAt: null, error: "Failed to save draft." };
+    return { saved: false, updatedAt: null, error: error.message || "Failed to save draft." };
   }
   return { saved: true, updatedAt };
 }
 
-export async function deleteDiscoveryDraft(userId: string): Promise<boolean> {
+export async function deleteDiscoveryDraft(userId: string): Promise<{ deleted: boolean; error?: string }> {
   const client = getDbClient();
-  if (!client) return false;
+  if (!client) return { deleted: false, error: "Supabase is not configured." };
   const { error } = await client.from("idea_discovery_drafts").delete().eq("user_id", userId);
-  return !error;
+  if (error) {
+    if (isMissingSchemaRelation(error.code, error.message)) {
+      return { deleted: false, error: "Database table idea_discovery_drafts is missing." };
+    }
+    return { deleted: false, error: error.message };
+  }
+  return { deleted: true };
+}
+
+export async function deleteDiscoveryHistoryRun(
+  userId: string,
+  requestId: string
+): Promise<{ deleted: boolean; notFound?: boolean; error?: string }> {
+  const client = getDbClient();
+  if (!client) return { deleted: false, error: "Supabase is not configured." };
+  const { data, error } = await client
+    .from("idea_requests")
+    .delete()
+    .eq("id", requestId)
+    .eq("user_id", userId)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    if (isMissingSchemaRelation(error.code, error.message)) {
+      return { deleted: false, error: "Database table idea_requests is missing." };
+    }
+    return { deleted: false, error: error.message };
+  }
+  if (!data) return { deleted: false, notFound: true, error: "History entry not found." };
+  return { deleted: true };
 }
 
 export async function loadRecentIdeaExclusions(
@@ -316,9 +373,15 @@ export async function persistDiscoveryGeneration(
   user: { id: string; email: string; fullName: string },
   brief: IdeaDiscoveryBrief,
   ideas: DiscoveryIdea[]
-): Promise<string | null> {
+): Promise<{
+  requestId: string | null;
+  ideas: DiscoveryIdea[];
+  warning: string | null;
+}> {
   const client = getDbClient();
-  if (!client) return null;
+  if (!client) {
+    return { requestId: null, ideas, warning: "Supabase client is not configured." };
+  }
 
   await ensureUserProfile(client, user);
   const fullPayload = {
@@ -335,6 +398,7 @@ export async function persistDiscoveryGeneration(
     preferred_technologies: brief.preferredTechnologies,
     additional_requirements: brief.additionalRequirements,
     idea_count: brief.ideaCount,
+    status: "completed",
   };
 
   let { data: reqRow, error: reqErr } = await client
@@ -363,18 +427,41 @@ export async function persistDiscoveryGeneration(
     reqErr = fallbackRes.error;
   }
 
-  if (reqErr || !reqRow) return null;
+  if (reqErr || !reqRow) {
+    const warning =
+      reqErr && isMissingSchemaRelation(reqErr.code, reqErr.message)
+        ? "Supabase tables are not created yet. Run supabase/FULL_SETUP_SQL_EDITOR.sql in Supabase SQL Editor to enable saving and history."
+        : `Could not persist generation session: ${reqErr?.message ?? "database error"}`;
+    return { requestId: null, ideas, warning };
+  }
   const requestId = String(reqRow.id);
 
-  await client.from("generated_ideas").insert(
-    ideas.map((idea) => ({
-      request_id: requestId,
-      user_id: user.id,
-      idea: { ...idea, domain: fullPayload.domain },
-    }))
-  );
+  const { data: insertedRows, error: genErr } = await client
+    .from("generated_ideas")
+    .insert(
+      ideas.map((idea) => ({
+        request_id: requestId,
+        user_id: user.id,
+        idea: { ...idea, domain: fullPayload.domain },
+      }))
+    )
+    .select("id");
 
-  return requestId;
+  if (genErr) {
+    return {
+      requestId,
+      ideas,
+      warning: `Session recorded, but generated ideas insert failed: ${genErr.message}`,
+    };
+  }
+
+  const enrichedIdeas = ideas.map((idea, idx) => ({
+    ...idea,
+    domain: fullPayload.domain,
+    generatedIdeaId: insertedRows?.[idx]?.id ? String(insertedRows[idx].id) : undefined,
+  }));
+
+  return { requestId, ideas: enrichedIdeas, warning: null };
 }
 
 export async function persistSingleIdeaChange(params: {
@@ -383,17 +470,22 @@ export async function persistSingleIdeaChange(params: {
   mode: "more_like_this" | "replace";
   previousTitle: string;
   newIdea: DiscoveryIdea;
-}): Promise<void> {
+}): Promise<{ generatedIdeaId?: string; warning: string | null }> {
   const client = getDbClient();
-  if (!client || !params.requestId) return;
+  if (!client || !params.requestId) return { warning: null };
 
   if (params.mode === "more_like_this") {
-    await client.from("generated_ideas").insert({
-      request_id: params.requestId,
-      user_id: params.userId,
-      idea: params.newIdea,
-    });
-    return;
+    const { data, error } = await client
+      .from("generated_ideas")
+      .insert({
+        request_id: params.requestId,
+        user_id: params.userId,
+        idea: params.newIdea,
+      })
+      .select("id")
+      .single();
+    if (error) return { warning: `Could not save new idea to session: ${error.message}` };
+    return { generatedIdeaId: data?.id ? String(data.id) : undefined, warning: null };
   }
 
   const { data: rows } = await client
@@ -408,18 +500,26 @@ export async function persistSingleIdeaChange(params: {
   }) as { id?: string } | undefined;
 
   if (match?.id) {
-    await client
+    const { error } = await client
       .from("generated_ideas")
       .update({ idea: params.newIdea })
       .eq("id", match.id)
       .eq("user_id", params.userId);
-  } else {
-    await client.from("generated_ideas").insert({
+    if (error) return { warning: `Could not update replaced idea in session: ${error.message}` };
+    return { generatedIdeaId: match.id, warning: null };
+  }
+
+  const { data, error } = await client
+    .from("generated_ideas")
+    .insert({
       request_id: params.requestId,
       user_id: params.userId,
       idea: params.newIdea,
-    });
-  }
+    })
+    .select("id")
+    .single();
+  if (error) return { warning: `Could not persist replacement idea: ${error.message}` };
+  return { generatedIdeaId: data?.id ? String(data.id) : undefined, warning: null };
 }
 
 export async function loadValidatorLinksByIdeaTitle(
@@ -489,12 +589,24 @@ export async function loadDiscoveryHistory(
   const client = getDbClient();
   if (!client) return [];
 
-  const { data: reqRows, error: reqErr } = await client
+  let { data: reqRows, error: reqErr } = await client
     .from("idea_requests")
     .select("*")
     .eq("user_id", userId)
+    .eq("status", "completed")
     .order("created_at", { ascending: false })
     .limit(limit);
+
+  if (reqErr && isMissingColumnError(reqErr.code, reqErr.message)) {
+    const fallback = await client
+      .from("idea_requests")
+      .select("*")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    reqRows = fallback.data;
+    reqErr = fallback.error;
+  }
 
   if (reqErr || !Array.isArray(reqRows) || reqRows.length === 0) return [];
   const reqIds = reqRows.map((r) => String((r as { id: string }).id));
@@ -534,6 +646,7 @@ export async function loadDiscoveryHistory(
 export async function loadSavedDiscoveryIdeas(userId: string): Promise<{
   records: SavedDiscoveryIdeaRecord[];
   missingTables: string[];
+  error?: string;
 }> {
   const client = getDbClient();
   if (!client) return { records: [], missingTables: ["supabase_env_not_configured"] };
@@ -547,7 +660,7 @@ export async function loadSavedDiscoveryIdeas(userId: string): Promise<{
     if (isMissingSchemaRelation(savedRes.error.code, savedRes.error.message)) {
       return { records: [], missingTables: ["saved_ideas"] };
     }
-    return { records: [], missingTables: [] };
+    return { records: [], missingTables: [], error: savedRes.error.message };
   }
 
   const records: SavedDiscoveryIdeaRecord[] = [];
@@ -561,12 +674,21 @@ export async function loadSavedDiscoveryIdeas(userId: string): Promise<{
         ? row.validator_id
         : validatorLinks[`id:${id}`] ?? validatorLinks[titleKey] ?? null;
 
+    const status =
+      row.status === "validated" || row.status === "archived"
+        ? row.status
+        : validatorId
+          ? "validated"
+          : "saved";
+
     records.push({
       id,
       requestId: row.request_id ? String(row.request_id) : null,
+      generatedIdeaId: row.generated_idea_id ? String(row.generated_idea_id) : null,
       customTitle: typeof row.custom_title === "string" && row.custom_title.trim() ? row.custom_title.trim() : null,
       domain: String(row.domain ?? mapped.domain ?? ""),
       validatorId,
+      status,
       idea: mapped,
       createdAt: String(row.created_at),
     });
@@ -595,9 +717,11 @@ export async function loadSavedDiscoveryIdeaById(
   return {
     id: String(row.id),
     requestId: row.request_id ? String(row.request_id) : null,
+    generatedIdeaId: row.generated_idea_id ? String(row.generated_idea_id) : null,
     customTitle: typeof row.custom_title === "string" && row.custom_title.trim() ? row.custom_title.trim() : null,
     domain: String(row.domain ?? mapped.domain ?? ""),
     validatorId: row.validator_id ? String(row.validator_id) : null,
+    status: row.status === "validated" || row.status === "archived" ? row.status : "saved",
     idea: mapped,
     createdAt: String(row.created_at),
   };

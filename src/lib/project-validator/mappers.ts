@@ -1,101 +1,114 @@
-import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
-import type { GeneratedIdea } from "@/lib/project-builder/idea-types";
-import { saveIdeaHandoff } from "@/lib/project-builder/handoff";
+import type { DiscoveryIdea, IdeaDiscoveryBrief } from "@/lib/idea-discovery/types";
 import type {
   ImportableDiscoveryIdea,
-  ProjectValidationReport,
   ProjectValidatorInput,
+  ValidatorFixItem,
 } from "./types";
 
-export const VALIDATOR_DRAFT_STORAGE_KEY = "hackprep_validator_draft_v2";
+export const VALIDATOR_IMPORT_STORAGE_KEY = "hackprep_validator_import_v1";
+export const BLUEPRINT_HANDOFF_STORAGE_KEY = "hackprep_blueprint_handoff_v1";
+
+/** Maps an Idea Discovery idea + brief cleanly into Project Validator inputs. */
+export function mapDiscoveryIdeaToInput(
+  idea: DiscoveryIdea,
+  sourceIdeaId: string | null = null,
+  brief?: Partial<IdeaDiscoveryBrief>
+): ProjectValidatorInput {
+  const domain =
+    brief?.domain === "Other" && brief.customDomain?.trim()
+      ? brief.customDomain.trim()
+      : brief?.domain?.trim() || "Open Innovation";
+  const developmentTime =
+    brief?.availableTime === "Custom" && brief.customTime?.trim()
+      ? brief.customTime.trim()
+      : brief?.availableTime?.trim() || idea.estimatedTime || "2 Weeks";
+
+  return {
+    sourceIdeaId,
+    sourceIdeaTitle: idea.title,
+    projectName: idea.title,
+    domain,
+    problemStatement: idea.problem,
+    proposedSolution: idea.solution,
+    targetUsers: Array.isArray(idea.targetUsers) ? idea.targetUsers.join(", ") : "",
+    teamSize: brief?.teamSize?.trim() || "2 Members",
+    developmentTime,
+    techStack: Array.isArray(idea.techStack) ? idea.techStack : [],
+    teamSkills: Array.isArray(brief?.teamSkills) ? brief.teamSkills : [],
+    judgingCriteria: brief?.additionalRequirements ?? "",
+  };
+}
+
+export function mapImportableToInput(idea: ImportableDiscoveryIdea): ProjectValidatorInput {
+  return {
+    sourceIdeaId: idea.id,
+    sourceIdeaTitle: idea.title,
+    projectName: idea.title,
+    domain: idea.domain || "Open Innovation",
+    problemStatement: idea.problem || idea.concept,
+    proposedSolution: idea.solution,
+    targetUsers: idea.targetUsers.join(", "),
+    teamSize: idea.teamSize || "2 Members",
+    developmentTime: idea.availableTime || "2 Weeks",
+    techStack: idea.techStack,
+    teamSkills: [],
+    judgingCriteria: idea.additionalRequirements ?? "",
+  };
+}
 
 export function isValidatorInputComplete(input: ProjectValidatorInput): boolean {
-  return (
+  return Boolean(
     input.projectName.trim().length >= 2 &&
-    input.domain.trim().length > 0 &&
-    input.problemStatement.trim().length >= 10 &&
-    input.proposedSolution.trim().length >= 10 &&
-    input.teamSize.trim().length > 0 &&
-    input.developmentTime.trim().length > 0
+      input.domain.trim().length >= 2 &&
+      input.problemStatement.trim().length >= 10 &&
+      input.proposedSolution.trim().length >= 10 &&
+      input.teamSize.trim().length >= 1 &&
+      input.developmentTime.trim().length >= 1
   );
 }
 
-export type ValidatorHandoffIdea = DiscoveryIdea & {
-  teamSizeHint?: string;
-  availableTimeHint?: string;
-  teamSkillsHint?: string[];
-};
-
-export function mapDiscoveryIdeaToInput(
-  idea: ValidatorHandoffIdea,
-  sourceId: string | null = null,
-  domainHint = ""
-): ProjectValidatorInput {
-  return {
-    projectName: idea.title,
-    domain: idea.domain || domainHint || "Open Innovation",
-    problemStatement: idea.problem,
-    proposedSolution: idea.solution,
-    teamSize: idea.teamSizeHint ?? "",
-    developmentTime: idea.availableTimeHint || idea.estimatedTime || idea.scope || "",
-    targetUsers: idea.targetUsers.join(", "),
-    techStack: idea.techStack,
-    teamSkills: Array.isArray(idea.teamSkillsHint) ? idea.teamSkillsHint : [],
-    judgingCriteria: idea.relevanceReason || "",
-    sourceIdeaId: sourceId,
-  };
+/** Validates structured input field lengths with clear per-field messages. */
+export function getValidatorInputErrors(
+  input: ProjectValidatorInput
+): Partial<Record<keyof ProjectValidatorInput, string>> {
+  const errors: Partial<Record<keyof ProjectValidatorInput, string>> = {};
+  if (input.projectName.trim().length < 2) {
+    errors.projectName = "Enter a project name (at least 2 characters).";
+  }
+  if (input.domain.trim().length < 2) {
+    errors.domain = "Select a project domain or enter a custom one.";
+  }
+  if (input.problemStatement.trim().length < 10) {
+    errors.problemStatement = "Describe the problem in at least 10 characters.";
+  }
+  if (input.proposedSolution.trim().length < 10) {
+    errors.proposedSolution = "Describe your proposed solution in at least 10 characters.";
+  }
+  if (!input.teamSize.trim()) {
+    errors.teamSize = "Select your team size.";
+  }
+  if (!input.developmentTime.trim()) {
+    errors.developmentTime = "Select or enter your available development time.";
+  }
+  return errors;
 }
 
-export function mapImportableToInput(item: ImportableDiscoveryIdea): ProjectValidatorInput {
-  return {
-    projectName: item.projectName,
-    domain: item.domain || "Open Innovation",
-    problemStatement: item.problemStatement,
-    proposedSolution: item.proposedSolution,
-    teamSize: item.teamSize,
-    developmentTime: item.developmentTime,
-    targetUsers: item.targetUsers,
-    techStack: item.techStack,
-    teamSkills: [],
-    judgingCriteria: "",
-    sourceIdeaId: item.id,
-  };
+export function handoffValidatedIdeaToBlueprint(input: ProjectValidatorInput, validationId: string | null) {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.setItem(
+      BLUEPRINT_HANDOFF_STORAGE_KEY,
+      JSON.stringify({ validationId, input, handedOffAt: new Date().toISOString() })
+    );
+  } catch {
+    // Storage full or unavailable
+  }
 }
 
-export function handoffValidatedIdeaToBlueprint(
-  input: ProjectValidatorInput,
-  report: ProjectValidationReport
-) {
-  const highestLevel = Math.min(...report.readiness_checks.map((c) => c.level));
-  const generatedShape: GeneratedIdea = {
-    title: input.projectName,
-    tagline: `${input.domain} · ${report.verdict.label}`,
-    description: report.overview.summary,
-    problemStatement: input.problemStatement,
-    proposedSolution: input.proposedSolution,
-    targetUsers: input.targetUsers || report.idea_analysis.target_users,
-    features: report.features.must_have,
-    techStack: input.techStack,
-    difficulty: highestLevel === 1 ? "Advanced" : highestLevel === 2 ? "Intermediate" : "Beginner",
-    estimatedScope: input.developmentTime,
-    whyUseful: report.verdict.what_works,
-    requiredSkills: report.skills.required,
-    mvp: report.features.mvp_summary,
-    technicalChallenges: report.risks.map((r) => `${r.title}: ${r.mitigation}`),
-    futureImprovements: report.features.postpone_or_remove,
-  };
-
-  saveIdeaHandoff(generatedShape, "technical-blueprint");
-}
-
-export function extractChecklistItems(report: ProjectValidationReport): string[] {
-  const raw = [
-    report.verdict.fix_first,
-    ...report.idea_analysis.improvements,
-    ...report.idea_analysis.missing_information,
-    ...report.recommendations.improvements,
-  ]
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return Array.from(new Set(raw)).slice(0, 6);
+export function getCriticalOpenFixCount(
+  fixItems: ValidatorFixItem[],
+  resolvedFixes: string[]
+): number {
+  const resolved = new Set(resolvedFixes);
+  return fixItems.filter((f) => f.priority === "critical" && !resolved.has(f.title)).length;
 }
