@@ -233,6 +233,26 @@ html.hp-theme-transition *::after {
   100% { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
+@keyframes hp-ring-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes hp-dot-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+@keyframes hp-loader-fade {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes hp-page-rise {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
 .hp-wave-slow { animation: wave-drift-slow 40s linear infinite; will-change: transform; }
 .hp-wave-medium { animation: wave-drift-medium 28s linear infinite; will-change: transform; }
 .hp-wave-fast { animation: wave-drift-fast 20s linear infinite; will-change: transform; }
@@ -247,6 +267,10 @@ html.hp-theme-transition *::after {
 .hp-pulse-ring { animation: hp-pulse-ring 2.8s ease-out infinite; }
 .hp-changed-flash { animation: hp-changed-flash 1500ms ease-out both; }
 .hp-toast-in { animation: hp-toast-in 240ms ease-out both; }
+.hp-ring-spin { transform-origin: center; animation: hp-ring-spin 1s linear infinite; will-change: transform; }
+.hp-loader-overlay { animation: hp-loader-fade 150ms ease-out both; }
+.hp-page-rise { animation: hp-page-rise 300ms ease-out both; }
+.hp-reduced-dots { display: none; }
 .hp-section-reveal { opacity: 0; transform: translate3d(0, 16px, 0); transition: opacity 500ms ease-out, transform 500ms ease-out; }
 .hp-section-reveal[data-visible="true"] { opacity: 1; transform: translate3d(0, 0, 0); }
 .hp-accordion-grid { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 250ms ease-in-out; }
@@ -276,8 +300,20 @@ html.hp-theme-transition *::after {
   .hp-seg-grow,
   .hp-pulse-ring,
   .hp-changed-flash,
-  .hp-toast-in {
+  .hp-toast-in,
+  .hp-ring-spin,
+  .hp-loader-overlay,
+  .hp-page-rise {
     animation: none !important;
+  }
+  .hp-reduced-dots {
+    display: inline-flex !important;
+  }
+  .hp-reduced-dot-1 { opacity: 0.9; }
+  .hp-reduced-dot-2 { opacity: 0.6; }
+  .hp-reduced-dot-3 { opacity: 0.35; }
+  .hp-loader-overlay {
+    backdrop-filter: none !important;
   }
   .hp-section-reveal {
     opacity: 1 !important;

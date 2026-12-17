@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { ArrowRight, BookmarkCheck, Loader2, RefreshCw } from "lucide-react";
 import type { ValidationStatus } from "@/lib/project-validator/types";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,9 @@ interface ValidatorActionBarProps {
   isReadOnly?: boolean;
   isSavingReport: boolean;
   isRevalidating: boolean;
+  isTransitioning?: boolean;
   isPulsing: boolean;
+  continueBtnRef?: React.RefObject<HTMLButtonElement | null>;
   onSaveReport: () => void;
   onRevalidate: () => void;
   onContinueClick: () => void;
@@ -25,7 +28,9 @@ export function ValidatorActionBar({
   isReadOnly = false,
   isSavingReport,
   isRevalidating,
+  isTransitioning = false,
   isPulsing,
+  continueBtnRef,
   onSaveReport,
   onRevalidate,
   onContinueClick,
@@ -48,52 +53,36 @@ export function ValidatorActionBar({
       </div>
 
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={isSavingReport || isReadOnly}
-          onClick={onSaveReport}
-          className="active:scale-[0.97]"
-        >
+        <Button type="button" variant="secondary" disabled={isSavingReport || isReadOnly || isTransitioning} onClick={onSaveReport} className="active:scale-[0.97]">
           {isSavingReport ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving...
-            </>
+            <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving...</>
           ) : (
-            <>
-              <BookmarkCheck className="h-4 w-4" aria-hidden="true" />{" "}
-              {status === "saved" ? `Saved at ${savedTime}` : "Save report"}
-            </>
+            <><BookmarkCheck className="h-4 w-4" aria-hidden="true" /> {status === "saved" ? `Saved at ${savedTime}` : "Save report"}</>
           )}
         </Button>
 
         <span title={!hasDraftChanges ? "No changes to revalidate yet" : undefined}>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={isRevalidating || !hasDraftChanges || isReadOnly}
-            onClick={onRevalidate}
-            className="w-full active:scale-[0.97] sm:w-auto"
-          >
+          <Button type="button" variant="secondary" disabled={isRevalidating || !hasDraftChanges || isReadOnly || isTransitioning} onClick={onRevalidate} className="w-full active:scale-[0.97] sm:w-auto">
             {isRevalidating ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Revalidating...
-              </>
+              <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Revalidating...</>
             ) : (
-              <>
-                <RefreshCw className="h-4 w-4" aria-hidden="true" /> Revalidate
-              </>
+              <><RefreshCw className="h-4 w-4" aria-hidden="true" /> Revalidate</>
             )}
           </Button>
         </span>
 
         <Button
+          ref={continueBtnRef}
           type="button"
+          disabled={isTransitioning}
           onClick={onContinueClick}
-          className={cn("active:scale-[0.97]", isPulsing && "hp-pulse-ring")}
+          className={cn("active:scale-[0.97]", isPulsing && !isTransitioning && "hp-pulse-ring")}
         >
-          Continue to Technical Blueprint
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {isTransitioning ? (
+            <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Opening...</>
+          ) : (
+            <>Continue to Technical Blueprint <ArrowRight className="h-4 w-4" aria-hidden="true" /></>
+          )}
         </Button>
       </div>
     </footer>

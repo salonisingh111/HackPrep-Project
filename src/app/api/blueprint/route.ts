@@ -18,6 +18,10 @@ export async function GET(req: NextRequest) {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ data: null, error: "Authentication required." }, { status: 401 });
 
+  if (req.nextUrl.searchParams.get("probe") === "1") {
+    return NextResponse.json({ data: { ok: true }, error: null });
+  }
+
   const id = req.nextUrl.searchParams.get("id");
   if (id) {
     const one = await loadBlueprintById(user.id, id);

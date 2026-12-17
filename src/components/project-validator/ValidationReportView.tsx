@@ -10,7 +10,7 @@ import type {
   ValidationStatus,
   ValidatorFixItem,
 } from "@/lib/project-validator/types";
-import { BlueprintConfirmModal } from "./BlueprintConfirmModal";
+import { BlueprintTransitionModals } from "./BlueprintTransitionModals";
 import { JudgingCriteriaSection } from "./JudgingCriteriaSection";
 import { ReportExportBar } from "./ReportExportBar";
 import { ValidatorActionBar } from "./ValidatorActionBar";
@@ -24,6 +24,22 @@ import { ValidatorSectionThreeFour } from "./ValidatorSectionThreeFour";
 import { ValidatorToast } from "./ValidatorToast";
 import { ValidatorVerdictPanel } from "./ValidatorVerdictPanel";
 import { ValidatorWorkflowStrip } from "./ValidatorWorkflowStrip";
+
+export interface TransitionControls {
+  triggerBtnRef: React.RefObject<HTMLButtonElement | null>;
+  isLoaderOpen: boolean;
+  isTransitioning: boolean;
+  stageText: string;
+  isSlow: boolean;
+  errorMsg: string | null;
+  isUnsavedPromptOpen: boolean;
+  setIsUnsavedPromptOpen: (open: boolean) => void;
+  requestContinue: () => void;
+  executeTransition: (shouldSaveDraft: boolean) => Promise<void>;
+  cancelTransition: () => void;
+  retryTransition: () => void;
+  dismissError: () => void;
+}
 
 interface ValidationReportViewProps {
   input: ProjectValidatorInput;
@@ -42,6 +58,7 @@ interface ValidationReportViewProps {
   isRevalidating: boolean;
   toastMessage: string | null;
   undoBannerText: string | null;
+  transition: TransitionControls;
   onSelectRevision: (rev: number) => void;
   onDismissWhatChanged: () => void;
   onEditDetails: (focusField?: keyof ProjectValidatorInput) => void;
@@ -53,7 +70,6 @@ interface ValidationReportViewProps {
   onSaveTeamSkills: (skills: string[]) => void;
   onSaveReport: () => void;
   onRevalidate: () => void;
-  onContinueToBlueprint: () => void;
   onShowToast: (msg: string) => void;
 }
 
@@ -66,16 +82,14 @@ export function ValidationReportView(props: ValidationReportViewProps) {
     const stop = () => setHasInteracted(true);
     window.addEventListener("pointerdown", stop, { once: true });
     window.addEventListener("keydown", stop, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", stop);
-      window.removeEventListener("keydown", stop);
-    };
+    return () => { window.removeEventListener("pointerdown", stop); window.removeEventListener("keydown", stop); };
   }, [hasInteracted]);
 
   const isReadOnly = props.viewedRevision !== props.latestRevision;
   const criticalOpen = getCriticalOpenFixCount(props.report.fix_items, props.resolvedFixes);
   const openFixCount = props.report.fix_items.filter((f) => !props.resolvedFixes.includes(f.title)).length;
   const hasJudging = props.report.judging_criteria_check.length > 0 && Boolean(props.input.judgingCriteria.trim());
+  const { transition } = props;
 
   return (
     <div id="validation-report" className="mx-auto max-w-[1160px] space-y-6">
@@ -112,13 +126,16 @@ export function ValidationReportView(props: ValidationReportViewProps) {
       <ValidatorActionBar
         status={props.status} updatedAt={props.updatedAt} draftChangeCount={props.draftChangeCount}
         isReadOnly={isReadOnly} isSavingReport={props.isSavingReport} isRevalidating={props.isRevalidating}
-        isPulsing={!hasInteracted && openFixCount === 0} onSaveReport={props.onSaveReport}
-        onRevalidate={props.onRevalidate} onContinueClick={() => (criticalOpen > 0 ? setIsConfirmOpen(true) : props.onContinueToBlueprint())}
+        isTransitioning={transition.isTransitioning} isPulsing={!hasInteracted && openFixCount === 0}
+        continueBtnRef={transition.triggerBtnRef} onSaveReport={props.onSaveReport} onRevalidate={props.onRevalidate}
+        onContinueClick={() => { if (!transition.isTransitioning) { if (criticalOpen > 0) setIsConfirmOpen(true); else transition.requestContinue(); } }}
       />
-      <BlueprintConfirmModal
-        isOpen={isConfirmOpen} criticalFixCount={criticalOpen} openFixCount={openFixCount}
+      <BlueprintTransitionModals
+        isConfirmOpen={isConfirmOpen} criticalOpen={criticalOpen} openFixCount={openFixCount}
+        draftChangeCount={props.draftChangeCount} transition={transition}
+        onCloseConfirm={() => setIsConfirmOpen(false)}
         onReviewFixes={() => { setIsConfirmOpen(false); document.getElementById("fix-checklist-heading")?.scrollIntoView({ behavior: "smooth" }); }}
-        onConfirmContinue={() => { setIsConfirmOpen(false); props.onContinueToBlueprint(); }}
+        onConfirmContinue={() => { setIsConfirmOpen(false); transition.requestContinue(); }}
       />
       <ValidatorToast message={props.toastMessage} />
     </div>

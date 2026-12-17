@@ -93,12 +93,29 @@ export function getValidatorInputErrors(
   return errors;
 }
 
-export function handoffValidatedIdeaToBlueprint(input: ProjectValidatorInput, validationId: string | null) {
+export function handoffValidatedIdeaToBlueprint(
+  input: ProjectValidatorInput,
+  validationId: string | null,
+  extra?: {
+    revision?: number;
+    mvpScope?: string;
+    feasibilityNotes?: string[];
+    risks?: string[];
+  }
+) {
   if (typeof window === "undefined") return;
   try {
     sessionStorage.setItem(
       BLUEPRINT_HANDOFF_STORAGE_KEY,
-      JSON.stringify({ validationId, input, handedOffAt: new Date().toISOString() })
+      JSON.stringify({
+        validationId,
+        input,
+        revision: extra?.revision ?? null,
+        mvpScope: extra?.mvpScope ?? "",
+        feasibilityNotes: extra?.feasibilityNotes ?? [],
+        risks: extra?.risks ?? [],
+        handedOffAt: new Date().toISOString(),
+      })
     );
   } catch {
     // Storage full or unavailable

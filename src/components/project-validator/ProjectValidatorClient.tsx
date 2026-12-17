@@ -105,6 +105,7 @@ export function ProjectValidatorClient({
             isRevalidating={state.isSubmitting}
             toastMessage={state.toastMessage}
             undoBannerText={state.undoBannerText}
+            transition={state.transition}
             onSelectRevision={state.setViewedRevision}
             onDismissWhatChanged={() => state.setShowWhatChanged(false)}
             onEditDetails={(field) => { state.setFocusField(field ?? null); state.setViewMode("input"); }}
@@ -116,7 +117,6 @@ export function ProjectValidatorClient({
             onSaveTeamSkills={state.handleSaveTeamSkillsInline}
             onSaveReport={() => void state.handleSaveReport()}
             onRevalidate={() => void state.runValidation(true)}
-            onContinueToBlueprint={state.continueToBlueprint}
             onShowToast={state.showToast}
           />
         ) : (

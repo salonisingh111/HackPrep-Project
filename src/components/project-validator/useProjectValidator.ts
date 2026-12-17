@@ -4,11 +4,11 @@ import { useRouter } from "next/navigation";
 import * as React from "react";
 import type { StructuredRevisionDiff } from "@/lib/project-validator/diff";
 import {
-  handoffValidatedIdeaToBlueprint,
   isValidatorInputComplete,
   mapImportableToInput,
   VALIDATOR_IMPORT_STORAGE_KEY,
 } from "@/lib/project-validator/mappers";
+import { useBlueprintTransition } from "./useBlueprintTransition";
 import {
   countInputDifferences,
   readLocalValidatorDraft,
@@ -460,6 +460,22 @@ export function useProjectValidator({
   const displayedInput =
     viewedRevision !== revision && displayedRevisionEntry ? displayedRevisionEntry.inputSnapshot : input;
 
+  const transition = useBlueprintTransition({
+    activeRecordId,
+    revision,
+    input,
+    report,
+    resolvedFixes,
+    draftChangeCount,
+    onPersistedValidation: (nextTime) => {
+      setStatus("saved");
+      setUpdatedAt(nextTime);
+      setHistory((prev) =>
+        prev.map((r) => (r.id === activeRecordId ? { ...r, status: "saved", updatedAt: nextTime } : r))
+      );
+    },
+  });
+
   return {
     nameRef,
     activeTab,
@@ -510,13 +526,6 @@ export function useProjectValidator({
     handleSaveReport,
     handleRenameRecord,
     handleDeleteRecord,
-    continueToBlueprint: () => {
-      handoffValidatedIdeaToBlueprint(input, activeRecordId);
-      router.push(
-        activeRecordId
-          ? `/project-builder/blueprint/new?from=${encodeURIComponent(activeRecordId)}`
-          : "/project-builder/blueprint/new"
-      );
-    },
+    transition,
   };
 }

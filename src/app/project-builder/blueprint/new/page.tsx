@@ -19,18 +19,30 @@ export default async function NewBlueprintPage({ searchParams }: NewBlueprintPag
 
   let initialContext = EMPTY_BLUEPRINT_CONTEXT;
   let isImported = false;
+  let importError: string | null = null;
 
   if (params.from) {
-    const valRes = await loadValidationById(user.id, params.from);
-    if (valRes.record) {
-      initialContext = mapValidationToBlueprintContext(valRes.record);
-      isImported = true;
+    try {
+      const valRes = await loadValidationById(user.id, params.from);
+      if (valRes.record) {
+        initialContext = mapValidationToBlueprintContext(valRes.record);
+        isImported = true;
+      } else if (valRes.errorType && valRes.errorType !== "not_found") {
+        importError = valRes.errorMessage ?? "Unable to load validation details from Supabase.";
+      }
+    } catch {
+      importError = "Unexpected error while loading your validation report.";
     }
   }
 
   return (
     <AppShell pageTitle="Create Technical Blueprint" userName={displayName} userEmail={user.email}>
-      <BlueprintNewClient initialContext={initialContext} isImported={isImported} />
+      <BlueprintNewClient
+        initialContext={initialContext}
+        isImported={isImported}
+        fromValidationId={params.from ?? null}
+        importError={importError}
+      />
     </AppShell>
   );
 }
