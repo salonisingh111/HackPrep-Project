@@ -40,27 +40,41 @@ export function useDiscoveryWizard(params: {
     setSavedRecords(params.initialSavedRecords);
   }, [params.initialSavedRecords]);
 
+  const reloadSavedIdeas = React.useCallback(async () => {
+    setIsLoadingSaved(true);
+    setSavedLoadError(null);
+    try {
+      const res = await fetch("/api/idea-discovery/saved");
+      const json = (await res.json().catch(() => ({}))) as {
+        data?: { records?: SavedDiscoveryIdeaRecord[]; missingTables?: string[]; error?: string };
+        error?: string | null;
+      };
+      if (!res.ok) {
+        setSavedLoadError(json.error ?? "Unable to load saved ideas from Supabase.");
+        return;
+      }
+      if (json.data?.missingTables && json.data.missingTables.length > 0) {
+        setSavedLoadError(`Supabase table missing (${json.data.missingTables.join(", ")}). Run supabase/FULL_SETUP_SQL_EDITOR.sql.`);
+        return;
+      }
+      if (json.data?.error) {
+        setSavedLoadError(json.data.error);
+        return;
+      }
+      if (Array.isArray(json.data?.records)) {
+        setSavedRecords(json.data.records);
+      }
+    } catch {
+      setSavedLoadError("Network error while fetching saved ideas from Supabase.");
+    } finally {
+      setIsLoadingSaved(false);
+    }
+  }, []);
+
   React.useEffect(() => {
     if (activeTab !== "saved") return;
-    let isCancelled = false;
-    void (async () => {
-      try {
-        const res = await fetch("/api/idea-discovery/saved");
-        if (!res.ok) return;
-        const json = (await res.json()) as {
-          data?: { records?: SavedDiscoveryIdeaRecord[] };
-        };
-        if (!isCancelled && Array.isArray(json.data?.records)) {
-          setSavedRecords(json.data.records);
-        }
-      } catch {
-        // Keep current records if offline.
-      }
-    })();
-    return () => {
-      isCancelled = true;
-    };
-  }, [activeTab]);
+    void reloadSavedIdeas();
+  }, [activeTab, reloadSavedIdeas]);
 
   const urlStep = Number(searchParams.get("step"));
   const [step, setStep] = React.useState<1 | 2 | 3>(
@@ -75,6 +89,8 @@ export function useDiscoveryWizard(params: {
   );
   const [savedRecords, setSavedRecords] = React.useState(params.initialSavedRecords);
   const [historyItems, setHistoryItems] = React.useState(params.initialHistory);
+  const [isLoadingSaved, setIsLoadingSaved] = React.useState(false);
+  const [savedLoadError, setSavedLoadError] = React.useState<string | null>(null);
   const [isResetDialogOpen, setIsResetDialogOpen] = React.useState(false);
   const [isResetting, setIsResetting] = React.useState(false);
   const [draftStatus, setDraftStatus] = React.useState<DraftSaveStatus>("idle");
@@ -252,6 +268,9 @@ export function useDiscoveryWizard(params: {
     step,
     brief,
     savedRecords,
+    isLoadingSaved,
+    savedLoadError,
+    reloadSavedIdeas,
     historyItems,
     draftStatus,
     validationError,

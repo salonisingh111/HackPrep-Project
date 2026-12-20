@@ -23,7 +23,6 @@ import { ValidatorSectionOneTwo } from "./ValidatorSectionOneTwo";
 import { ValidatorSectionThreeFour } from "./ValidatorSectionThreeFour";
 import { ValidatorToast } from "./ValidatorToast";
 import { ValidatorVerdictPanel } from "./ValidatorVerdictPanel";
-import { ValidatorWorkflowStrip } from "./ValidatorWorkflowStrip";
 
 export interface TransitionControls {
   triggerBtnRef: React.RefObject<HTMLButtonElement | null>;
@@ -93,8 +92,7 @@ export function ValidationReportView(props: ValidationReportViewProps) {
 
   return (
     <div id="validation-report" className="mx-auto max-w-[1160px] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ValidatorWorkflowStrip hasFixesDone={openFixCount === 0} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <ReportExportBar input={props.input} report={props.report} revision={props.viewedRevision} onNotify={props.onShowToast} />
       </div>
       <ValidatorBriefStrip

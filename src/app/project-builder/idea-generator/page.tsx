@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import {
+  checkIdeaDiscoveryDatabase,
   loadDiscoveryDraft,
   loadDiscoveryHistory,
   loadDiscoverySkillSuggestions,
@@ -32,12 +33,13 @@ export default async function IdeaDiscoveryPage() {
   if (!user) redirect("/?redirectTo=%2Fproject-builder%2Fidea-generator");
 
   const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
-  const [settings, skillSuggestions, draftRes, savedRes, historyItems] = await Promise.all([
+  const [settings, skillSuggestions, draftRes, savedRes, historyItems, dbHealth] = await Promise.all([
     loadUserSettings(user.id),
     loadDiscoverySkillSuggestions(user.id),
     loadDiscoveryDraft(user.id),
     loadSavedDiscoveryIdeas(user.id),
     loadDiscoveryHistory(user.id, 12),
+    checkIdeaDiscoveryDatabase(),
   ]);
 
   const ai = settings.aiPreferences;
@@ -83,7 +85,8 @@ export default async function IdeaDiscoveryPage() {
           initialHistory={historyItems}
           profileSkills={skillSuggestions.personalSkills}
           teamSkillsByMember={skillSuggestions.teamSkillsByMember}
-          missingTables={savedRes.missingTables}
+          missingTables={dbHealth.missingTables}
+          databaseError={dbHealth.databaseError ?? savedRes.error ?? null}
         />
       </Suspense>
     </AppShell>

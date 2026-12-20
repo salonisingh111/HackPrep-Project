@@ -47,7 +47,7 @@ export function useSavedDiscoveryIdeas(
     const q = searchQuery.trim().toLowerCase();
     return records.filter((rec) => {
       const diffOk = difficultyFilter === "All" || rec.idea.difficulty === difficultyFilter;
-      const haystack = `${rec.customTitle ?? ""} ${rec.idea.title} ${rec.idea.concept} ${rec.domain} ${rec.idea.techStack.join(" ")}`.toLowerCase();
+      const haystack = `${rec.customTitle ?? ""} ${rec.idea.title} ${rec.idea.problem} ${rec.idea.solution} ${rec.idea.concept} ${rec.domain} ${rec.idea.techStack.join(" ")}`.toLowerCase();
       return diffOk && (!q || haystack.includes(q));
     });
   }, [records, searchQuery, difficultyFilter]);

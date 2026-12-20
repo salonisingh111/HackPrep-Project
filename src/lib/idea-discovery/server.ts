@@ -261,7 +261,14 @@ export async function saveDiscoveryDraft(
   const client = getDbClient();
   if (!client) return { saved: false, updatedAt: null, error: "Supabase is not configured." };
 
-  await ensureUserProfile(client, user);
+  const ensured = await ensureUserProfile(client, user);
+  if (!ensured) {
+    return {
+      saved: false,
+      updatedAt: null,
+      error: "Database table user_profiles is missing or inaccessible. Run supabase/FULL_SETUP_SQL_EDITOR.sql in Supabase SQL Editor.",
+    };
+  }
   const normalized = normalizeDiscoveryBrief(brief);
   const effectiveDomain = normalized.domain === "Other" ? normalized.customDomain.trim() : normalized.domain;
   const effectiveTime = normalized.availableTime === "Custom" ? normalized.customTime.trim() : normalized.availableTime;
@@ -383,7 +390,14 @@ export async function persistDiscoveryGeneration(
     return { requestId: null, ideas, warning: "Supabase client is not configured." };
   }
 
-  await ensureUserProfile(client, user);
+  const ensured = await ensureUserProfile(client, user);
+  if (!ensured) {
+    return {
+      requestId: null,
+      ideas,
+      warning: "Database table user_profiles is missing or inaccessible. Run supabase/FULL_SETUP_SQL_EDITOR.sql in Supabase SQL Editor.",
+    };
+  }
   const fullPayload = {
     user_id: user.id,
     domain: brief.domain === "Other" ? brief.customDomain.trim() || "Other" : brief.domain,
@@ -641,6 +655,54 @@ export async function loadDiscoveryHistory(
       ideaTitles,
     };
   });
+}
+
+export async function checkIdeaDiscoveryDatabase(): Promise<{
+  isConfigured: boolean;
+  missingTables: string[];
+  databaseError: string | null;
+}> {
+  const client = getDbClient();
+  if (!client) {
+    return {
+      isConfigured: false,
+      missingTables: ["supabase_env_not_configured"],
+      databaseError: "Supabase environment variables are missing on the server.",
+    };
+  }
+
+  const requiredTables = [
+    "user_profiles",
+    "idea_requests",
+    "generated_ideas",
+    "saved_ideas",
+    "idea_discovery_drafts",
+  ] as const;
+
+  const checks = await Promise.all(
+    requiredTables.map(async (table) => {
+      const { error } = await client.from(table).select("*").limit(1);
+      return { table, error };
+    })
+  );
+
+  const missingTables: string[] = [];
+  let permissionError: string | null = null;
+
+  for (const { table, error } of checks) {
+    if (!error) continue;
+    if (isMissingSchemaRelation(error.code, error.message)) {
+      missingTables.push(table);
+    } else if (!permissionError) {
+      permissionError = `${table}: ${error.message}`;
+    }
+  }
+
+  return {
+    isConfigured: true,
+    missingTables,
+    databaseError: permissionError,
+  };
 }
 
 export async function loadSavedDiscoveryIdeas(userId: string): Promise<{

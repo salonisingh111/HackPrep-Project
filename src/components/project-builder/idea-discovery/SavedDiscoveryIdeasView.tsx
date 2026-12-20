@@ -1,6 +1,6 @@
 "use client";
 
-import { BookmarkCheck, CheckCircle2, Scale, Search } from "lucide-react";
+import { AlertTriangle, BookmarkCheck, CheckCircle2, RefreshCw, Scale, Search } from "lucide-react";
 import type { SavedDiscoveryIdeaRecord } from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,16 +12,16 @@ import { type SavedMutationResult, useSavedDiscoveryIdeas } from "./useSavedDisc
 
 interface SavedDiscoveryIdeasViewProps {
   records: SavedDiscoveryIdeaRecord[];
+  isLoading?: boolean;
+  loadError?: string | null;
+  onRetryLoad?: () => void;
   onRename: (id: string, customTitle: string) => Promise<SavedMutationResult>;
   onDelete: (id: string) => Promise<SavedMutationResult>;
   onStartDiscovery: () => void;
 }
 
 export function SavedDiscoveryIdeasView({
-  records,
-  onRename,
-  onDelete,
-  onStartDiscovery,
+  records, isLoading = false, loadError = null, onRetryLoad, onRename, onDelete, onStartDiscovery,
 }: SavedDiscoveryIdeasViewProps) {
   const s = useSavedDiscoveryIdeas(records, onDelete);
 
@@ -36,6 +36,31 @@ export function SavedDiscoveryIdeasView({
     s.setActionSuccess(`Renamed idea to "${title}".`);
     return true;
   };
+
+  if (isLoading && records.length === 0) {
+    return (
+      <div role="status" aria-live="polite" className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="h-56 animate-pulse rounded-2xl border border-border-main bg-bg-card p-6" />
+        ))}
+      </div>
+    );
+  }
+
+  if (loadError && records.length === 0) {
+    return (
+      <div role="alert" className="mx-auto max-w-[700px] rounded-2xl border border-danger-border bg-danger-bg p-8 text-center">
+        <AlertTriangle className="mx-auto mb-2.5 h-7 w-7 text-danger-text" aria-hidden="true" />
+        <h2 className="text-base font-semibold text-text-main">Unable to load saved ideas</h2>
+        <p className="mx-auto mt-1 max-w-md text-xs text-danger-text">{loadError}</p>
+        {onRetryLoad && (
+          <Button type="button" size="sm" className="mt-4" onClick={onRetryLoad}>
+            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Retry
+          </Button>
+        )}
+      </div>
+    );
+  }
 
   if (records.length === 0) {
     return (
@@ -92,15 +117,10 @@ export function SavedDiscoveryIdeasView({
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {s.filtered.map((rec) => (
             <SavedIdeaCard
-              key={rec.id}
-              record={rec}
-              isCompared={s.comparedIds.includes(rec.id)}
-              isBusyWorkspace={s.creatingWorkspaceId === rec.id}
-              onRename={handleRename}
-              onViewDetails={() => s.setDetailRecord(rec)}
-              onToggleCompare={() => s.toggleCompare(rec.id)}
-              onRequestDelete={() => s.setDeleteTarget(rec)}
-              onCreateWorkspace={() => void s.createWorkspace(rec)}
+              key={rec.id} record={rec} isCompared={s.comparedIds.includes(rec.id)}
+              isBusyWorkspace={s.creatingWorkspaceId === rec.id} onRename={handleRename}
+              onViewDetails={() => s.setDetailRecord(rec)} onToggleCompare={() => s.toggleCompare(rec.id)}
+              onRequestDelete={() => s.setDeleteTarget(rec)} onCreateWorkspace={() => void s.createWorkspace(rec)}
             />
           ))}
         </div>
@@ -108,18 +128,11 @@ export function SavedDiscoveryIdeasView({
 
       <DeleteIdeaDialog
         ideaTitle={s.deleteTarget ? s.deleteTarget.customTitle || s.deleteTarget.idea.title : null}
-        isDeleting={s.isDeleting}
-        onCancel={() => s.setDeleteTarget(null)}
-        onConfirm={() => void s.confirmDelete()}
+        isDeleting={s.isDeleting} onCancel={() => s.setDeleteTarget(null)} onConfirm={() => void s.confirmDelete()}
       />
-
       <IdeaDetailDrawer
-        idea={s.detailRecord?.idea ?? null}
-        domainLabel={s.detailRecord?.domain}
-        isSaved
-        isSaving={false}
-        onClose={() => s.setDetailRecord(null)}
-        onSave={() => undefined}
+        idea={s.detailRecord?.idea ?? null} domainLabel={s.detailRecord?.domain} isSaved isSaving={false}
+        onClose={() => s.setDetailRecord(null)} onSave={() => undefined}
         onEditRequirements={() => s.router.push("/project-builder/idea-generator")}
         onSendToValidator={() => s.detailRecord && s.router.push(`/project-builder/validator?ideaId=${encodeURIComponent(s.detailRecord.id)}`)}
         onCreateWorkspace={s.detailRecord ? () => void s.createWorkspace(s.detailRecord!) : undefined}

@@ -28,6 +28,7 @@ interface IdeaDiscoveryWizardClientProps {
   profileSkills: string[];
   teamSkillsByMember: { memberName: string; skills: string[] }[];
   missingTables?: string[];
+  databaseError?: string | null;
 }
 
 export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps) {
@@ -47,16 +48,23 @@ export function IdeaDiscoveryWizardClient(props: IdeaDiscoveryWizardClientProps)
           onReset={() => wizard.setIsResetDialogOpen(true)}
         />
 
-        {props.missingTables && props.missingTables.length > 0 && (
+        {props.missingTables && props.missingTables.length > 0 ? (
           <div role="alert" className="rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-xs text-warning-text">
             <strong>Database setup required:</strong> Supabase tables ({props.missingTables.join(", ")}) are missing in your Supabase project. Run{" "}
             <code className="font-mono font-semibold">supabase/FULL_SETUP_SQL_EDITOR.sql</code> once in Supabase SQL Editor to persist saved ideas, drafts, and history.
           </div>
-        )}
+        ) : props.databaseError ? (
+          <div role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-3 text-xs text-danger-text">
+            <strong>Database connection error:</strong> {props.databaseError}
+          </div>
+        ) : null}
 
         {wizard.activeTab === "saved" ? (
           <SavedDiscoveryIdeasView
             records={wizard.savedRecords}
+            isLoading={wizard.isLoadingSaved}
+            loadError={wizard.savedLoadError}
+            onRetryLoad={wizard.reloadSavedIdeas}
             onRename={wizard.handleRenameSaved}
             onDelete={wizard.handleDeleteSaved}
             onStartDiscovery={() => wizard.setActiveTab("wizard")}

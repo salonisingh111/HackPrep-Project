@@ -53,14 +53,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ data: null, error: "Supabase is not configured." }, { status: 503 });
   }
 
-  await ensureUserProfile(client, user);
-
-  const { data: existingRows, error: dupCheckError } = await client
+  const { data: userSavedRows, error: dupCheckError } = await client
     .from("saved_ideas")
     .select("*")
     .eq("user_id", user.id)
-    .ilike("title", idea.title)
-    .limit(1);
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   if (dupCheckError && isMissingSchemaRelation(dupCheckError.code, dupCheckError.message)) {
     return NextResponse.json(
@@ -72,9 +70,37 @@ export async function POST(request: NextRequest) {
       { status: 503 }
     );
   }
+  if (dupCheckError) {
+    return NextResponse.json(
+      { data: null, error: `Unable to query saved_ideas: ${dupCheckError.message}` },
+      { status: 500 }
+    );
+  }
 
-  if (Array.isArray(existingRows) && existingRows.length > 0) {
-    const existing = existingRows[0] as Record<string, unknown>;
+  const profileOk = await ensureUserProfile(client, user);
+  if (!profileOk) {
+    return NextResponse.json(
+      {
+        data: null,
+        error: "Could not verify user_profiles record in Supabase. Run supabase/FULL_SETUP_SQL_EDITOR.sql first.",
+      },
+      { status: 503 }
+    );
+  }
+
+  const normalizedTitle = idea.title.trim().toLowerCase();
+  const existing = (Array.isArray(userSavedRows) ? userSavedRows : []).find((r) => {
+    const rec = r as Record<string, unknown>;
+    if (generatedIdeaId && rec.generated_idea_id && String(rec.generated_idea_id) === generatedIdeaId) {
+      return true;
+    }
+    const rowTitle = String(rec.title ?? (rec.idea as { title?: string } | null)?.title ?? "")
+      .trim()
+      .toLowerCase();
+    return rowTitle === normalizedTitle;
+  }) as Record<string, unknown> | undefined;
+
+  if (existing) {
     return NextResponse.json(
       {
         data: {

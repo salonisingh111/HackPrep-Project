@@ -65,9 +65,16 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
         />
 
         {state.inlineNotice && (
-          <div role="alert" className="flex items-center justify-between rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">
             <span>{state.inlineNotice}</span>
-            <button type="button" onClick={state.dismissNotice} className="font-semibold underline">Dismiss</button>
+            <div className="flex items-center gap-3">
+              {state.failedSaveIdea && (
+                <button type="button" onClick={() => state.failedSaveIdea && void state.handleSave(state.failedSaveIdea)} className="font-semibold underline">
+                  Retry save
+                </button>
+              )}
+              <button type="button" onClick={state.dismissNotice} className="font-semibold underline">Dismiss</button>
+            </div>
           </div>
         )}
 
@@ -105,18 +112,11 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {filteredIdeas.map((idea, idx) => (
                   <DiscoveryIdeaCard
-                    key={idea.title}
-                    idea={idea}
-                    domainLabel={domainLabel}
-                    index={idx}
-                    isSaved={isSavedTitle(idea.title)}
-                    isSaving={state.savingTitle === idea.title}
-                    isCompared={state.comparedTitles.includes(idea.title)}
-                    isBusyAction={state.busyCardTitle === idea.title}
-                    validatorId={getValidatorId(idea.title)}
-                    onViewDetails={() => setDetailIdea(idea)}
-                    onSave={() => void state.handleSave(idea)}
-                    onToggleCompare={() => state.toggleCompare(idea.title)}
+                    key={idea.title} idea={idea} domainLabel={domainLabel} index={idx}
+                    isSaved={isSavedTitle(idea.title)} isSaving={state.savingTitle === idea.title}
+                    isCompared={state.comparedTitles.includes(idea.title)} isBusyAction={state.busyCardTitle === idea.title}
+                    validatorId={getValidatorId(idea.title)} onViewDetails={() => setDetailIdea(idea)}
+                    onSave={() => void state.handleSave(idea)} onToggleCompare={() => state.toggleCompare(idea.title)}
                     onMoreLikeThis={() => void state.handleSingleIdeaAction("more_like_this", idea)}
                     onReplace={() => void state.handleSingleIdeaAction("replace", idea)}
                     onSendToValidator={() => state.sendToValidator(idea)}

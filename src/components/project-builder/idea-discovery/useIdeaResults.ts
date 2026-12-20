@@ -50,8 +50,10 @@ export function useIdeaResults(
     initialPayload?.rateLimit ?? null
   );
   const [toastUndo, setToastUndo] = React.useState<{ id: string; title: string } | null>(null);
+  const [failedSaveIdea, setFailedSaveIdea] = React.useState<DiscoveryIdea | null>(null);
   const [comparedTitles, setComparedTitles] = React.useState<string[]>([]);
   const hasTriggeredRef = React.useRef(false);
+  const savingLockRef = React.useRef(new Set<string>());
 
   React.useEffect(() => {
     let isCancelled = false;
@@ -148,8 +150,12 @@ export function useIdeaResults(
   }, [initialPayload, shouldAutoGenerate, runGenerate]);
 
   const handleSave = async (idea: DiscoveryIdea) => {
+    const key = idea.title.trim().toLowerCase();
+    if (savingLockRef.current.has(key)) return;
+    savingLockRef.current.add(key);
     setSavingTitle(idea.title);
     setInlineNotice(null);
+    setFailedSaveIdea(null);
     try {
       const domain = payload?.brief ? resolveEffectiveDomain(payload.brief) : idea.domain ?? "";
       const res = await fetch("/api/idea-discovery/saved", {
@@ -168,15 +174,20 @@ export function useIdeaResults(
         error: string | null;
       };
       if (!res.ok || !json.data?.record) {
+        setFailedSaveIdea(idea);
         setInlineNotice(json.error ?? "Failed to save idea.");
         return;
       }
       const savedRec = json.data.record;
       setSavedRecords((cur) => [savedRec, ...cur.filter((r) => r.id !== savedRec.id)]);
-      setToastUndo({ id: savedRec.id, title: idea.title });
+      if (!json.data.alreadySaved) {
+        setToastUndo({ id: savedRec.id, title: idea.title });
+      }
     } catch {
+      setFailedSaveIdea(idea);
       setInlineNotice("Network error while saving idea.");
     } finally {
+      savingLockRef.current.delete(key);
       setSavingTitle(null);
     }
   };
@@ -317,11 +328,12 @@ export function useIdeaResults(
     busyCardTitle,
     rateLimit,
     toastUndo,
+    failedSaveIdea,
     comparedTitles,
     toggleCompare,
     clearCompare,
     dismissToast: () => setToastUndo(null),
-    dismissNotice: () => setInlineNotice(null),
+    dismissNotice: () => { setInlineNotice(null); setFailedSaveIdea(null); },
     runGenerate,
     handleSave,
     handleUndoSave,
