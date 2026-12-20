@@ -45,12 +45,35 @@ function escapeHtml(text: string): string {
     .replaceAll("'", "&#039;");
 }
 
+export async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof window === "undefined") return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below.
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export function exportDiscoveryIdeaAsPdf(idea: DiscoveryIdea, domainLabel?: string): boolean {
   if (typeof window === "undefined") return false;
   const domain = idea.domain || domainLabel || "Project Idea";
-  const printWindow = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
-  if (!printWindow) return false;
-
   const listItems = (items: readonly string[]) =>
     items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
 
@@ -128,8 +151,31 @@ export function exportDiscoveryIdeaAsPdf(idea: DiscoveryIdea, domainLabel?: stri
 </body>
 </html>`;
 
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
+  const printWindow = window.open("", "_blank", "width=900,height=720");
+  if (printWindow) {
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.opener = null;
+    return true;
+  }
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      window.setTimeout(() => iframe.remove(), 1500);
+    }
+  };
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
   return true;
 }

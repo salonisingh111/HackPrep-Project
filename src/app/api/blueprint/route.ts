@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
+import { getDbClient, notifySaveStateChange } from "@/lib/notifications/server";
 import {
   deleteBlueprintRecord,
   loadBlueprintById,
@@ -60,6 +61,7 @@ export async function PATCH(req: NextRequest) {
     sectionStatus?: BlueprintSectionStatusMap;
     status?: BlueprintStatus;
     bumpRevision?: boolean;
+    notifySave?: boolean;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -88,6 +90,21 @@ export async function PATCH(req: NextRequest) {
   }
 
   const reloaded = await loadBlueprintById(user.id, body.blueprintId);
+  if (body.notifySave === true) {
+    const client = getDbClient();
+    if (client) {
+      await notifySaveStateChange({
+        client,
+        user,
+        action: "saved",
+        itemType: "Technical Blueprint",
+        itemTitle: reloaded.record?.projectContext.projectName ?? body.projectContext?.projectName ?? "Blueprint",
+        href: `/project-builder/blueprint/${encodeURIComponent(body.blueprintId)}`,
+        entityType: "project_blueprint",
+        entityId: body.blueprintId,
+      });
+    }
+  }
   return NextResponse.json({
     data: {
       updated: true,
@@ -109,6 +126,20 @@ export async function DELETE(req: NextRequest) {
   const res = await deleteBlueprintRecord(user.id, id);
   if (!res.deleted) {
     return NextResponse.json({ data: null, error: res.error ?? "Delete failed." }, { status: 500 });
+  }
+
+  const client = getDbClient();
+  if (client) {
+    await notifySaveStateChange({
+      client,
+      user,
+      action: "unsaved",
+      itemType: "Technical Blueprint",
+      itemTitle: res.deletedTitle ?? "Technical Blueprint",
+      href: "/project-builder/blueprint",
+      entityType: "project_blueprint",
+      entityId: id,
+    });
   }
   return NextResponse.json({ data: { deleted: true }, error: null });
 }

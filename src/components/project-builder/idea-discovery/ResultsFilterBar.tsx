@@ -79,7 +79,7 @@ export function ResultsFilterBar(props: ResultsFilterBarProps) {
       </div>
 
       {props.compareCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-primary/35 bg-accent-soft px-4 py-2.5 text-xs">
+        <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent-primary/35 bg-accent-soft px-4 py-2.5 text-xs shadow-md backdrop-blur-md">
           <span className="font-medium text-text-main">
             {props.compareCount} of 3 ideas selected for comparison
             {props.compareCount === 1 ? " — select 1 more to compare" : ""}

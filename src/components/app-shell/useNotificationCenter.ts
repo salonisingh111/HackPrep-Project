@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { NOTIFICATIONS_UPDATED_EVENT } from "@/lib/notifications/client";
 import type { AppNotification } from "@/lib/notifications/server";
 
 export function useNotificationCenter(initialUnreadCount: number) {
@@ -33,8 +34,9 @@ export function useNotificationCenter(initialUnreadCount: number) {
 
   React.useEffect(() => {
     void fetchNotifications();
-    const onFocus = () => void fetchNotifications();
-    window.addEventListener("focus", onFocus);
+    const onRefreshSignal = () => void fetchNotifications();
+    window.addEventListener("focus", onRefreshSignal);
+    window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, onRefreshSignal);
     const supabase = createSupabaseBrowserClient();
     const channel = supabase
       ? supabase
@@ -46,7 +48,8 @@ export function useNotificationCenter(initialUnreadCount: number) {
       : null;
 
     return () => {
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onRefreshSignal);
+      window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, onRefreshSignal);
       if (supabase && channel) void supabase.removeChannel(channel);
     };
   }, [fetchNotifications]);

@@ -82,6 +82,17 @@ export async function loadImportableValidations(userId: string): Promise<Importa
   }));
 }
 
+export async function countBlueprintsForUser(userId: string): Promise<number> {
+  const client = await getDbClient();
+  if (!client) return 0;
+  const { count, error } = await client
+    .from("project_blueprints")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  if (error || typeof count !== "number") return 0;
+  return count;
+}
+
 export async function loadBlueprintsForUser(
   userId: string
 ): Promise<{ records: SavedBlueprintRecord[]; missingTables: string[]; error: string | null }> {
@@ -353,18 +364,22 @@ export async function updateBlueprintRecord(
 export async function deleteBlueprintRecord(
   userId: string,
   blueprintId: string
-): Promise<{ deleted: boolean; error: string | null }> {
+): Promise<{ deleted: boolean; deletedTitle?: string; error: string | null }> {
   const client = await getDbClient();
   if (!client) return { deleted: false, error: "Supabase unavailable." };
 
-  const { error } = await client
+  const { data, error } = await client
     .from("project_blueprints")
     .delete()
     .eq("id", blueprintId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, project_context")
+    .maybeSingle();
 
   if (error) return { deleted: false, error: error.message };
-  return { deleted: true, error: null };
+  if (!data) return { deleted: false, error: "Blueprint not found." };
+  const ctx = (data as { project_context?: { projectName?: string } | null }).project_context;
+  return { deleted: true, deletedTitle: ctx?.projectName || "Technical Blueprint", error: null };
 }
 
 export interface HandoffTaskInput {

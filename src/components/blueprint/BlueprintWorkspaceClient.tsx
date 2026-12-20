@@ -19,7 +19,13 @@ import { SummarySection } from "./SummarySection";
 import { TeamSection } from "./TeamSection";
 import { useBlueprintWorkspace } from "./useBlueprintWorkspace";
 
-export function BlueprintWorkspaceClient({ initialRecord }: { initialRecord: SavedBlueprintRecord }) {
+export function BlueprintWorkspaceClient({
+  initialRecord,
+  initialSavedCount = 0,
+}: {
+  initialRecord: SavedBlueprintRecord;
+  initialSavedCount?: number;
+}) {
   const router = useRouter();
   const ws = useBlueprintWorkspace(initialRecord);
 
@@ -30,7 +36,8 @@ export function BlueprintWorkspaceClient({ initialRecord }: { initialRecord: Sav
         <BlueprintWorkspaceHeader
           context={ws.context} status={ws.status} hasUnsaved={ws.hasUnsaved}
           latestRevision={ws.revision} viewedRevision={ws.viewedRevision} revisions={ws.revisions}
-          onSelectRevision={ws.setViewedRevision} onEditContext={() => ws.setIsContextOpen(true)}
+          savedCount={initialSavedCount} isSaving={ws.isSaving}
+          onSave={ws.saveBlueprint} onSelectRevision={ws.setViewedRevision} onEditContext={() => ws.setIsContextOpen(true)}
         />
 
         {ws.errorMsg && (

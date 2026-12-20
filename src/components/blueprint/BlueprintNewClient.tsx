@@ -3,10 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, RefreshCw, Sparkles } from "lucide-react";
+import { BookmarkCheck, RefreshCw, Sparkles } from "lucide-react";
 import type { BlueprintProjectContext } from "@/lib/blueprint/types";
 import { BLUEPRINT_HANDOFF_STORAGE_KEY } from "@/lib/project-validator/mappers";
-import type { ProjectValidatorInput } from "@/lib/project-validator/types";
+import { resolveBlueprintHandoffFromStorage } from "@/lib/blueprint/mappers";
 import { Button } from "@/components/ui/button";
 import { BlueprintGenerationOverlay } from "./BlueprintGenerationOverlay";
 import { BlueprintImportedCard } from "./BlueprintImportedCard";
@@ -19,10 +19,11 @@ interface BlueprintNewClientProps {
   isImported: boolean;
   fromValidationId?: string | null;
   importError?: string | null;
+  savedCount?: number;
 }
 
 export function BlueprintNewClient({
-  initialContext, isImported: initialIsImported, fromValidationId = null, importError = null,
+  initialContext, isImported: initialIsImported, fromValidationId = null, importError = null, savedCount = 0,
 }: BlueprintNewClientProps) {
   const router = useRouter();
   const [context, setContext] = React.useState(initialContext);
@@ -33,37 +34,12 @@ export function BlueprintNewClient({
 
   React.useEffect(() => {
     if (initialIsImported) { setIsHydratingFallback(false); return; }
-    try {
-      const raw = sessionStorage.getItem(BLUEPRINT_HANDOFF_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          validationId?: string | null; input?: ProjectValidatorInput; revision?: number | null;
-          mvpScope?: string; feasibilityNotes?: string[]; risks?: string[];
-        };
-        if (parsed.input?.projectName) {
-          setContext((prev) => ({
-            ...prev,
-            projectId: parsed.input?.projectId ?? null,
-            sourceValidationId: parsed.validationId ?? fromValidationId,
-            sourceValidationRevision: parsed.revision ?? null,
-            sourceIdeaId: parsed.input?.sourceIdeaId ?? null,
-            projectName: parsed.input?.projectName ?? "",
-            domain: parsed.input?.domain ?? "",
-            problemStatement: parsed.input?.problemStatement ?? "",
-            proposedSolution: parsed.input?.proposedSolution ?? "",
-            targetUsers: parsed.input?.targetUsers ?? "",
-            developmentTime: parsed.input?.developmentTime ?? "2 Weeks",
-            teamSize: parsed.input?.teamSize ?? "2 Members",
-            preferredTechnologies: parsed.input?.techStack ?? [],
-            teamSkills: parsed.input?.teamSkills ?? [],
-            mvpScope: parsed.mvpScope || parsed.input?.proposedSolution || "",
-            feasibilityNotes: parsed.feasibilityNotes ?? [],
-            risks: parsed.risks ?? [],
-          }));
-          setIsImported(true);
-        }
-      }
-    } catch { /* ignore storage errors */ } finally { setIsHydratingFallback(false); }
+    const hydrated = resolveBlueprintHandoffFromStorage(fromValidationId);
+    if (hydrated) {
+      setContext(hydrated);
+      setIsImported(true);
+    }
+    setIsHydratingFallback(false);
   }, [initialIsImported, fromValidationId]);
 
   const canGenerate = Boolean(
@@ -105,9 +81,13 @@ export function BlueprintNewClient({
               {isImported ? "Pre-filled from your Project Validator report." : "Enter project constraints to generate a tailored blueprint."}
             </p>
           </div>
-          <Button asChild variant="secondary" size="sm">
-            <Link href="/project-builder/blueprint"><ArrowLeft className="h-4 w-4" /> All Blueprints</Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/project-builder/blueprint?tab=saved">
+                <BookmarkCheck className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Saved blueprints ({savedCount})
+              </Link>
+            </Button>
+          </div>
         </header>
         <BlueprintProgressTracker activeStage={isGenerating ? "generate" : "context"} />
         {errorMsg && (

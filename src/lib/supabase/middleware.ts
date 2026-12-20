@@ -14,6 +14,7 @@ const PROTECTED_PREFIXES = [
   "/team-hub",
   "/resource-hub",
   "/project-workspace",
+  "/workspace",
   "/profile",
   "/settings",
   "/help",

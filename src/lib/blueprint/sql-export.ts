@@ -71,8 +71,6 @@ export function openBlueprintPrintWindow(
   revision: number
 ): boolean {
   if (typeof window === "undefined") return false;
-  const win = window.open("", "_blank", "noopener,noreferrer,width=980,height=820");
-  if (!win) return false;
 
   const unitLabel = sections.roadmap.unit === "hours" ? "Hour" : "Day";
   const html = `<!doctype html>
@@ -126,8 +124,31 @@ export function openBlueprintPrintWindow(
   <script>window.onload = () => { window.print(); };</script>
 </body></html>`;
 
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  const win = window.open("", "_blank", "width=980,height=820");
+  if (win) {
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    win.opener = null;
+    return true;
+  }
+
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } finally {
+      window.setTimeout(() => iframe.remove(), 1500);
+    }
+  };
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
   return true;
 }

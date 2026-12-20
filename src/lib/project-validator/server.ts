@@ -494,7 +494,7 @@ export async function updateValidationRecord(
     draftInput?: ProjectValidatorInput | null;
     resolvedFixes?: string[];
   }
-): Promise<{ updated: boolean; updatedAt: string; error: string | null }> {
+): Promise<{ updated: boolean; updatedAt: string; projectName?: string; error: string | null }> {
   const updatedAt = new Date().toISOString();
   const client = await getDbClient();
   if (!client) return { updated: false, updatedAt, error: "Supabase client unavailable." };
@@ -507,51 +507,51 @@ export async function updateValidationRecord(
   if (patch.draftInput !== undefined) extendedPatch.draft_input = patch.draftInput;
   if (patch.resolvedFixes !== undefined) extendedPatch.resolved_fixes = patch.resolvedFixes;
 
-  let { error } = await client
+  let res = await client
     .from("project_validations")
     .update(extendedPatch)
     .eq("id", validationId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, project_name, project_id")
+    .maybeSingle();
 
-  if (error && isMissingColumnError(error.message)) {
+  if (res.error && isMissingColumnError(res.error.message)) {
     if (Object.keys(basePatch).length <= 1) {
       return { updated: true, updatedAt, error: null };
     }
-    const retry = await client
+    res = await client
       .from("project_validations")
       .update(basePatch)
       .eq("id", validationId)
-      .eq("user_id", userId);
-    error = retry.error;
+      .eq("user_id", userId)
+      .select("id, project_name")
+      .maybeSingle();
   }
 
-  if (error) return { updated: false, updatedAt, error: error.message };
-  if (patch.projectName?.trim()) {
-    const { data: pvRow } = await client
-      .from("project_validations")
-      .select("project_id")
-      .eq("id", validationId)
-      .eq("user_id", userId)
-      .maybeSingle();
-    const pid = (pvRow as { project_id?: string | null } | null)?.project_id;
-    if (pid) await syncCentralProjectTitle(userId, pid, patch.projectName);
+  if (res.error) return { updated: false, updatedAt, error: res.error.message };
+  const row = res.data as { project_name?: string; project_id?: string | null } | null;
+  if (patch.projectName?.trim() && row?.project_id) {
+    await syncCentralProjectTitle(userId, row.project_id, patch.projectName);
   }
-  return { updated: true, updatedAt, error: null };
+  return { updated: true, updatedAt, projectName: row?.project_name, error: null };
 }
 
 export async function deleteValidationRecord(
   userId: string,
   validationId: string
-): Promise<{ deleted: boolean; error: string | null }> {
+): Promise<{ deleted: boolean; deletedTitle?: string; error: string | null }> {
   const client = await getDbClient();
   if (!client) return { deleted: false, error: "Supabase client unavailable." };
 
-  const { error } = await client
+  const { data, error } = await client
     .from("project_validations")
     .delete()
     .eq("id", validationId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("id, project_name")
+    .maybeSingle();
 
   if (error) return { deleted: false, error: error.message };
-  return { deleted: true, error: null };
+  if (!data) return { deleted: false, error: "Validation report not found." };
+  return { deleted: true, deletedTitle: String((data as { project_name?: string }).project_name || "Validation Report"), error: null };
 }

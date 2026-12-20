@@ -39,6 +39,7 @@ export function useBlueprintTransition({
   const abortRef = React.useRef<AbortController | null>(null);
   const slowTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const timeoutTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectFallbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastModeRef = React.useRef<{ shouldSaveDraft: boolean }>({ shouldSaveDraft: true });
 
   const [phase, setPhase] = React.useState<BlueprintTransitionPhase>("idle");
@@ -49,6 +50,7 @@ export function useBlueprintTransition({
   const clearTimers = React.useCallback(() => {
     if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null; }
     if (timeoutTimerRef.current) { clearTimeout(timeoutTimerRef.current); timeoutTimerRef.current = null; }
+    if (redirectFallbackTimerRef.current) { clearTimeout(redirectFallbackTimerRef.current); redirectFallbackTimerRef.current = null; }
   }, []);
 
   const resetAll = React.useCallback(() => {
@@ -98,8 +100,18 @@ export function useBlueprintTransition({
 
     let navigated = false;
     try {
-      setPhase("saving");
+      setPhase("preparing");
+      handoffValidatedIdeaToBlueprint(input, activeRecordId, {
+        revision,
+        mvpScope: report?.verdict.recommended_mvp_summary || report?.features.mvp_summary || "",
+        feasibilityNotes: report?.feasibility
+          .filter((f) => f.status !== "workable")
+          .map((f) => `${f.factor.replace("_", " ")}: ${f.explanation}`) ?? [],
+        risks: report?.risks.slice(0, 4).map((r) => `${r.title} (${r.mitigation})`) ?? [],
+      });
+
       if (activeRecordId) {
+        setPhase("saving");
         const res = await fetch("/api/validate", {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
@@ -111,46 +123,33 @@ export function useBlueprintTransition({
             resolvedFixes,
           }),
         });
-        if (!res.ok) {
+        if (res.status === 401) {
+          throw new Error("Your session expired. Sign in again to open Technical Blueprint.");
+        }
+        if (!res.ok && shouldSaveDraft && draftChangeCount > 0) {
           const json = (await res.json().catch(() => ({}))) as { error?: string };
           throw new Error(json.error ?? "Unable to save validation before continuing.");
         }
-        const json = (await res.json().catch(() => ({}))) as { data?: { updatedAt?: string } };
-        if (json.data?.updatedAt) onPersistedValidation?.(json.data.updatedAt);
+        if (res.ok) {
+          const json = (await res.json().catch(() => ({}))) as { data?: { updatedAt?: string } };
+          if (json.data?.updatedAt) onPersistedValidation?.(json.data.updatedAt);
+        }
       }
-
-      setPhase("preparing");
-      handoffValidatedIdeaToBlueprint(input, activeRecordId, {
-        revision,
-        mvpScope: report?.verdict.recommended_mvp_summary || report?.features.mvp_summary || "",
-        feasibilityNotes: report?.feasibility
-          .filter((f) => f.status !== "workable")
-          .map((f) => `${f.factor.replace("_", " ")}: ${f.explanation}`) ?? [],
-        risks: report?.risks.slice(0, 4).map((r) => `${r.title} (${r.mitigation})`) ?? [],
-      });
 
       const targetUrl = activeRecordId
         ? `/project-builder/blueprint/new?from=${encodeURIComponent(activeRecordId)}`
         : "/project-builder/blueprint/new";
 
-      const probe = await fetch("/api/blueprint?probe=1", {
-        method: "GET",
-        signal: controller.signal,
-      });
-      if (probe.status === 404) {
-        throw new Error("Technical Blueprint route is unavailable right now.");
-      }
-      if (probe.status === 401) {
-        throw new Error("Your session expired. Sign in again to open Technical Blueprint.");
-      }
-      if (probe.status >= 500) {
-        throw new Error("Technical Blueprint service is temporarily unavailable. Please retry.");
-      }
-
-      router.prefetch(targetUrl);
       setPhase("navigating");
       navigated = true;
       router.push(targetUrl);
+
+      // Guarantee redirect completes even if soft client navigation stalls
+      redirectFallbackTimerRef.current = setTimeout(() => {
+        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/project-builder/blueprint")) {
+          window.location.assign(targetUrl);
+        }
+      }, 2_200);
     } catch (err) {
       clearTimers();
       inFlightRef.current = false;
@@ -168,17 +167,13 @@ export function useBlueprintTransition({
         setErrorMsg(err instanceof Error ? err.message : "Could not open Technical Blueprint. Please try again.");
       }
     } finally {
-      clearTimers();
       if (!navigated) {
+        clearTimers();
         inFlightRef.current = false;
         setPhase("idle");
       } else {
-        // Fallback safety net if client navigation settles on same route
-        setTimeout(() => {
-          inFlightRef.current = false;
-          setPhase("idle");
-          setIsSlow(false);
-        }, 4_500);
+        if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null; }
+        if (timeoutTimerRef.current) { clearTimeout(timeoutTimerRef.current); timeoutTimerRef.current = null; }
       }
     }
   }, [activeRecordId, clearTimers, draftChangeCount, input, onPersistedValidation, report, resolvedFixes, revision, router]);

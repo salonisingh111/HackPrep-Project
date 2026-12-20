@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
-import { loadBlueprintById } from "@/lib/blueprint/server";
+import { countBlueprintsForUser, loadBlueprintById } from "@/lib/blueprint/server";
 import { AppShell } from "@/components/app-shell/AppShell";
 import { BlueprintWorkspaceClient } from "@/components/blueprint/BlueprintWorkspaceClient";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,15 @@ export default async function BlueprintWorkspacePage({ params }: BlueprintDetail
 
   const { id } = await params;
   const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
-  const loaded = await loadBlueprintById(user.id, id);
+  const [loaded, savedCount] = await Promise.all([
+    loadBlueprintById(user.id, id),
+    countBlueprintsForUser(user.id),
+  ]);
 
   return (
     <AppShell pageTitle="Technical Blueprint" userName={displayName} userEmail={user.email}>
       {loaded.record ? (
-        <BlueprintWorkspaceClient initialRecord={loaded.record} />
+        <BlueprintWorkspaceClient initialRecord={loaded.record} initialSavedCount={savedCount} />
       ) : (
         <div className="mx-auto max-w-lg rounded-2xl border border-border-main bg-bg-card p-8 text-center">
           <h1 className="text-lg font-bold text-text-main">Blueprint not found</h1>

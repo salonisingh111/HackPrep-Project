@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import { generateWithGeminiRotation } from "@/lib/gemini/server";
+import { getDbClient, notifySaveStateChange } from "@/lib/notifications/server";
 import { computeStructuredRevisionDiff, summarizeRevisionChanges } from "@/lib/project-validator/diff";
 import {
   generateProjectValidationReport,
@@ -204,6 +205,7 @@ export async function PATCH(req: NextRequest) {
     projectName?: string;
     draftInput?: ProjectValidatorInput | null;
     resolvedFixes?: string[];
+    notifySave?: boolean;
   };
   try {
     body = (await req.json()) as typeof body;
@@ -234,6 +236,22 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ data: null, error: res.error ?? "Update failed." }, { status: 500 });
   }
 
+  if (body.status === "saved" && body.notifySave !== false) {
+    const client = getDbClient();
+    if (client) {
+      await notifySaveStateChange({
+        client,
+        user,
+        action: "saved",
+        itemType: "Validation Report",
+        itemTitle: res.projectName ?? body.projectName ?? "Validation Report",
+        href: `/project-builder/validator/${encodeURIComponent(body.validationId)}`,
+        entityType: "project_validation",
+        entityId: body.validationId,
+      });
+    }
+  }
+
   return NextResponse.json({ data: { updated: true, updatedAt: res.updatedAt }, error: null });
 }
 
@@ -251,6 +269,20 @@ export async function DELETE(req: NextRequest) {
   const res = await deleteValidationRecord(user.id, id);
   if (!res.deleted) {
     return NextResponse.json({ data: null, error: res.error ?? "Delete failed." }, { status: 500 });
+  }
+
+  const client = getDbClient();
+  if (client) {
+    await notifySaveStateChange({
+      client,
+      user,
+      action: "unsaved",
+      itemType: "Validation Report",
+      itemTitle: res.deletedTitle ?? "Validation Report",
+      href: "/project-builder/validator",
+      entityType: "project_validation",
+      entityId: id,
+    });
   }
   return NextResponse.json({ data: { deleted: true }, error: null });
 }

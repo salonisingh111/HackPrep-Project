@@ -3,6 +3,7 @@
 import * as React from "react";
 import { areAllCoreSectionsReviewed, countUnverifiedApiItems } from "@/lib/blueprint/mappers";
 import { openBlueprintPrintWindow } from "@/lib/blueprint/sql-export";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import type {
   BlueprintProjectContext,
   BlueprintRevisionEntry,
@@ -69,6 +70,7 @@ export function useBlueprintWorkspace(initialRecord: SavedBlueprintRecord) {
             sections,
             sectionStatus,
             status: targetStatus ?? (status === "draft" ? "saved" : status),
+            notifySave: !silent,
           }),
         });
         const json = (await res.json()) as {
@@ -90,7 +92,10 @@ export function useBlueprintWorkspace(initialRecord: SavedBlueprintRecord) {
           setStatus(targetStatus);
         }
         setHasUnsaved(false);
-        if (!silent) notify("Blueprint saved");
+        if (!silent) {
+          notify("Blueprint saved");
+          emitNotificationsUpdated();
+        }
       } catch {
         if (!silent) setErrorMsg("Network error while saving blueprint.");
       } finally {

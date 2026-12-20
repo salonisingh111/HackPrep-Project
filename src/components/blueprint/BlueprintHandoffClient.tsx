@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { areAllCoreSectionsReviewed, computeRoadmapDueDateIso, countUnverifiedApiItems } from "@/lib/blueprint/mappers";
 import type { SavedBlueprintRecord } from "@/lib/blueprint/types";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
 import { BlueprintProgressTracker } from "./BlueprintProgressTracker";
 import { BlueprintWaveBackdrop } from "./BlueprintWaveBackdrop";
@@ -60,6 +61,7 @@ export function BlueprintHandoffClient({ record }: { record: SavedBlueprintRecor
       const json = (await res.json()) as { data?: { projectId?: string | null; insertedCount?: number }; error: string | null };
       if (!res.ok || json.error) { setErrorMsg(json.error ?? "Failed to hand off tasks."); setIsConfirmOpen(false); return; }
       setIsConfirmOpen(false);
+      emitNotificationsUpdated();
       if (mode === "approve_and_send") setSuccessInfo({ projectId: json.data?.projectId ?? null, count: json.data?.insertedCount ?? selectedRows.length });
     } finally { setIsBusy(false); }
   };

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
-import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
+import { ensureUserProfile, getDbClient, notifySaveStateChange } from "@/lib/notifications/server";
 import { isMissingSchemaRelation } from "@/lib/settings/server";
 
 export async function POST(request: NextRequest) {
@@ -45,6 +45,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ data: null, error: "Failed to save bookmark." }, { status: 500 });
   }
 
+  await notifySaveStateChange({
+    client,
+    user,
+    action: "saved",
+    itemType: "Resource Bookmark",
+    itemTitle: title,
+    href: "/resource-hub",
+    entityType: "resource_bookmark",
+    entityId: String((bookmark as { id: string }).id),
+  });
+
   return NextResponse.json({ data: { bookmark }, error: null }, { status: 201 });
 }
 
@@ -64,6 +75,31 @@ export async function DELETE(request: NextRequest) {
   const client = getDbClient();
   if (!client) return NextResponse.json({ data: null, error: "Supabase is not configured." }, { status: 503 });
 
-  await client.from("resource_bookmarks").delete().eq("id", id).eq("user_id", user.id);
+  const { data: deleted, error: delErr } = await client
+    .from("resource_bookmarks")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select("id, title")
+    .maybeSingle();
+
+  if (delErr) {
+    return NextResponse.json({ data: null, error: "Failed to remove bookmark." }, { status: 500 });
+  }
+  if (!deleted) {
+    return NextResponse.json({ data: null, error: "Bookmark not found." }, { status: 404 });
+  }
+
+  await notifySaveStateChange({
+    client,
+    user,
+    action: "unsaved",
+    itemType: "Resource Bookmark",
+    itemTitle: String((deleted as { title?: string }).title || "Bookmark"),
+    href: "/resource-hub",
+    entityType: "resource_bookmark",
+    entityId: id,
+  });
+
   return NextResponse.json({ data: { deleted: true }, error: null }, { status: 200 });
 }

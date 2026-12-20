@@ -8,6 +8,7 @@ import {
   mapImportableToInput,
   VALIDATOR_IMPORT_STORAGE_KEY,
 } from "@/lib/project-validator/mappers";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { useBlueprintTransition } from "./useBlueprintTransition";
 import {
   countInputDifferences,
@@ -416,6 +417,7 @@ export function useProjectValidator({
         prev.map((r) => (r.id === activeRecordId ? { ...r, status: "saved", updatedAt: nextTime } : r))
       );
       showToast("Report saved");
+      emitNotificationsUpdated();
     } catch {
       setErrorMsg("Network error while saving report.");
     } finally {
@@ -449,6 +451,7 @@ export function useProjectValidator({
         setHistory((prev) => prev.filter((r) => r.id !== id));
         if (activeRecordId === id) handleNewProject();
         showToast("Report deleted");
+        emitNotificationsUpdated();
       }
     } finally {
       setDeletingId(null);

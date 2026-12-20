@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import { DiscoveryIdeaSchema } from "@/lib/idea-discovery/schema";
 import { loadSavedDiscoveryIdeas } from "@/lib/idea-discovery/server";
-import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
+import { ensureUserProfile, getDbClient, notifySaveStateChange } from "@/lib/notifications/server";
 import { ensureCentralProject, syncCentralProjectTitle } from "@/lib/projects/central";
 import { isMissingSchemaRelation } from "@/lib/settings/server";
 
@@ -248,6 +248,17 @@ export async function POST(request: NextRequest) {
     });
   }
 
+  await notifySaveStateChange({
+    client,
+    user,
+    action: "saved",
+    itemType: "Project Idea",
+    itemTitle: idea.title,
+    href: "/project-builder/idea-generator?tab=saved",
+    entityType: "saved_idea",
+    entityId: String(saved.id),
+  });
+
   return NextResponse.json(
     {
       data: {
@@ -368,7 +379,7 @@ export async function DELETE(request: NextRequest) {
     .delete()
     .eq("id", id)
     .eq("user_id", user.id)
-    .select("id")
+    .select("id, custom_title, title")
     .maybeSingle();
 
   if (error) {
@@ -378,5 +389,17 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ data: null, error: "Saved idea not found." }, { status: 404 });
   }
 
-  return NextResponse.json({ data: { deletedId: String(deleted.id) }, error: null }, { status: 200 });
+  const deletedRow = deleted as { id: string; custom_title?: string | null; title?: string | null };
+  await notifySaveStateChange({
+    client,
+    user,
+    action: "unsaved",
+    itemType: "Project Idea",
+    itemTitle: String(deletedRow.custom_title || deletedRow.title || "Saved Idea"),
+    href: "/project-builder/idea-generator?tab=saved",
+    entityType: "saved_idea",
+    entityId: String(deletedRow.id),
+  });
+
+  return NextResponse.json({ data: { deletedId: String(deletedRow.id) }, error: null }, { status: 200 });
 }

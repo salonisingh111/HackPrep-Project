@@ -2,12 +2,8 @@
 
 import * as React from "react";
 import { Check, Plus, X } from "lucide-react";
-import {
-  DISCOVERY_DOMAINS,
-  DISCOVERY_DURATIONS,
-  DISCOVERY_TEAM_SIZES,
-  DISCOVERY_TECH_OPTIONS,
-} from "@/lib/idea-discovery/types";
+import { DISCOVERY_TECH_OPTIONS } from "@/lib/idea-discovery/types";
+import { getBlueprintFieldOptions } from "@/lib/blueprint/mappers";
 import type { BlueprintProjectContext } from "@/lib/blueprint/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +44,11 @@ export function BlueprintNewFormFields({ context, isDisabled, onChange }: Bluepr
     });
   };
 
+  const { domainOptions, teamSizeOptions, durationOptions } = React.useMemo(
+    () => getBlueprintFieldOptions(context),
+    [context]
+  );
+
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -64,7 +65,7 @@ export function BlueprintNewFormFields({ context, isDisabled, onChange }: Bluepr
       <div className="space-y-1.5">
         <span className="text-xs font-semibold text-text-main">Domain *</span>
         <div className="flex flex-wrap gap-1.5">
-          {DISCOVERY_DOMAINS.map((dom) => (
+          {domainOptions.map((dom) => (
             <button key={dom} type="button" disabled={isDisabled} onClick={() => onChange({ ...context, domain: dom })} className={cn("inline-flex min-h-[36px] items-center gap-1 rounded-full border px-3 text-xs font-medium", context.domain === dom ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary hover:text-text-main")}>
               {context.domain === dom && <Check className="h-3 w-3" aria-hidden="true" />}{dom}
             </button>
@@ -86,13 +87,13 @@ export function BlueprintNewFormFields({ context, isDisabled, onChange }: Bluepr
         <div className="space-y-1.5">
           <label htmlFor="bp-team-size" className="text-xs font-semibold text-text-main">Team size *</label>
           <select id="bp-team-size" value={context.teamSize} onChange={(e) => onChange({ ...context, teamSize: e.target.value })} disabled={isDisabled} className={SELECT_CLASS}>
-            {DISCOVERY_TEAM_SIZES.map((s) => <option key={s} value={s}>{s}</option>)}
+            {teamSizeOptions.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </div>
         <div className="space-y-1.5">
           <label htmlFor="bp-time" className="text-xs font-semibold text-text-main">Development time *</label>
           <select id="bp-time" value={context.developmentTime} onChange={(e) => onChange({ ...context, developmentTime: e.target.value })} disabled={isDisabled} className={SELECT_CLASS}>
-            {DISCOVERY_DURATIONS.filter((d) => d !== "Custom").map((d) => <option key={d} value={d}>{d}</option>)}
+            {durationOptions.map((d) => <option key={d} value={d}>{d}</option>)}
           </select>
         </div>
       </div>
@@ -102,7 +103,12 @@ export function BlueprintNewFormFields({ context, isDisabled, onChange }: Bluepr
         <div className="flex flex-wrap gap-1.5">
           {DISCOVERY_TECH_OPTIONS.filter((t) => t !== "No Preference").map((tech) => {
             const active = context.preferredTechnologies.includes(tech);
-            return (
+            const { domainOptions, teamSizeOptions, durationOptions } = React.useMemo(
+    () => getBlueprintFieldOptions(context),
+    [context]
+  );
+
+  return (
               <button key={tech} type="button" disabled={isDisabled} onClick={() => toggleTech(tech)} className={cn("inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 text-xs", active ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary")}>
                 {active && <Check className="h-3 w-3" aria-hidden="true" />}{tech}
               </button>

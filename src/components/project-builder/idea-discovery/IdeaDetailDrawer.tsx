@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ArrowRight, Bookmark, BookmarkCheck, Copy, FileDown, FolderPlus, SlidersHorizontal, X } from "lucide-react";
-import { exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
+import { copyTextToClipboard, exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
 import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
 import { IdeaDetailSections } from "./IdeaDetailSections";
@@ -35,12 +35,10 @@ export function IdeaDetailDrawer(props: IdeaDetailDrawerProps) {
   const idea = props.idea;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatDiscoveryIdeaAsText(idea, props.domainLabel));
+    const ok = await copyTextToClipboard(formatDiscoveryIdeaAsText(idea, props.domainLabel));
+    if (ok) {
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Ignore clipboard failures.
     }
   };
 
@@ -79,9 +77,9 @@ export function IdeaDetailDrawer(props: IdeaDetailDrawerProps) {
 
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border-main bg-bg-secondary px-6 py-4">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="secondary" disabled={props.isSaved || props.isSaving} onClick={props.onSave}>
+            <Button type="button" size="sm" variant="secondary" disabled={props.isSaving} onClick={props.onSave}>
               {props.isSaved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}
-              {props.isSaved ? "Saved" : "Save"}
+              {props.isSaving ? (props.isSaved ? "Removing" : "Saving") : props.isSaved ? "Saved" : "Save"}
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => void handleCopy()}>
               <Copy className="h-4 w-4" /> {isCopied ? "Copied" : "Copy"}

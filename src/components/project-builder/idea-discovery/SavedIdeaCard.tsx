@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, Copy, Eye, FileDown, FolderPlus, Scale, Trash2 } from "lucide-react";
-import { exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
+import { copyTextToClipboard, exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
 import type { SavedDiscoveryIdeaRecord } from "@/lib/idea-discovery/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -34,12 +34,10 @@ export function SavedIdeaCard({
   const displayTitle = record.customTitle || record.idea.title;
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatDiscoveryIdeaAsText(record.idea, record.domain));
+    const ok = await copyTextToClipboard(formatDiscoveryIdeaAsText(record.idea, record.domain));
+    if (ok) {
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Ignore clipboard failures.
     }
   };
 

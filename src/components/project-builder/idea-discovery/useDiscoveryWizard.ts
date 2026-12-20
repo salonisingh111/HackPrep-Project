@@ -13,6 +13,7 @@ import {
   type SavedDiscoveryIdeaRecord,
 } from "@/lib/idea-discovery/types";
 import type { DraftSaveStatus } from "./DiscoveryWizardHeader";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
 
 export const DISCOVERY_WIZARD_STORAGE_KEY = "hackprep_idea_discovery_wizard_v1";
 
@@ -239,6 +240,7 @@ export function useDiscoveryWizard(params: {
       const json = (await res.json()) as { error?: string | null };
       if (!res.ok) return { ok: false, error: json.error ?? "Unable to delete saved idea." };
       setSavedRecords((cur) => cur.filter((r) => r.id !== id));
+      emitNotificationsUpdated();
       return { ok: true };
     } catch {
       return { ok: false, error: "Network error while deleting saved idea." };

@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Bookmark, BookOpen, ExternalLink, Plus, Search, Trash2, Trophy } from "lucide-react";
 import type { HackathonWinnerItem, PublicResourceItem, ResourceBookmarkItem } from "@/lib/resources/server";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -53,6 +54,7 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
     if (!res.ok || json.error) { setErrorMsg(json.error ?? "Failed to save bookmark."); return; }
     setTitle("");
     setUrl("");
+    emitNotificationsUpdated();
     router.refresh();
   };
 
@@ -63,6 +65,7 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
       body: JSON.stringify({ id }),
     });
     if (!res.ok) { setErrorMsg("Failed to remove bookmark."); return; }
+    emitNotificationsUpdated();
     router.refresh();
   };
 

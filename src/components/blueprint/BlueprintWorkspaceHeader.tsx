@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Eye, Pencil, Plus } from "lucide-react";
+import { BookmarkCheck, Eye, Loader2, Pencil, Plus } from "lucide-react";
 import type {
   BlueprintProjectContext,
   BlueprintRevisionEntry,
@@ -17,6 +17,9 @@ interface BlueprintWorkspaceHeaderProps {
   latestRevision: number;
   viewedRevision: number;
   revisions: BlueprintRevisionEntry[];
+  savedCount: number;
+  isSaving: boolean;
+  onSave: () => void;
   onSelectRevision: (rev: number) => void;
   onEditContext: () => void;
 }
@@ -28,6 +31,9 @@ export function BlueprintWorkspaceHeader({
   latestRevision,
   viewedRevision,
   revisions,
+  savedCount,
+  isSaving,
+  onSave,
   onSelectRevision,
   onEditContext,
 }: BlueprintWorkspaceHeaderProps) {
@@ -68,8 +74,12 @@ export function BlueprintWorkspaceHeader({
               <Link href={`/project-workspace?projectId=${encodeURIComponent(context.projectId)}`}>Open Workspace</Link>
             </Button>
           )}
+          <Button type="button" variant="secondary" size="sm" disabled={isSaving || isReadOnly} onClick={onSave}>
+            {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <BookmarkCheck className="h-4 w-4 text-accent-primary" aria-hidden="true" />}
+            {isSaving ? "Saving..." : status !== "draft" && !hasUnsaved ? "Saved" : "Save blueprint"}
+          </Button>
           <Button asChild variant="secondary" size="sm">
-            <Link href="/project-builder/blueprint">All Blueprints</Link>
+            <Link href="/project-builder/blueprint?tab=saved">Saved blueprints ({savedCount})</Link>
           </Button>
           <Button asChild size="sm">
             <Link href="/project-builder/blueprint/new"><Plus className="h-4 w-4" /> New blueprint</Link>

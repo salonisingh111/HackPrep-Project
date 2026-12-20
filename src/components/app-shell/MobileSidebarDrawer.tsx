@@ -76,7 +76,11 @@ export function MobileSidebarDrawer({
                 <SidebarNavItem
                   key={item.href}
                   item={item}
-                  isActive={pathname === item.href || pathname.startsWith(`${item.href}/`)}
+                  isActive={
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`) ||
+                    (item.href === "/project-workspace" && (pathname === "/workspace" || pathname.startsWith("/workspace/")))
+                  }
                   isCollapsed={false}
                   onNavigate={onClose}
                 />

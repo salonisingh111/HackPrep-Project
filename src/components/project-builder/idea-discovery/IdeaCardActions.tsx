@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { ArrowRight, Bookmark, BookmarkCheck, Check, Copy, Eye, FileDown, RefreshCw, Scale, Sparkles } from "lucide-react";
-import { exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
+import { copyTextToClipboard, exportDiscoveryIdeaAsPdf, formatDiscoveryIdeaAsText } from "@/lib/idea-discovery/format";
 import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
 import { cn } from "@/lib/utils";
 
@@ -25,12 +25,10 @@ export function IdeaCardActions(props: IdeaCardActionsProps) {
   const [isCopied, setIsCopied] = React.useState(false);
 
   const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatDiscoveryIdeaAsText(props.idea, props.domainLabel));
+    const ok = await copyTextToClipboard(formatDiscoveryIdeaAsText(props.idea, props.domainLabel));
+    if (ok) {
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Ignore clipboard failures.
     }
   };
 
@@ -42,15 +40,16 @@ export function IdeaCardActions(props: IdeaCardActionsProps) {
         </button>
         <button
           type="button"
-          disabled={props.isSaving || props.isSaved}
+          disabled={props.isSaving}
           onClick={props.onSave}
+          title={props.isSaved ? "Click to remove from saved ideas" : "Save idea"}
           className={cn(
             "inline-flex min-h-[38px] items-center justify-center gap-1 rounded-lg border px-1.5 text-[11px] font-medium",
-            props.isSaved ? "border-accent-primary/40 bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-main hover:border-accent-primary/45"
+            props.isSaved ? "border-accent-primary/40 bg-accent-soft text-accent-primary hover:opacity-90" : "border-border-main bg-bg-secondary text-text-main hover:border-accent-primary/45"
           )}
         >
           {props.isSaved ? <BookmarkCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />}
-          {props.isSaved ? "Saved" : props.isSaving ? "Saving" : "Save"}
+          {props.isSaving ? (props.isSaved ? "Removing" : "Saving") : props.isSaved ? "Saved" : "Save"}
         </button>
         <button
           type="button"

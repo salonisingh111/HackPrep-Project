@@ -3,18 +3,20 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
+  DEFAULT_DISCOVERY_BRIEF,
   type DiscoveryIdea,
   type DiscoveryRateLimitMeta,
   type DiscoverySessionPayload,
   type IdeaDiscoveryBrief,
+  normalizeDiscoveryBrief,
   resolveEffectiveDomain,
-  resolveEffectiveTime,
   type SavedDiscoveryIdeaRecord,
 } from "@/lib/idea-discovery/types";
+import { emitNotificationsUpdated } from "@/lib/notifications/client";
+import { mapDiscoveryIdeaToInput, VALIDATOR_IMPORT_STORAGE_KEY } from "@/lib/project-validator/mappers";
 import { DISCOVERY_WIZARD_STORAGE_KEY } from "./IdeaDiscoveryWizardClient";
 
 export const DISCOVERY_RESULTS_STORAGE_KEY = "hackprep_idea_discovery_results_v1";
-export const VALIDATOR_HANDOFF_KEY = "hackprep_validator_idea_v1";
 
 function readStorage<T>(key: string): T | null {
   try {
@@ -182,6 +184,7 @@ export function useIdeaResults(
       setSavedRecords((cur) => [savedRec, ...cur.filter((r) => r.id !== savedRec.id)]);
       if (!json.data.alreadySaved) {
         setToastUndo({ id: savedRec.id, title: idea.title });
+        emitNotificationsUpdated();
       }
     } catch {
       setFailedSaveIdea(idea);
@@ -203,6 +206,8 @@ export function useIdeaResults(
       if (!res.ok) {
         setSavedRecords(prev);
         setInlineNotice("Could not undo save in Supabase. Please retry.");
+      } else {
+        emitNotificationsUpdated();
       }
     } catch {
       setSavedRecords(prev);
@@ -210,8 +215,48 @@ export function useIdeaResults(
     }
   };
 
+  const handleToggleSave = async (idea: DiscoveryIdea) => {
+    const existing = savedRecords.find((r) => r.idea.title.toLowerCase() === idea.title.trim().toLowerCase());
+    if (!existing) {
+      await handleSave(idea);
+      return;
+    }
+    const key = idea.title.trim().toLowerCase();
+    if (savingLockRef.current.has(key)) return;
+    savingLockRef.current.add(key);
+    setSavingTitle(idea.title);
+    setInlineNotice(null);
+    const prev = savedRecords;
+    setSavedRecords((cur) => cur.filter((r) => r.id !== existing.id));
+    if (toastUndo?.id === existing.id) setToastUndo(null);
+    try {
+      const res = await fetch(`/api/idea-discovery/saved?id=${encodeURIComponent(existing.id)}`, { method: "DELETE" });
+      if (!res.ok) {
+        setSavedRecords(prev);
+        setInlineNotice("Unable to remove saved idea. Please retry.");
+      } else {
+        emitNotificationsUpdated();
+      }
+    } catch {
+      setSavedRecords(prev);
+      setInlineNotice("Network error while unsaving idea.");
+    } finally {
+      savingLockRef.current.delete(key);
+      setSavingTitle(null);
+    }
+  };
+
   const handleSingleIdeaAction = async (mode: "more_like_this" | "replace", targetIdea: DiscoveryIdea) => {
-    if (!payload?.brief) return;
+    const storedWizard = readStorage<{ brief?: IdeaDiscoveryBrief }>(DISCOVERY_WIZARD_STORAGE_KEY);
+    const activeBrief =
+      payload?.brief ??
+      storedWizard?.brief ??
+      normalizeDiscoveryBrief({
+        ...DEFAULT_DISCOVERY_BRIEF,
+        domain: targetIdea.domain || "Open Innovation",
+        difficulty: targetIdea.difficulty,
+        availableTime: targetIdea.estimatedTime || "2 Weeks",
+      });
     setBusyCardTitle(targetIdea.title);
     setInlineNotice(null);
     try {
@@ -220,10 +265,10 @@ export function useIdeaResults(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode,
-          requestId: payload.requestId,
-          brief: payload.brief,
+          requestId: payload?.requestId ?? null,
+          brief: activeBrief,
           targetIdea,
-          currentIdeas: payload.ideas,
+          currentIdeas: payload?.ideas ?? [],
         }),
       });
       const json = (await res.json()) as {
@@ -256,14 +301,13 @@ export function useIdeaResults(
   const sendToValidator = (idea: DiscoveryIdea) => {
     const savedMatch = savedRecords.find((r) => r.idea.title.toLowerCase() === idea.title.toLowerCase());
     const brief = payload?.brief;
-    writeStorage(VALIDATOR_HANDOFF_KEY, {
-      ...idea,
-      projectId: savedMatch?.projectId ?? idea.projectId ?? null,
-      domain: idea.domain || (brief ? resolveEffectiveDomain(brief) : "Open Innovation"),
-      teamSizeHint: brief?.teamSize ?? "",
-      availableTimeHint: brief ? resolveEffectiveTime(brief) : idea.estimatedTime,
-      teamSkillsHint: brief?.teamSkills ?? [],
-    });
+    const mappedInput = mapDiscoveryIdeaToInput(
+      idea,
+      savedMatch?.id ?? null,
+      brief,
+      savedMatch?.projectId ?? idea.projectId ?? null
+    );
+    writeStorage(VALIDATOR_IMPORT_STORAGE_KEY, mappedInput);
     router.push(savedMatch ? `/project-builder/validator?ideaId=${encodeURIComponent(savedMatch.id)}` : "/project-builder/validator");
   };
 
@@ -340,6 +384,7 @@ export function useIdeaResults(
     dismissNotice: () => { setInlineNotice(null); setFailedSaveIdea(null); },
     runGenerate,
     handleSave,
+    handleToggleSave,
     handleUndoSave,
     handleSingleIdeaAction,
     sendToValidator,

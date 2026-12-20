@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import { areAllCoreSectionsReviewed } from "@/lib/blueprint/mappers";
+import { getDbClient, notifySaveStateChange } from "@/lib/notifications/server";
+import { loadValidationById } from "@/lib/project-validator/server";
+import { buildBlueprintImportPayloads } from "@/lib/workspace/blueprint-import";
 import {
   executeAtomicBlueprintHandoff,
   type HandoffTaskInput,
@@ -38,6 +41,19 @@ export async function POST(req: NextRequest) {
     const saved = await updateBlueprintRecord(user.id, blueprintId, { status: "saved" });
     if (!saved.updated) {
       return NextResponse.json({ data: null, error: saved.error ?? "Unable to save blueprint." }, { status: 500 });
+    }
+    const client = getDbClient();
+    if (client) {
+      await notifySaveStateChange({
+        client,
+        user,
+        action: "saved",
+        itemType: "Technical Blueprint",
+        itemTitle: loaded.record.projectContext.projectName,
+        href: `/project-builder/blueprint/${encodeURIComponent(blueprintId)}`,
+        entityType: "project_blueprint",
+        entityId: blueprintId,
+      });
     }
     return NextResponse.json({ data: { saved: true, updatedAt: saved.updatedAt }, error: null });
   }
@@ -109,9 +125,39 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ data: null, error: result.error }, { status: 500 });
   }
 
+  let workspaceProjectId: string | null = null;
+  const db = getDbClient();
+  if (db) {
+    const valRes = loaded.record.sourceValidationId
+      ? await loadValidationById(user.id, loaded.record.sourceValidationId)
+      : null;
+    const payloads = buildBlueprintImportPayloads(loaded.record, valRes?.record ?? null, {});
+    const allowedTitles = new Set(filteredTasks.map((t) => t.title.toLowerCase()));
+    const selectedPayloadTasks = payloads.tasks.filter((t) => allowedTitles.has(t.title.toLowerCase()));
+
+    const { data: rpcData } = await db.rpc("create_workspace_project_from_blueprint", {
+      p_owner_id: user.id,
+      p_team_id: null,
+      p_blueprint_id: blueprintId,
+      p_name: loaded.record.projectContext.projectName,
+      p_hackathon_name: null,
+      p_submission_deadline: null,
+      p_timezone: "UTC",
+      p_allow_duplicate: false,
+      p_milestones: payloads.milestones,
+      p_tasks: selectedPayloadTasks.length > 0 ? selectedPayloadTasks : payloads.tasks,
+      p_documents: payloads.documents,
+      p_submission_items: payloads.submissionItems,
+      p_judging_criteria: payloads.judgingCriteria,
+    });
+    if (rpcData && typeof (rpcData as { projectId?: unknown }).projectId === "string") {
+      workspaceProjectId = (rpcData as { projectId: string }).projectId;
+    }
+  }
+
   return NextResponse.json({
     data: {
-      projectId: result.projectId,
+      projectId: workspaceProjectId ?? result.projectId,
       workspaceId: result.workspaceId,
       insertedCount: result.insertedCount,
     },

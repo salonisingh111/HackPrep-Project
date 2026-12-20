@@ -112,11 +112,11 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
               <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {filteredIdeas.map((idea, idx) => (
                   <DiscoveryIdeaCard
-                    key={idea.title} idea={idea} domainLabel={domainLabel} index={idx}
+                    key={`${idea.generatedIdeaId ?? idea.title}-${idx}`} idea={idea} domainLabel={domainLabel} index={idx}
                     isSaved={isSavedTitle(idea.title)} isSaving={state.savingTitle === idea.title}
                     isCompared={state.comparedTitles.includes(idea.title)} isBusyAction={state.busyCardTitle === idea.title}
                     validatorId={getValidatorId(idea.title)} onViewDetails={() => setDetailIdea(idea)}
-                    onSave={() => void state.handleSave(idea)} onToggleCompare={() => state.toggleCompare(idea.title)}
+                    onSave={() => void state.handleToggleSave(idea)} onToggleCompare={() => state.toggleCompare(idea.title)}
                     onMoreLikeThis={() => void state.handleSingleIdeaAction("more_like_this", idea)}
                     onReplace={() => void state.handleSingleIdeaAction("replace", idea)}
                     onSendToValidator={() => state.sendToValidator(idea)}
@@ -134,7 +134,7 @@ export function IdeaResultsClient({ initialPayload, initialSavedRecords, shouldA
         isSaved={detailIdea ? isSavedTitle(detailIdea.title) : false}
         isSaving={detailIdea ? state.savingTitle === detailIdea.title : false}
         onClose={() => setDetailIdea(null)}
-        onSave={() => detailIdea && void state.handleSave(detailIdea)}
+        onSave={() => detailIdea && void state.handleToggleSave(detailIdea)}
         onEditRequirements={() => router.push("/project-builder/idea-generator")}
         onSendToValidator={() => detailIdea && state.sendToValidator(detailIdea)}
         onCreateWorkspace={detailIdea ? () => void state.createWorkspace(detailIdea) : undefined}

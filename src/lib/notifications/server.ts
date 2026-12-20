@@ -200,3 +200,35 @@ export async function createNotificationIfEnabled(
   const { error } = await client.from("notifications").insert(payload);
   return { created: !error, reason: error?.message };
 }
+
+/** Records an immediate in-app notification whenever a user saves or unsaves an item. */
+export async function notifySaveStateChange(params: {
+  client: SupabaseClient;
+  user: { id: string; email?: string; fullName?: string };
+  action: "saved" | "unsaved";
+  itemType: string;
+  itemTitle: string;
+  href: string;
+  entityType: string;
+  entityId?: string;
+}): Promise<void> {
+  const cleanTitle = params.itemTitle.trim().slice(0, 80) || params.itemType;
+  const isSaved = params.action === "saved";
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await createNotificationIfEnabled(params.client, {
+      recipientUserId: params.user.id,
+      recipientEmail: params.user.email,
+      recipientName: params.user.fullName,
+      type: "system",
+      title: isSaved ? `${params.itemType} Saved` : `${params.itemType} Unsaved`,
+      message: isSaved
+        ? `Saved "${cleanTitle}" to your HackPrep account.`
+        : `Removed "${cleanTitle}" from your saved ${params.itemType.toLowerCase()}s.`,
+      href: params.href,
+      relatedEntityType: params.entityType,
+      relatedEntityId: params.entityId,
+    });
+    if (res.created || res.reason === "disabled_by_user_preference") return;
+  }
+}
