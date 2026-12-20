@@ -1,6 +1,7 @@
 import "server-only";
 import { getDbClient } from "@/lib/notifications/server";
 import { loadValidationHistory } from "@/lib/project-validator/server";
+import { ensureCentralProject, syncCentralProjectTitle } from "@/lib/projects/central";
 import { deriveBlueprintSummary, validateBlueprintSections } from "./schema";
 import {
   INITIAL_SECTION_STATUS,
@@ -48,7 +49,10 @@ function mapRow(
     id: row.id,
     sourceValidationId: row.source_validation_id,
     sourceIdeaId: row.source_idea_id,
-    projectContext: ctx,
+    projectContext: {
+      ...ctx,
+      projectId: row.linked_project_id ?? ctx.projectId ?? null,
+    },
     sections: validated.sections,
     sectionStatus: { ...INITIAL_SECTION_STATUS, ...(row.section_status ?? {}) },
     status: row.status,
@@ -67,6 +71,7 @@ export async function loadImportableValidations(userId: string): Promise<Importa
   const res = await loadValidationHistory(userId);
   return res.records.map((r) => ({
     id: r.id,
+    projectId: r.projectId ?? r.input.projectId ?? null,
     revision: r.revision,
     projectName: r.input.projectName,
     domain: r.input.domain,
@@ -166,12 +171,38 @@ export async function loadBlueprintById(
 
 export async function createBlueprintRecord(params: {
   userId: string;
+  userEmail?: string;
+  userName?: string;
   context: BlueprintProjectContext;
   sections: BlueprintSections;
-}): Promise<{ id: string | null; createdAt: string; updatedAt: string; error: string | null }> {
+}): Promise<{ id: string | null; projectId: string | null; createdAt: string; updatedAt: string; error: string | null }> {
   const nowIso = new Date().toISOString();
   const client = await getDbClient();
-  if (!client) return { id: null, createdAt: nowIso, updatedAt: nowIso, error: "Supabase unavailable." };
+  if (!client) {
+    return { id: null, projectId: null, createdAt: nowIso, updatedAt: nowIso, error: "Supabase unavailable." };
+  }
+
+  const centralRes = await ensureCentralProject({
+    userId: params.userId,
+    userEmail: params.userEmail,
+    userName: params.userName,
+    existingProjectId: params.context.projectId,
+    validationId: params.context.sourceValidationId,
+    savedIdeaId: params.context.sourceIdeaId,
+    title: params.context.projectName,
+    domain: params.context.domain,
+    ideaSummary: params.sections.summary.mvp_scope || params.context.proposedSolution,
+    problemStatement: params.context.problemStatement,
+    proposedSolution: params.context.proposedSolution,
+    targetUsers: params.context.targetUsers,
+    techStack: params.sections.stack.map((s) => s.name).slice(0, 12),
+    status: "Planning",
+  });
+  const linkedProjectId = centralRes.projectId;
+  const storedContext: BlueprintProjectContext = {
+    ...params.context,
+    projectId: linkedProjectId,
+  };
 
   const { data, error } = await client
     .from("project_blueprints")
@@ -179,7 +210,8 @@ export async function createBlueprintRecord(params: {
       user_id: params.userId,
       source_validation_id: params.context.sourceValidationId,
       source_idea_id: params.context.sourceIdeaId,
-      project_context: params.context,
+      linked_project_id: linkedProjectId,
+      project_context: storedContext,
       sections: params.sections,
       section_status: INITIAL_SECTION_STATUS,
       status: "draft",
@@ -193,6 +225,7 @@ export async function createBlueprintRecord(params: {
   if (error || !data) {
     return {
       id: null,
+      projectId: linkedProjectId,
       createdAt: nowIso,
       updatedAt: nowIso,
       error: error?.message ?? "Failed to create blueprint.",
@@ -204,11 +237,24 @@ export async function createBlueprintRecord(params: {
     blueprint_id: bpId,
     revision: 1,
     sections: params.sections,
-    project_context: params.context,
+    project_context: storedContext,
   });
+
+  if (linkedProjectId) {
+    await ensureCentralProject({
+      userId: params.userId,
+      existingProjectId: linkedProjectId,
+      validationId: params.context.sourceValidationId,
+      savedIdeaId: params.context.sourceIdeaId,
+      blueprintId: bpId,
+      title: params.context.projectName,
+      techStack: params.sections.stack.map((s) => s.name).slice(0, 12),
+    });
+  }
 
   return {
     id: bpId,
+    projectId: linkedProjectId,
     createdAt: String((data as { created_at: string }).created_at),
     updatedAt: nowIso,
     error: null,
@@ -287,6 +333,10 @@ export async function updateBlueprintRecord(
     .eq("user_id", userId);
 
   if (error) return { updated: false, revision: cur.revision, updatedAt: nowIso, error: error.message };
+
+  if (patch.projectContext?.projectName) {
+    await syncCentralProjectTitle(userId, nextCtx.projectId, patch.projectContext.projectName);
+  }
 
   if (shouldBump && patch.sections) {
     await client.from("blueprint_revisions").insert({

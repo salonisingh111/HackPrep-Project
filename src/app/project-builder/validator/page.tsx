@@ -29,7 +29,7 @@ export default async function ProjectValidatorPage({ searchParams }: ValidatorPa
   ]);
 
   const initialInput = selectedRecord
-    ? mapDiscoveryIdeaToInput(selectedRecord.idea, selectedRecord.id)
+    ? mapDiscoveryIdeaToInput(selectedRecord.idea, selectedRecord.id, undefined, selectedRecord.projectId ?? null)
     : null;
 
   return (

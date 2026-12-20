@@ -54,6 +54,13 @@ export function ProjectWorkspaceClient({ initialData }: { initialData: Workspace
               {initialData.projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
             </select>
           )}
+          {initialData.activeProject?.sourceValidationId && (
+            <Button asChild variant="secondary">
+              <Link href={`/project-builder/validator/${encodeURIComponent(initialData.activeProject.sourceValidationId)}`}>
+                Validation Report
+              </Link>
+            </Button>
+          )}
           {initialData.activeProject?.sourceBlueprintId && (
             <Button asChild variant="secondary">
               <Link href={`/project-builder/blueprint/${encodeURIComponent(initialData.activeProject.sourceBlueprintId)}`}>
@@ -64,6 +71,12 @@ export function ProjectWorkspaceClient({ initialData }: { initialData: Workspace
           <Button asChild variant="secondary"><Link href="/dashboard">Back to Dashboard</Link></Button>
         </div>
       </header>
+
+      {initialData.missingTables.length > 0 && (
+        <div role="alert" className="rounded-xl border border-warning-border bg-warning-bg px-4 py-3 text-xs text-warning-text">
+          <strong>Database setup required:</strong> Missing Supabase tables ({initialData.missingTables.join(", ")}). Run <code className="font-mono font-semibold">supabase/FULL_SETUP_SQL_EDITOR.sql</code> once in your Supabase SQL Editor to persist projects and tasks.
+        </div>
+      )}
 
       <form onSubmit={handleCreateProject} className="flex flex-col gap-3 rounded-2xl border border-border-main bg-bg-card p-5 sm:flex-row">
         <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Create a new project workspace..." aria-label="New project title" disabled={isBusy} />

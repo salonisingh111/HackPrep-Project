@@ -1,4 +1,5 @@
--- HackPrep Complete Supabase Database Setup (All Migrations 0001-0010)
+-- HackPrep Complete Non-Destructive Database Setup (Migrations 0001-0013)
+-- Idempotent migration: preserves all existing tables, login_database, auth, and user rows.
 -- Safe and idempotent: run once in Supabase SQL Editor.
 
 -- >>> SOURCE: supabase/migrations/0001_initial_schema.sql
@@ -57,11 +58,15 @@ create table if not exists public.public_resources (
 
 alter table public.public_resources enable row level security;
 
-drop policy if exists "Public read-only access to verified resources" on public.public_resources;
-create policy "Public read-only access to verified resources"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'public_resources' and policyname = 'Public read-only access to verified resources') then
+    create policy "Public read-only access to verified resources"
   on public.public_resources for select
   to anon, authenticated
   using (is_verified = true);
+  end if;
+end $$;
 
 -- 2. Hackathon Winners Archive (Public Read-Only for Verified Records)
 create table if not exists public.hackathon_winners (
@@ -80,11 +85,15 @@ create table if not exists public.hackathon_winners (
 
 alter table public.hackathon_winners enable row level security;
 
-drop policy if exists "Public read-only access to verified hackathon winners" on public.hackathon_winners;
-create policy "Public read-only access to verified hackathon winners"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'hackathon_winners' and policyname = 'Public read-only access to verified hackathon winners') then
+    create policy "Public read-only access to verified hackathon winners"
   on public.hackathon_winners for select
   to anon, authenticated
   using (is_verified = true);
+  end if;
+end $$;
 
 -- 3. Saved & Generated Projects
 create table if not exists public.projects (
@@ -106,12 +115,16 @@ create index if not exists projects_owner_updated_idx
 
 alter table public.projects enable row level security;
 
-drop policy if exists "Users manage only their own projects" on public.projects;
-create policy "Users manage only their own projects"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'projects' and policyname = 'Users manage only their own projects') then
+    create policy "Users manage only their own projects"
   on public.projects for all
   to authenticated
   using (auth.uid()::text = owner_id)
   with check (auth.uid()::text = owner_id);
+  end if;
+end $$;
 
 -- 4. Teams, Members, and Invitations
 create table if not exists public.teams (
@@ -151,61 +164,101 @@ alter table public.teams enable row level security;
 alter table public.team_members enable row level security;
 alter table public.team_invitations enable row level security;
 
-drop policy if exists "Authenticated users can browse teams" on public.teams;
-create policy "Authenticated users can browse teams"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'teams' and policyname = 'Authenticated users can browse teams') then
+    create policy "Authenticated users can browse teams"
   on public.teams for select to authenticated using (true);
+  end if;
+end $$;
 
-drop policy if exists "Authenticated users can create teams" on public.teams;
-create policy "Authenticated users can create teams"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'teams' and policyname = 'Authenticated users can create teams') then
+    create policy "Authenticated users can create teams"
   on public.teams for insert to authenticated with check (auth.uid()::text = owner_id);
+  end if;
+end $$;
 
-drop policy if exists "Team owners can update or delete teams" on public.teams;
-create policy "Team owners can update or delete teams"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'teams' and policyname = 'Team owners can update or delete teams') then
+    create policy "Team owners can update or delete teams"
   on public.teams for update to authenticated
   using (auth.uid()::text = owner_id) with check (auth.uid()::text = owner_id);
+  end if;
+end $$;
 
-drop policy if exists "Team owners can delete teams" on public.teams;
-create policy "Team owners can delete teams"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'teams' and policyname = 'Team owners can delete teams') then
+    create policy "Team owners can delete teams"
   on public.teams for delete to authenticated using (auth.uid()::text = owner_id);
+  end if;
+end $$;
 
-drop policy if exists "Team members can view membership" on public.team_members;
-create policy "Team members can view membership"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_members' and policyname = 'Team members can view membership') then
+    create policy "Team members can view membership"
   on public.team_members for select to authenticated
   using (
     auth.uid()::text = user_id
     or exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
-drop policy if exists "Team owners or users can join/manage membership" on public.team_members;
-create policy "Team owners or users can join/manage membership"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_members' and policyname = 'Team owners or users can join/manage membership') then
+    create policy "Team owners or users can join/manage membership"
   on public.team_members for insert to authenticated
   with check (
     auth.uid()::text = user_id
     or exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
-drop policy if exists "Team owners can remove members or users leave" on public.team_members;
-create policy "Team owners can remove members or users leave"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_members' and policyname = 'Team owners can remove members or users leave') then
+    create policy "Team owners can remove members or users leave"
   on public.team_members for delete to authenticated
   using (
     auth.uid()::text = user_id
     or exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
-drop policy if exists "Invitation participants can read invitations" on public.team_invitations;
-create policy "Invitation participants can read invitations"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_invitations' and policyname = 'Invitation participants can read invitations') then
+    create policy "Invitation participants can read invitations"
   on public.team_invitations for select to authenticated
   using (auth.uid()::text = sender_id or auth.uid()::text = recipient_id);
+  end if;
+end $$;
 
-drop policy if exists "Authenticated senders can create invitations" on public.team_invitations;
-create policy "Authenticated senders can create invitations"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_invitations' and policyname = 'Authenticated senders can create invitations') then
+    create policy "Authenticated senders can create invitations"
   on public.team_invitations for insert to authenticated
   with check (auth.uid()::text = sender_id);
+  end if;
+end $$;
 
-drop policy if exists "Recipients can update invitation status" on public.team_invitations;
-create policy "Recipients can update invitation status"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_invitations' and policyname = 'Recipients can update invitation status') then
+    create policy "Recipients can update invitation status"
   on public.team_invitations for update to authenticated
   using (auth.uid()::text = recipient_id) with check (auth.uid()::text = recipient_id);
+  end if;
+end $$;
 
 -- 5. Project Workspaces, Tasks, and Milestones
 create table if not exists public.workspaces (
@@ -245,8 +298,10 @@ alter table public.workspaces enable row level security;
 alter table public.tasks enable row level security;
 alter table public.milestones enable row level security;
 
-drop policy if exists "Workspace owners and team members access workspaces" on public.workspaces;
-create policy "Workspace owners and team members access workspaces"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'workspaces' and policyname = 'Workspace owners and team members access workspaces') then
+    create policy "Workspace owners and team members access workspaces"
   on public.workspaces for all to authenticated
   using (
     auth.uid()::text = owner_id
@@ -255,9 +310,13 @@ create policy "Workspace owners and team members access workspaces"
     ))
   )
   with check (auth.uid()::text = owner_id);
+  end if;
+end $$;
 
-drop policy if exists "Workspace participants access tasks" on public.tasks;
-create policy "Workspace participants access tasks"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'tasks' and policyname = 'Workspace participants access tasks') then
+    create policy "Workspace participants access tasks"
   on public.tasks for all to authenticated
   using (
     exists (
@@ -275,9 +334,13 @@ create policy "Workspace participants access tasks"
         )))
     )
   );
+  end if;
+end $$;
 
-drop policy if exists "Workspace participants access milestones" on public.milestones;
-create policy "Workspace participants access milestones"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'milestones' and policyname = 'Workspace participants access milestones') then
+    create policy "Workspace participants access milestones"
   on public.milestones for all to authenticated
   using (
     exists (
@@ -290,6 +353,8 @@ create policy "Workspace participants access milestones"
   with check (
     exists (select 1 from public.workspaces w where w.id = milestones.workspace_id and w.owner_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
 -- >>> SOURCE: supabase/migrations/0002_saved_ideas.sql
 -- HackPrep AI Idea Generator: Saved Ideas Table & Auth Profile Trigger
@@ -312,10 +377,19 @@ begin
 end;
 $$;
 
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
+do $$
+begin
+  if not exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'auth' and c.relname = 'users' and t.tgname = 'on_auth_user_created' and not t.tgisinternal
+  ) then
+    create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
+  end if;
+end $$;
 
 create table if not exists public.saved_ideas (
   id uuid primary key default gen_random_uuid(),
@@ -351,22 +425,38 @@ create index if not exists saved_ideas_user_id_created_idx
 
 alter table public.saved_ideas enable row level security;
 
-drop policy if exists "Users select only their own saved ideas" on public.saved_ideas;
-create policy "Users select only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users select only their own saved ideas') then
+    create policy "Users select only their own saved ideas"
   on public.saved_ideas for select to authenticated using (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users insert only their own saved ideas" on public.saved_ideas;
-create policy "Users insert only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users insert only their own saved ideas') then
+    create policy "Users insert only their own saved ideas"
   on public.saved_ideas for insert to authenticated with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users update only their own saved ideas" on public.saved_ideas;
-create policy "Users update only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users update only their own saved ideas') then
+    create policy "Users update only their own saved ideas"
   on public.saved_ideas for update to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users delete only their own saved ideas" on public.saved_ideas;
-create policy "Users delete only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users delete only their own saved ideas') then
+    create policy "Users delete only their own saved ideas"
   on public.saved_ideas for delete to authenticated using (auth.uid()::text = user_id);
+  end if;
+end $$;
 
 -- >>> SOURCE: supabase/migrations/0003_dashboard_tables.sql
 -- HackPrep Notifications & Activity Logs
@@ -417,18 +507,30 @@ create unique index if not exists notifications_user_dedupe_idx
 
 alter table public.notifications enable row level security;
 
-drop policy if exists "Users view their own notifications" on public.notifications;
-create policy "Users view their own notifications"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'notifications' and policyname = 'Users view their own notifications') then
+    create policy "Users view their own notifications"
   on public.notifications for select to authenticated using (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users mark their own notifications read" on public.notifications;
-create policy "Users mark their own notifications read"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'notifications' and policyname = 'Users mark their own notifications read') then
+    create policy "Users mark their own notifications read"
   on public.notifications for update to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users delete their own notifications" on public.notifications;
-create policy "Users delete their own notifications"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'notifications' and policyname = 'Users delete their own notifications') then
+    create policy "Users delete their own notifications"
   on public.notifications for delete to authenticated using (auth.uid()::text = user_id);
+  end if;
+end $$;
 
 create table if not exists public.activities (
   id uuid primary key default gen_random_uuid(),
@@ -444,14 +546,18 @@ create index if not exists activities_created_idx on public.activities (created_
 
 alter table public.activities enable row level security;
 
-drop policy if exists "Project and team members read activities" on public.activities;
-create policy "Project and team members read activities"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'activities' and policyname = 'Project and team members read activities') then
+    create policy "Project and team members read activities"
   on public.activities for select to authenticated
   using (
     auth.uid()::text = actor_id
     or exists (select 1 from public.projects p where p.id = project_id and p.owner_id = auth.uid()::text)
     or exists (select 1 from public.team_members tm where tm.team_id = activities.team_id and tm.user_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
 -- >>> SOURCE: supabase/migrations/0004_profile_and_hackathons.sql
 -- HackPrep My Profile & Hackathon Journey Schema
@@ -574,35 +680,59 @@ alter table public.hackathon_participations enable row level security;
 alter table public.hackathon_achievements enable row level security;
 alter table public.hackathon_preparations enable row level security;
 
-drop policy if exists "Users manage own user_profiles" on public.user_profiles;
-create policy "Users manage own user_profiles"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'user_profiles' and policyname = 'Users manage own user_profiles') then
+    create policy "Users manage own user_profiles"
   on public.user_profiles for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users manage own user_skills" on public.user_skills;
-create policy "Users manage own user_skills"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'user_skills' and policyname = 'Users manage own user_skills') then
+    create policy "Users manage own user_skills"
   on public.user_skills for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users manage own user_interests" on public.user_interests;
-create policy "Users manage own user_interests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'user_interests' and policyname = 'Users manage own user_interests') then
+    create policy "Users manage own user_interests"
   on public.user_interests for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users manage own hackathon_participations" on public.hackathon_participations;
-create policy "Users manage own hackathon_participations"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'hackathon_participations' and policyname = 'Users manage own hackathon_participations') then
+    create policy "Users manage own hackathon_participations"
   on public.hackathon_participations for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users manage own hackathon_achievements" on public.hackathon_achievements;
-create policy "Users manage own hackathon_achievements"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'hackathon_achievements' and policyname = 'Users manage own hackathon_achievements') then
+    create policy "Users manage own hackathon_achievements"
   on public.hackathon_achievements for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
-drop policy if exists "Users manage own hackathon_preparations" on public.hackathon_preparations;
-create policy "Users manage own hackathon_preparations"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'hackathon_preparations' and policyname = 'Users manage own hackathon_preparations') then
+    create policy "Users manage own hackathon_preparations"
   on public.hackathon_preparations for all to authenticated
   using (auth.uid()::text = user_id) with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
 -- Public avatar storage bucket (run once)
 insert into storage.buckets (id, name, public)
@@ -646,11 +776,15 @@ create table if not exists public.user_settings (
 
 alter table public.user_settings enable row level security;
 
-drop policy if exists "Users manage own user_settings" on public.user_settings;
-create policy "Users manage own user_settings"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'user_settings' and policyname = 'Users manage own user_settings') then
+    create policy "Users manage own user_settings"
   on public.user_settings for all to authenticated
   using (auth.uid()::text = user_id)
   with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
 -- Extend user_profiles with granular privacy & discovery flags
 alter table if exists public.user_profiles
@@ -660,10 +794,14 @@ alter table if exists public.user_profiles
   add column if not exists show_collaboration_availability boolean not null default true;
 
 -- Restrict public discovery policy: only opted-in profiles are readable, never expose email from client queries.
-drop policy if exists "Public discovery of opted-in user_profiles" on public.user_profiles;
-create policy "Public discovery of opted-in user_profiles"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'user_profiles' and policyname = 'Public discovery of opted-in user_profiles') then
+    create policy "Public discovery of opted-in user_profiles"
   on public.user_profiles for select to authenticated
   using (is_public = true and allow_discovery = true);
+  end if;
+end $$;
 
 create index if not exists user_profiles_public_discovery_idx
   on public.user_profiles (is_public, allow_discovery)
@@ -689,24 +827,36 @@ create index if not exists team_join_requests_team_status_idx
 
 alter table public.team_join_requests enable row level security;
 
-drop policy if exists "Requester and team owner view join requests" on public.team_join_requests;
-create policy "Requester and team owner view join requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_join_requests' and policyname = 'Requester and team owner view join requests') then
+    create policy "Requester and team owner view join requests"
   on public.team_join_requests for select to authenticated
   using (
     auth.uid()::text = requester_id
     or exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text)
   );
+  end if;
+end $$;
 
-drop policy if exists "Users create own join requests" on public.team_join_requests;
-create policy "Users create own join requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_join_requests' and policyname = 'Users create own join requests') then
+    create policy "Users create own join requests"
   on public.team_join_requests for insert to authenticated
   with check (auth.uid()::text = requester_id);
+  end if;
+end $$;
 
-drop policy if exists "Team owners update join request status" on public.team_join_requests;
-create policy "Team owners update join request status"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'team_join_requests' and policyname = 'Team owners update join request status') then
+    create policy "Team owners update join request status"
   on public.team_join_requests for update to authenticated
   using (exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text))
   with check (exists (select 1 from public.teams t where t.id = team_id and t.owner_id = auth.uid()::text));
+  end if;
+end $$;
 
 -- 2. Extend Workspaces for Documentation & Submission Checklist
 alter table if exists public.workspaces
@@ -732,11 +882,15 @@ create index if not exists resource_bookmarks_user_created_idx
 
 alter table public.resource_bookmarks enable row level security;
 
-drop policy if exists "Users manage own resource bookmarks" on public.resource_bookmarks;
-create policy "Users manage own resource bookmarks"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'resource_bookmarks' and policyname = 'Users manage own resource bookmarks') then
+    create policy "Users manage own resource bookmarks"
   on public.resource_bookmarks for all to authenticated
   using (auth.uid()::text = user_id)
   with check (auth.uid()::text = user_id);
+  end if;
+end $$;
 
 -- 4. Enable Supabase Realtime for notifications (ignore cleanly if publication missing or already added)
 do $$
@@ -799,58 +953,106 @@ alter table public.generated_ideas enable row level security;
 alter table public.saved_ideas enable row level security;
 
 -- idea_requests RLS
-drop policy if exists "Users select own idea_requests" on public.idea_requests;
-create policy "Users select own idea_requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_requests' and policyname = 'Users select own idea_requests') then
+    create policy "Users select own idea_requests"
   on public.idea_requests for select to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own idea_requests" on public.idea_requests;
-create policy "Users insert own idea_requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_requests' and policyname = 'Users insert own idea_requests') then
+    create policy "Users insert own idea_requests"
   on public.idea_requests for insert to authenticated with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update own idea_requests" on public.idea_requests;
-create policy "Users update own idea_requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_requests' and policyname = 'Users update own idea_requests') then
+    create policy "Users update own idea_requests"
   on public.idea_requests for update to authenticated
   using (user_id = auth.uid()::text) with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own idea_requests" on public.idea_requests;
-create policy "Users delete own idea_requests"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_requests' and policyname = 'Users delete own idea_requests') then
+    create policy "Users delete own idea_requests"
   on public.idea_requests for delete to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 -- generated_ideas RLS
-drop policy if exists "Users select own generated_ideas" on public.generated_ideas;
-create policy "Users select own generated_ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'generated_ideas' and policyname = 'Users select own generated_ideas') then
+    create policy "Users select own generated_ideas"
   on public.generated_ideas for select to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own generated_ideas" on public.generated_ideas;
-create policy "Users insert own generated_ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'generated_ideas' and policyname = 'Users insert own generated_ideas') then
+    create policy "Users insert own generated_ideas"
   on public.generated_ideas for insert to authenticated with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update own generated_ideas" on public.generated_ideas;
-create policy "Users update own generated_ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'generated_ideas' and policyname = 'Users update own generated_ideas') then
+    create policy "Users update own generated_ideas"
   on public.generated_ideas for update to authenticated
   using (user_id = auth.uid()::text) with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own generated_ideas" on public.generated_ideas;
-create policy "Users delete own generated_ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'generated_ideas' and policyname = 'Users delete own generated_ideas') then
+    create policy "Users delete own generated_ideas"
   on public.generated_ideas for delete to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 -- saved_ideas RLS (idempotent ensure)
-drop policy if exists "Users select only their own saved ideas" on public.saved_ideas;
-create policy "Users select only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users select only their own saved ideas') then
+    create policy "Users select only their own saved ideas"
   on public.saved_ideas for select to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert only their own saved ideas" on public.saved_ideas;
-create policy "Users insert only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users insert only their own saved ideas') then
+    create policy "Users insert only their own saved ideas"
   on public.saved_ideas for insert to authenticated with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update only their own saved ideas" on public.saved_ideas;
-create policy "Users update only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users update only their own saved ideas') then
+    create policy "Users update only their own saved ideas"
   on public.saved_ideas for update to authenticated
   using (user_id = auth.uid()::text) with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete only their own saved ideas" on public.saved_ideas;
-create policy "Users delete only their own saved ideas"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'saved_ideas' and policyname = 'Users delete only their own saved ideas') then
+    create policy "Users delete only their own saved ideas"
   on public.saved_ideas for delete to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 -- >>> SOURCE: supabase/migrations/0008_project_validator.sql
 -- HackPrep Project Validator Persistence & Revision History Schema
@@ -883,22 +1085,38 @@ create index if not exists project_validations_user_created_idx
 
 alter table public.project_validations enable row level security;
 
-drop policy if exists "Users select own project_validations" on public.project_validations;
-create policy "Users select own project_validations" on public.project_validations for select to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validations' and policyname = 'Users select own project_validations') then
+    create policy "Users select own project_validations" on public.project_validations for select to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own project_validations" on public.project_validations;
-create policy "Users insert own project_validations" on public.project_validations for insert to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validations' and policyname = 'Users insert own project_validations') then
+    create policy "Users insert own project_validations" on public.project_validations for insert to authenticated
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update own project_validations" on public.project_validations;
-create policy "Users update own project_validations" on public.project_validations for update to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validations' and policyname = 'Users update own project_validations') then
+    create policy "Users update own project_validations" on public.project_validations for update to authenticated
   using (user_id = auth.uid()::text)
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own project_validations" on public.project_validations;
-create policy "Users delete own project_validations" on public.project_validations for delete to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validations' and policyname = 'Users delete own project_validations') then
+    create policy "Users delete own project_validations" on public.project_validations for delete to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 create table if not exists public.project_validation_revisions (
   id uuid primary key default gen_random_uuid(),
@@ -916,12 +1134,18 @@ create index if not exists project_validation_revisions_parent_idx
 
 alter table public.project_validation_revisions enable row level security;
 
-drop policy if exists "Users select own project_validation_revisions" on public.project_validation_revisions;
-create policy "Users select own project_validation_revisions" on public.project_validation_revisions for select to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validation_revisions' and policyname = 'Users select own project_validation_revisions') then
+    create policy "Users select own project_validation_revisions" on public.project_validation_revisions for select to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own project_validation_revisions" on public.project_validation_revisions;
-create policy "Users insert own project_validation_revisions" on public.project_validation_revisions for insert to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validation_revisions' and policyname = 'Users insert own project_validation_revisions') then
+    create policy "Users insert own project_validation_revisions" on public.project_validation_revisions for insert to authenticated
   with check (
     user_id = auth.uid()::text
     and exists (
@@ -929,15 +1153,25 @@ create policy "Users insert own project_validation_revisions" on public.project_
       where pv.id = validation_id and pv.user_id = auth.uid()::text
     )
   );
+  end if;
+end $$;
 
-drop policy if exists "Users update own project_validation_revisions" on public.project_validation_revisions;
-create policy "Users update own project_validation_revisions" on public.project_validation_revisions for update to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validation_revisions' and policyname = 'Users update own project_validation_revisions') then
+    create policy "Users update own project_validation_revisions" on public.project_validation_revisions for update to authenticated
   using (user_id = auth.uid()::text)
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own project_validation_revisions" on public.project_validation_revisions;
-create policy "Users delete own project_validation_revisions" on public.project_validation_revisions for delete to authenticated
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_validation_revisions' and policyname = 'Users delete own project_validation_revisions') then
+    create policy "Users delete own project_validation_revisions" on public.project_validation_revisions for delete to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 -- >>> SOURCE: supabase/migrations/0009_idea_discovery_enhancements.sql
 -- HackPrep Idea Discovery Enhancements Schema
@@ -955,26 +1189,42 @@ create table if not exists public.idea_discovery_drafts (
 
 alter table public.idea_discovery_drafts enable row level security;
 
-drop policy if exists "Users select own idea_discovery_drafts" on public.idea_discovery_drafts;
-create policy "Users select own idea_discovery_drafts"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_discovery_drafts' and policyname = 'Users select own idea_discovery_drafts') then
+    create policy "Users select own idea_discovery_drafts"
   on public.idea_discovery_drafts for select to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own idea_discovery_drafts" on public.idea_discovery_drafts;
-create policy "Users insert own idea_discovery_drafts"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_discovery_drafts' and policyname = 'Users insert own idea_discovery_drafts') then
+    create policy "Users insert own idea_discovery_drafts"
   on public.idea_discovery_drafts for insert to authenticated
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update own idea_discovery_drafts" on public.idea_discovery_drafts;
-create policy "Users update own idea_discovery_drafts"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_discovery_drafts' and policyname = 'Users update own idea_discovery_drafts') then
+    create policy "Users update own idea_discovery_drafts"
   on public.idea_discovery_drafts for update to authenticated
   using (user_id = auth.uid()::text)
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own idea_discovery_drafts" on public.idea_discovery_drafts;
-create policy "Users delete own idea_discovery_drafts"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_discovery_drafts' and policyname = 'Users delete own idea_discovery_drafts') then
+    create policy "Users delete own idea_discovery_drafts"
   on public.idea_discovery_drafts for delete to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 -- 2. Extend idea_requests with purpose, custom domain/time, and team skills
 alter table if exists public.idea_requests
@@ -1028,8 +1278,8 @@ alter table if exists public.idea_discovery_drafts
   add column if not exists selected_domain text not null default '',
   add column if not exists problem_context text not null default '',
   add column if not exists difficulty text not null default 'Intermediate',
-  add column if not exists available_time text not null default '24â€“48 Hours',
-  add column if not exists team_size text not null default '3â€“4 Members',
+  add column if not exists available_time text not null default '24–48 Hours',
+  add column if not exists team_size text not null default '3–4 Members',
   add column if not exists selected_technologies text[] not null default '{}',
   add column if not exists additional_requirements text not null default '',
   add column if not exists idea_count integer not null default 3;
@@ -1046,26 +1296,42 @@ create table if not exists public.idea_comparisons (
 
 alter table public.idea_comparisons enable row level security;
 
-drop policy if exists "Users select own idea_comparisons" on public.idea_comparisons;
-create policy "Users select own idea_comparisons"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_comparisons' and policyname = 'Users select own idea_comparisons') then
+    create policy "Users select own idea_comparisons"
   on public.idea_comparisons for select to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users insert own idea_comparisons" on public.idea_comparisons;
-create policy "Users insert own idea_comparisons"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_comparisons' and policyname = 'Users insert own idea_comparisons') then
+    create policy "Users insert own idea_comparisons"
   on public.idea_comparisons for insert to authenticated
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users update own idea_comparisons" on public.idea_comparisons;
-create policy "Users update own idea_comparisons"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_comparisons' and policyname = 'Users update own idea_comparisons') then
+    create policy "Users update own idea_comparisons"
   on public.idea_comparisons for update to authenticated
   using (user_id = auth.uid()::text)
   with check (user_id = auth.uid()::text);
+  end if;
+end $$;
 
-drop policy if exists "Users delete own idea_comparisons" on public.idea_comparisons;
-create policy "Users delete own idea_comparisons"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'idea_comparisons' and policyname = 'Users delete own idea_comparisons') then
+    create policy "Users delete own idea_comparisons"
   on public.idea_comparisons for delete to authenticated
   using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 
 -- >>> SOURCE: supabase/migrations/0011_project_validator_enhancements.sql
@@ -1102,18 +1368,34 @@ create index if not exists project_blueprints_user_updated_idx
 
 alter table public.project_blueprints enable row level security;
 
-drop policy if exists "Users select own project_blueprints" on public.project_blueprints;
-create policy "Users select own project_blueprints"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_blueprints' and policyname = 'Users select own project_blueprints') then
+    create policy "Users select own project_blueprints"
   on public.project_blueprints for select to authenticated using (user_id = auth.uid()::text);
-drop policy if exists "Users insert own project_blueprints" on public.project_blueprints;
-create policy "Users insert own project_blueprints"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_blueprints' and policyname = 'Users insert own project_blueprints') then
+    create policy "Users insert own project_blueprints"
   on public.project_blueprints for insert to authenticated with check (user_id = auth.uid()::text);
-drop policy if exists "Users update own project_blueprints" on public.project_blueprints;
-create policy "Users update own project_blueprints"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_blueprints' and policyname = 'Users update own project_blueprints') then
+    create policy "Users update own project_blueprints"
   on public.project_blueprints for update to authenticated using (user_id = auth.uid()::text) with check (user_id = auth.uid()::text);
-drop policy if exists "Users delete own project_blueprints" on public.project_blueprints;
-create policy "Users delete own project_blueprints"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'project_blueprints' and policyname = 'Users delete own project_blueprints') then
+    create policy "Users delete own project_blueprints"
   on public.project_blueprints for delete to authenticated using (user_id = auth.uid()::text);
+  end if;
+end $$;
 
 create table if not exists public.blueprint_revisions (
   id uuid primary key default gen_random_uuid(),
@@ -1129,23 +1411,39 @@ create index if not exists blueprint_revisions_parent_idx
 
 alter table public.blueprint_revisions enable row level security;
 
-drop policy if exists "Users select own blueprint_revisions" on public.blueprint_revisions;
-create policy "Users select own blueprint_revisions"
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'blueprint_revisions' and policyname = 'Users select own blueprint_revisions') then
+    create policy "Users select own blueprint_revisions"
   on public.blueprint_revisions for select to authenticated
   using (exists (select 1 from public.project_blueprints pb where pb.id = blueprint_id and pb.user_id = auth.uid()::text));
-drop policy if exists "Users insert own blueprint_revisions" on public.blueprint_revisions;
-create policy "Users insert own blueprint_revisions"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'blueprint_revisions' and policyname = 'Users insert own blueprint_revisions') then
+    create policy "Users insert own blueprint_revisions"
   on public.blueprint_revisions for insert to authenticated
   with check (exists (select 1 from public.project_blueprints pb where pb.id = blueprint_id and pb.user_id = auth.uid()::text));
-drop policy if exists "Users update own blueprint_revisions" on public.blueprint_revisions;
-create policy "Users update own blueprint_revisions"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'blueprint_revisions' and policyname = 'Users update own blueprint_revisions') then
+    create policy "Users update own blueprint_revisions"
   on public.blueprint_revisions for update to authenticated
   using (exists (select 1 from public.project_blueprints pb where pb.id = blueprint_id and pb.user_id = auth.uid()::text))
   with check (exists (select 1 from public.project_blueprints pb where pb.id = blueprint_id and pb.user_id = auth.uid()::text));
-drop policy if exists "Users delete own blueprint_revisions" on public.blueprint_revisions;
-create policy "Users delete own blueprint_revisions"
+  end if;
+end $$;
+do $$
+begin
+  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'blueprint_revisions' and policyname = 'Users delete own blueprint_revisions') then
+    create policy "Users delete own blueprint_revisions"
   on public.blueprint_revisions for delete to authenticated
   using (exists (select 1 from public.project_blueprints pb where pb.id = blueprint_id and pb.user_id = auth.uid()::text));
+  end if;
+end $$;
 
 alter table if exists public.projects
   add column if not exists source_blueprint_id uuid null references public.project_blueprints (id) on delete set null;
@@ -1158,6 +1456,31 @@ alter table if exists public.tasks
   add column if not exists source text not null default 'manual';
 
 create index if not exists tasks_blueprint_idx on public.tasks (blueprint_id);
+
+-- >>> SOURCE: supabase/migrations/0013_central_project_link.sql
+-- HackPrep Central Project Anchor & Cross-Module Foreign Keys
+alter table if exists public.projects
+  add column if not exists domain text not null default '',
+  add column if not exists problem_statement text not null default '',
+  add column if not exists proposed_solution text not null default '',
+  add column if not exists target_users text not null default '',
+  add column if not exists saved_idea_id uuid null references public.saved_ideas (id) on delete set null,
+  add column if not exists source_validation_id uuid null references public.project_validations (id) on delete set null;
+
+create index if not exists projects_saved_idea_idx on public.projects (saved_idea_id);
+create index if not exists projects_source_validation_idx on public.projects (source_validation_id);
+create index if not exists projects_source_blueprint_idx on public.projects (source_blueprint_id);
+
+alter table if exists public.saved_ideas
+  add column if not exists project_id uuid null references public.projects (id) on delete set null;
+create index if not exists saved_ideas_project_idx on public.saved_ideas (project_id);
+
+alter table if exists public.project_validations
+  add column if not exists project_id uuid null references public.projects (id) on delete set null;
+create index if not exists project_validations_project_idx on public.project_validations (project_id);
+
+create index if not exists project_blueprints_linked_project_idx on public.project_blueprints (linked_project_id);
+create index if not exists workspaces_project_idx on public.workspaces (project_id);
 
 create or replace function public.approve_blueprint_to_workspace(
   p_blueprint_id uuid,
@@ -1179,8 +1502,14 @@ declare
   v_task jsonb;
   v_inserted_count integer := 0;
   v_now timestamptz := now();
+  v_doc_summary text;
+  v_default_checklist jsonb := '[
+    {"id":"repo","label":"Public repository & README ready","done":false},
+    {"id":"demo","label":"2-minute demo video recorded","done":false},
+    {"id":"pitch","label":"Architecture & pitch slides finalized","done":false}
+  ]'::jsonb;
 begin
-  select id, user_id, revision, linked_project_id, linked_workspace_id
+  select id, user_id, revision, source_validation_id, source_idea_id, linked_project_id, linked_workspace_id
   into v_bp
   from public.project_blueprints
   where id = p_blueprint_id and user_id = p_user_id
@@ -1196,22 +1525,98 @@ begin
     on conflict (user_id) do nothing;
   end if;
 
-  if v_bp.linked_project_id is not null and v_bp.linked_workspace_id is not null then
-    v_project_id := v_bp.linked_project_id;
-    v_workspace_id := v_bp.linked_workspace_id;
-  else
-    insert into public.projects (owner_id, title, idea_summary, status, source_blueprint_id, updated_at)
-    values (p_user_id, left(trim(p_project_title), 120), left(trim(p_idea_summary), 500), 'Development', case when p_keep_linked then p_blueprint_id else null end, v_now)
-    returning id into v_project_id;
+  v_project_id := v_bp.linked_project_id;
 
-    insert into public.workspaces (owner_id, project_id, name, documentation, source_blueprint_id)
-    values (p_user_id, v_project_id, left(trim(p_project_title) || ' Workspace', 140), '', case when p_keep_linked then p_blueprint_id else null end)
+  if v_project_id is null and v_bp.source_validation_id is not null then
+    select project_id into v_project_id
+    from public.project_validations
+    where id = v_bp.source_validation_id and user_id = p_user_id
+    limit 1;
+  end if;
+
+  if v_project_id is null and v_bp.source_idea_id is not null then
+    select project_id into v_project_id
+    from public.saved_ideas
+    where id = v_bp.source_idea_id and user_id = p_user_id
+    limit 1;
+  end if;
+
+  if v_project_id is not null then
+    update public.projects
+    set
+      title = left(trim(p_project_title), 120),
+      idea_summary = case when length(trim(coalesce(p_idea_summary, ''))) > 0 then left(trim(p_idea_summary), 500) else idea_summary end,
+      status = 'Development',
+      source_blueprint_id = case when p_keep_linked then p_blueprint_id else source_blueprint_id end,
+      source_validation_id = coalesce(source_validation_id, v_bp.source_validation_id),
+      saved_idea_id = coalesce(saved_idea_id, v_bp.source_idea_id),
+      updated_at = v_now
+    where id = v_project_id and owner_id = p_user_id;
+  else
+    insert into public.projects (
+      owner_id, title, idea_summary, status, saved_idea_id, source_validation_id, source_blueprint_id, updated_at
+    )
+    values (
+      p_user_id,
+      left(trim(p_project_title), 120),
+      left(trim(p_idea_summary), 500),
+      'Development',
+      v_bp.source_idea_id,
+      v_bp.source_validation_id,
+      case when p_keep_linked then p_blueprint_id else null end,
+      v_now
+    )
+    returning id into v_project_id;
+  end if;
+
+  v_doc_summary := left(trim(coalesce(p_idea_summary, '')), 1500);
+  v_workspace_id := v_bp.linked_workspace_id;
+
+  if v_workspace_id is null then
+    select id into v_workspace_id
+    from public.workspaces
+    where project_id = v_project_id and owner_id = p_user_id
+    limit 1;
+  end if;
+
+  if v_workspace_id is not null then
+    update public.workspaces
+    set
+      name = left(trim(p_project_title) || ' Workspace', 140),
+      documentation = case when length(trim(coalesce(documentation, ''))) = 0 then v_doc_summary else documentation end,
+      source_blueprint_id = case when p_keep_linked then p_blueprint_id else source_blueprint_id end
+    where id = v_workspace_id and owner_id = p_user_id;
+  else
+    insert into public.workspaces (owner_id, project_id, name, documentation, submission_checklist, source_blueprint_id)
+    values (
+      p_user_id,
+      v_project_id,
+      left(trim(p_project_title) || ' Workspace', 140),
+      v_doc_summary,
+      v_default_checklist,
+      case when p_keep_linked then p_blueprint_id else null end
+    )
     returning id into v_workspace_id;
+  end if;
+
+  if v_bp.source_validation_id is not null then
+    update public.project_validations
+    set project_id = v_project_id
+    where id = v_bp.source_validation_id and user_id = p_user_id and project_id is null;
+  end if;
+
+  if v_bp.source_idea_id is not null then
+    update public.saved_ideas
+    set project_id = v_project_id
+    where id = v_bp.source_idea_id and user_id = p_user_id and project_id is null;
   end if;
 
   for v_task in select * from jsonb_array_elements(coalesce(p_tasks, '[]'::jsonb))
   loop
-    insert into public.tasks (workspace_id, assignee_id, title, status, priority, due_at, blueprint_id, phase, assignee_label, source)
+    insert into public.tasks (
+      workspace_id, assignee_id, title, status, priority, due_at,
+      blueprint_id, phase, assignee_label, source
+    )
     values (
       v_workspace_id,
       p_user_id,
@@ -1228,9 +1633,20 @@ begin
   end loop;
 
   update public.project_blueprints
-  set status = 'approved', approved_revision = revision, linked_project_id = v_project_id, linked_workspace_id = v_workspace_id, approved_at = coalesce(approved_at, v_now), updated_at = v_now
+  set
+    status = 'approved',
+    approved_revision = revision,
+    linked_project_id = v_project_id,
+    linked_workspace_id = v_workspace_id,
+    approved_at = coalesce(approved_at, v_now),
+    updated_at = v_now
   where id = p_blueprint_id and user_id = p_user_id;
 
-  return jsonb_build_object('project_id', v_project_id, 'workspace_id', v_workspace_id, 'inserted_count', v_inserted_count, 'approved_at', v_now);
+  return jsonb_build_object(
+    'project_id', v_project_id,
+    'workspace_id', v_workspace_id,
+    'inserted_count', v_inserted_count,
+    'approved_at', v_now
+  );
 end;
 $$;

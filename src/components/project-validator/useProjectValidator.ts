@@ -202,7 +202,7 @@ export function useProjectValidator({
     setErrorMsg(null);
   };
 
-  const loadSavedRecord = async (record: SavedValidationRecord) => {
+  const loadSavedRecord = (record: SavedValidationRecord) => {
     setActiveTab("new");
     setActiveRecordId(record.id);
     setInput(record.draftInput ?? record.input);
@@ -219,8 +219,7 @@ export function useProjectValidator({
     setViewMode("report");
     setErrorMsg(null);
     if ((record.revisions ?? []).length === 0) {
-      const res = await fetch(`/api/validate`).catch(() => null);
-      if (res?.ok) router.push(`/project-builder/validator/${record.id}`);
+      router.push(`/project-builder/validator/${record.id}`);
     }
   };
 
@@ -246,6 +245,7 @@ export function useProjectValidator({
       const json = (await res.json()) as {
         data: {
           validationId: string | null;
+          projectId?: string | null;
           revision: number;
           status: ValidationStatus;
           input: ProjectValidatorInput;
@@ -254,6 +254,7 @@ export function useProjectValidator({
           createdAt: string;
           updatedAt: string;
           diff: StructuredRevisionDiff | null;
+          dbWarning?: string | null;
         } | null;
         error: string | null;
       };
@@ -278,6 +279,9 @@ export function useProjectValidator({
       setResolvedFixes([]);
       setViewMode("report");
       setFocusField(null);
+      if (d.dbWarning) {
+        setErrorMsg(`Report generated, but Supabase persistence failed: ${d.dbWarning}`);
+      }
 
       if (d.diff) {
         setIsHighlighted(true);
@@ -287,6 +291,7 @@ export function useProjectValidator({
       if (d.validationId) {
         const nextRec: SavedValidationRecord = {
           id: d.validationId,
+          projectId: d.projectId ?? d.input.projectId ?? null,
           sourceIdeaId: d.input.sourceIdeaId,
           status: d.status,
           revision: d.revision,

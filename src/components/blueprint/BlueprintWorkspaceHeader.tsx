@@ -63,6 +63,11 @@ export function BlueprintWorkspaceHeader({
               ))}
             </select>
           )}
+          {status === "approved" && context.projectId && (
+            <Button asChild variant="secondary" size="sm">
+              <Link href={`/project-workspace?projectId=${encodeURIComponent(context.projectId)}`}>Open Workspace</Link>
+            </Button>
+          )}
           <Button asChild variant="secondary" size="sm">
             <Link href="/project-builder/blueprint">All Blueprints</Link>
           </Button>

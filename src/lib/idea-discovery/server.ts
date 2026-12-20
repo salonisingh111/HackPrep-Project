@@ -673,6 +673,7 @@ export async function checkIdeaDiscoveryDatabase(): Promise<{
 
   const requiredTables = [
     "user_profiles",
+    "projects",
     "idea_requests",
     "generated_ideas",
     "saved_ideas",
@@ -745,6 +746,7 @@ export async function loadSavedDiscoveryIdeas(userId: string): Promise<{
 
     records.push({
       id,
+      projectId: row.project_id ? String(row.project_id) : null,
       requestId: row.request_id ? String(row.request_id) : null,
       generatedIdeaId: row.generated_idea_id ? String(row.generated_idea_id) : null,
       customTitle: typeof row.custom_title === "string" && row.custom_title.trim() ? row.custom_title.trim() : null,
@@ -778,6 +780,7 @@ export async function loadSavedDiscoveryIdeaById(
   if (!mapped) return null;
   return {
     id: String(row.id),
+    projectId: row.project_id ? String(row.project_id) : null,
     requestId: row.request_id ? String(row.request_id) : null,
     generatedIdeaId: row.generated_idea_id ? String(row.generated_idea_id) : null,
     customTitle: typeof row.custom_title === "string" && row.custom_title.trim() ? row.custom_title.trim() : null,

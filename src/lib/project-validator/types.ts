@@ -32,6 +32,7 @@ export type FixTargetField =
   | "judgingCriteria";
 
 export interface ProjectValidatorInput {
+  projectId?: string | null;
   sourceIdeaId: string | null;
   sourceIdeaTitle?: string | null;
   projectName: string;
@@ -156,6 +157,7 @@ export interface ValidationRevisionEntry {
 
 export interface SavedValidationRecord {
   id: string;
+  projectId?: string | null;
   sourceIdeaId: string | null;
   status: ValidationStatus;
   revision: number;
@@ -170,6 +172,7 @@ export interface SavedValidationRecord {
 
 export interface ImportableDiscoveryIdea {
   id: string;
+  projectId?: string | null;
   title: string;
   domain: string;
   difficulty: string;
@@ -190,6 +193,7 @@ export interface RateLimitMeta {
 }
 
 export const EMPTY_VALIDATOR_INPUT: ProjectValidatorInput = {
+  projectId: null,
   sourceIdeaId: null,
   sourceIdeaTitle: null,
   projectName: "",

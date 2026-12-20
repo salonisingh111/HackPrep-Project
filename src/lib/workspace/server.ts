@@ -9,6 +9,8 @@ export interface WorkspaceProjectItem {
   ideaSummary: string;
   status: string;
   teamId: string | null;
+  savedIdeaId: string | null;
+  sourceValidationId: string | null;
   sourceBlueprintId: string | null;
   documentation: string;
   submissionChecklist: { id: string; label: string; done: boolean }[];
@@ -63,6 +65,7 @@ export async function loadWorkspaceData(
 
   if (projRes.error && isMissingSchemaRelation(projRes.error.code, projRes.error.message)) missingTables.push("projects");
   if (wsRes.error && isMissingSchemaRelation(wsRes.error.code, wsRes.error.message)) missingTables.push("workspaces");
+  if (profRes.error && isMissingSchemaRelation(profRes.error.code, profRes.error.message)) missingTables.push("user_profiles");
 
   const nameMap = new Map<string, string>();
   if (Array.isArray(profRes.data)) {
@@ -84,6 +87,8 @@ export async function loadWorkspaceData(
       ideaSummary: String(p.idea_summary ?? ""),
       status: String(p.status ?? "Planning"),
       teamId: ws?.team_id ? String(ws.team_id) : null,
+      savedIdeaId: p.saved_idea_id ? String(p.saved_idea_id) : null,
+      sourceValidationId: p.source_validation_id ? String(p.source_validation_id) : null,
       sourceBlueprintId: p.source_blueprint_id ? String(p.source_blueprint_id) : (ws?.source_blueprint_id ? String(ws.source_blueprint_id) : null),
       documentation: String(ws?.documentation ?? ""),
       submissionChecklist: checklistRaw.map((c: unknown, idx: number) => {

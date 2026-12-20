@@ -16,11 +16,18 @@ interface TeamHubClientProps {
   initialRole: string;
 }
 
+const TEAM_ROLES = ["Frontend Developer", "Backend Developer", "Full Stack Developer", "UI/UX Designer", "AI/ML Developer"] as const;
+
 export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHubClientProps) {
   const router = useRouter();
   const [selectedTeamId, setSelectedTeamId] = React.useState(initialData.myTeams.find((t) => t.isOwner)?.id ?? "");
   const [statusMsg, setStatusMsg] = React.useState<string | null>(null);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const owned = initialData.myTeams.filter((t) => t.isOwner);
+    if (owned.length > 0 && !owned.some((t) => t.id === selectedTeamId)) setSelectedTeamId(owned[0].id);
+  }, [initialData.myTeams, selectedTeamId]);
 
   const callJson = async (url: string, method: string, body: Record<string, unknown>, okText: string) => {
     setErrorMsg(null);
@@ -57,7 +64,6 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
       </header>
 
       <TeamCreateForm onCreated={() => { setStatusMsg("Team created."); router.refresh(); }} onError={setErrorMsg} />
-
       {errorMsg && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">{errorMsg}</p>}
       {statusMsg && <p role="status" className="text-xs font-medium text-accent-primary">{statusMsg}</p>}
 
@@ -68,11 +74,7 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
         </div>
         <select name="role" defaultValue={initialRole} aria-label="Filter by role" className="h-11 rounded-lg border border-border-main bg-input-bg px-3 text-sm text-text-main">
           <option value="">All Team Roles</option>
-          <option value="Frontend Developer">Frontend Developer</option>
-          <option value="Backend Developer">Backend Developer</option>
-          <option value="Full Stack Developer">Full Stack Developer</option>
-          <option value="UI/UX Designer">UI/UX Designer</option>
-          <option value="AI/ML Developer">AI/ML Developer</option>
+          {TEAM_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
         <Button type="submit" variant="secondary">Search</Button>
       </form>

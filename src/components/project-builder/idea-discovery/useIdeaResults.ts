@@ -258,6 +258,7 @@ export function useIdeaResults(
     const brief = payload?.brief;
     writeStorage(VALIDATOR_HANDOFF_KEY, {
       ...idea,
+      projectId: savedMatch?.projectId ?? idea.projectId ?? null,
       domain: idea.domain || (brief ? resolveEffectiveDomain(brief) : "Open Innovation"),
       teamSizeHint: brief?.teamSize ?? "",
       availableTimeHint: brief ? resolveEffectiveTime(brief) : idea.estimatedTime,
@@ -267,12 +268,15 @@ export function useIdeaResults(
   };
 
   const createWorkspace = async (idea: DiscoveryIdea) => {
+    const savedMatch = savedRecords.find((r) => r.idea.title.toLowerCase() === idea.title.toLowerCase());
     setInlineNotice(null);
     try {
       const res = await fetch("/api/workspace/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          projectId: savedMatch?.projectId ?? idea.projectId ?? null,
+          savedIdeaId: savedMatch?.id ?? null,
           title: idea.title,
           ideaSummary: `${idea.concept}\n\nProblem: ${idea.problem}\nSolution: ${idea.solution}`,
         }),

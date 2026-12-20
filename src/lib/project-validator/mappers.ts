@@ -12,7 +12,8 @@ export const BLUEPRINT_HANDOFF_STORAGE_KEY = "hackprep_blueprint_handoff_v1";
 export function mapDiscoveryIdeaToInput(
   idea: DiscoveryIdea,
   sourceIdeaId: string | null = null,
-  brief?: Partial<IdeaDiscoveryBrief>
+  brief?: Partial<IdeaDiscoveryBrief>,
+  projectId: string | null = null
 ): ProjectValidatorInput {
   const domain =
     brief?.domain === "Other" && brief.customDomain?.trim()
@@ -24,6 +25,7 @@ export function mapDiscoveryIdeaToInput(
       : brief?.availableTime?.trim() || idea.estimatedTime || "2 Weeks";
 
   return {
+    projectId: projectId ?? idea.projectId ?? null,
     sourceIdeaId,
     sourceIdeaTitle: idea.title,
     projectName: idea.title,
@@ -41,6 +43,7 @@ export function mapDiscoveryIdeaToInput(
 
 export function mapImportableToInput(idea: ImportableDiscoveryIdea): ProjectValidatorInput {
   return {
+    projectId: idea.projectId ?? null,
     sourceIdeaId: idea.id,
     sourceIdeaTitle: idea.title,
     projectName: idea.title,

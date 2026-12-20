@@ -43,6 +43,7 @@ export function BlueprintNewClient({
         if (parsed.input?.projectName) {
           setContext((prev) => ({
             ...prev,
+            projectId: parsed.input?.projectId ?? null,
             sourceValidationId: parsed.validationId ?? fromValidationId,
             sourceValidationRevision: parsed.revision ?? null,
             sourceIdeaId: parsed.input?.sourceIdeaId ?? null,

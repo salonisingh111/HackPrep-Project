@@ -18,6 +18,7 @@ export function mapValidationToBlueprintContext(
   const mustHaveTitles = report.features.must_have.map((f) => f.title);
 
   return {
+    projectId: record.projectId ?? input.projectId ?? null,
     sourceValidationId: record.id,
     sourceValidationRevision: record.revision,
     sourceIdeaId: input.sourceIdeaId ?? record.sourceIdeaId ?? null,

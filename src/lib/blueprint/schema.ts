@@ -66,6 +66,10 @@ export function validateBlueprintContext(
   if (!teamSize) return { context: null, error: "Team size is required." };
 
   const uuidRe = /^[0-9a-f-]{36}$/i;
+  const projectId =
+    typeof obj.projectId === "string" && uuidRe.test(obj.projectId.trim())
+      ? obj.projectId.trim()
+      : null;
   const sourceValidationId =
     typeof obj.sourceValidationId === "string" && uuidRe.test(obj.sourceValidationId.trim())
       ? obj.sourceValidationId.trim()
@@ -77,6 +81,7 @@ export function validateBlueprintContext(
 
   return {
     context: {
+      projectId,
       sourceValidationId,
       sourceValidationRevision:
         typeof obj.sourceValidationRevision === "number" ? obj.sourceValidationRevision : null,

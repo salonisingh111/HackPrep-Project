@@ -41,6 +41,7 @@ export type StackGroupKey =
   | "hosting";
 
 export interface BlueprintProjectContext {
+  projectId?: string | null;
   sourceValidationId: string | null;
   sourceValidationRevision: number | null;
   sourceIdeaId: string | null;
@@ -227,6 +228,7 @@ export interface SavedBlueprintRecord {
 
 export interface ImportableValidationSummary {
   id: string;
+  projectId?: string | null;
   revision: number;
   projectName: string;
   domain: string;
@@ -237,6 +239,7 @@ export interface ImportableValidationSummary {
 }
 
 export const EMPTY_BLUEPRINT_CONTEXT: BlueprintProjectContext = {
+  projectId: null,
   sourceValidationId: null,
   sourceValidationRevision: null,
   sourceIdeaId: null,

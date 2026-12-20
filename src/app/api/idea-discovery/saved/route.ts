@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/auth/authenticated";
 import { DiscoveryIdeaSchema } from "@/lib/idea-discovery/schema";
 import { loadSavedDiscoveryIdeas } from "@/lib/idea-discovery/server";
 import { ensureUserProfile, getDbClient } from "@/lib/notifications/server";
+import { ensureCentralProject, syncCentralProjectTitle } from "@/lib/projects/central";
 import { isMissingSchemaRelation } from "@/lib/settings/server";
 
 export async function GET() {
@@ -101,12 +102,38 @@ export async function POST(request: NextRequest) {
   }) as Record<string, unknown> | undefined;
 
   if (existing) {
+    let existingProjectId = existing.project_id ? String(existing.project_id) : null;
+    if (!existingProjectId) {
+      const ensured = await ensureCentralProject({
+        userId: user.id,
+        userEmail: user.email,
+        userName: user.fullName,
+        savedIdeaId: String(existing.id),
+        title: String(existing.custom_title || idea.title),
+        domain,
+        ideaSummary: idea.concept,
+        problemStatement: idea.problem,
+        proposedSolution: idea.solution,
+        targetUsers: idea.targetUsers.join(", "),
+        techStack: idea.techStack,
+        status: existing.validator_id ? "Planning" : "Planning",
+      });
+      if (ensured.projectId) {
+        existingProjectId = ensured.projectId;
+        await client
+          .from("saved_ideas")
+          .update({ project_id: existingProjectId })
+          .eq("id", String(existing.id))
+          .eq("user_id", user.id);
+      }
+    }
     return NextResponse.json(
       {
         data: {
           alreadySaved: true,
           record: {
             id: String(existing.id),
+            projectId: existingProjectId,
             requestId: existing.request_id ? String(existing.request_id) : null,
             generatedIdeaId: existing.generated_idea_id ? String(existing.generated_idea_id) : null,
             customTitle:
@@ -128,6 +155,21 @@ export async function POST(request: NextRequest) {
       { status: 200 }
     );
   }
+
+  const ensuredProject = await ensureCentralProject({
+    userId: user.id,
+    userEmail: user.email,
+    userName: user.fullName,
+    title: idea.title,
+    domain,
+    ideaSummary: idea.concept,
+    problemStatement: idea.problem,
+    proposedSolution: idea.solution,
+    targetUsers: idea.targetUsers.join(", "),
+    techStack: idea.techStack,
+    status: "Planning",
+  });
+  const centralProjectId = ensuredProject.projectId;
 
   const insertBase = {
     user_id: user.id,
@@ -155,6 +197,7 @@ export async function POST(request: NextRequest) {
     .from("saved_ideas")
     .insert({
       ...insertBase,
+      ...(centralProjectId ? { project_id: centralProjectId } : {}),
       domain,
       generated_idea_id: generatedIdeaId,
       status: "saved",
@@ -162,7 +205,7 @@ export async function POST(request: NextRequest) {
       estimated_time: idea.estimatedTime,
       team_size: typeof body.teamSize === "string" ? body.teamSize.trim() : "",
     })
-    .select("id, request_id, generated_idea_id, status, idea, created_at")
+    .select("id, project_id, request_id, generated_idea_id, status, idea, created_at")
     .single();
 
   if (error && (error.code === "42703" || error.code === "PGRST204")) {
@@ -172,7 +215,7 @@ export async function POST(request: NextRequest) {
       .select("id, request_id, idea, created_at")
       .single();
     saved = fallback.data
-      ? { ...fallback.data, generated_idea_id: null, status: "saved" }
+      ? { ...fallback.data, project_id: centralProjectId, generated_idea_id: null, status: "saved" }
       : null;
     error = fallback.error;
   }
@@ -194,12 +237,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  if (centralProjectId) {
+    await ensureCentralProject({
+      userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
+      existingProjectId: centralProjectId,
+      savedIdeaId: String(saved.id),
+      title: idea.title,
+    });
+  }
+
   return NextResponse.json(
     {
       data: {
         alreadySaved: false,
         record: {
           id: String(saved.id),
+          projectId: saved.project_id ? String(saved.project_id) : centralProjectId,
           requestId: saved.request_id ? String(saved.request_id) : null,
           generatedIdeaId: saved.generated_idea_id ? String(saved.generated_idea_id) : generatedIdeaId,
           customTitle: null,
@@ -243,13 +298,25 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ data: null, error: "Supabase is not configured." }, { status: 503 });
   }
 
-  const { data: updated, error } = await client
+  let { data: updated, error } = await client
     .from("saved_ideas")
     .update({ custom_title: customTitle, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", user.id)
-    .select("id, custom_title")
+    .select("id, custom_title, project_id")
     .maybeSingle();
+
+  if (error && (error.code === "42703" || error.code === "PGRST204") && String(error.message).includes("project_id")) {
+    const retry = await client
+      .from("saved_ideas")
+      .update({ custom_title: customTitle, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .select("id, custom_title")
+      .maybeSingle();
+    updated = retry.data ? { ...retry.data, project_id: null } : null;
+    error = retry.error;
+  }
 
   if (error) {
     if (error.code === "42703" || error.code === "PGRST204") {
@@ -263,6 +330,14 @@ export async function PATCH(request: NextRequest) {
 
   if (!updated) {
     return NextResponse.json({ data: null, error: "Saved idea not found." }, { status: 404 });
+  }
+
+  if ((updated as { project_id?: string | null }).project_id) {
+    await syncCentralProjectTitle(
+      user.id,
+      String((updated as { project_id?: string | null }).project_id),
+      customTitle
+    );
   }
 
   return NextResponse.json(

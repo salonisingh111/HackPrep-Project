@@ -1,5 +1,6 @@
 import type { DiscoveryIdea } from "@/lib/idea-discovery/types";
 import { getDbClient } from "@/lib/notifications/server";
+import { ensureCentralProject, syncCentralProjectTitle } from "@/lib/projects/central";
 import { validateValidationReportJson } from "./schema";
 import type {
   ImportableDiscoveryIdea,
@@ -28,7 +29,7 @@ export async function loadImportableDiscoveryIdeas(userId: string): Promise<Impo
 
   const { data, error } = await client
     .from("saved_ideas")
-    .select("id, custom_title, domain, estimated_time, team_size, idea, created_at")
+    .select("*")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(40);
@@ -39,6 +40,7 @@ export async function loadImportableDiscoveryIdeas(userId: string): Promise<Impo
   for (const row of data) {
     const r = row as {
       id: string;
+      project_id?: string | null;
       custom_title?: string | null;
       domain?: string | null;
       estimated_time?: string | null;
@@ -48,6 +50,7 @@ export async function loadImportableDiscoveryIdeas(userId: string): Promise<Impo
     if (!r.idea || typeof r.idea !== "object") continue;
     ideas.push({
       id: r.id,
+      projectId: r.project_id ? String(r.project_id) : null,
       title: r.custom_title?.trim() || r.idea.title || "Untitled Idea",
       domain: r.domain?.trim() || "Open Innovation",
       difficulty: r.idea.difficulty || "Intermediate",
@@ -84,6 +87,7 @@ export async function loadUserProfileSkillsArray(userId: string): Promise<string
 interface RawValidationRow {
   id: string;
   user_id: string;
+  project_id?: string | null;
   source_idea_id: string | null;
   source_idea_title?: string | null;
   project_name: string;
@@ -107,6 +111,7 @@ interface RawValidationRow {
 
 function rowToInput(row: RawValidationRow): ProjectValidatorInput {
   return {
+    projectId: row.project_id ? String(row.project_id) : null,
     sourceIdeaId: row.source_idea_id,
     sourceIdeaTitle: row.source_idea_title || null,
     projectName: row.project_name,
@@ -137,6 +142,7 @@ function mapRowToSavedRecord(
 
   return {
     id: row.id,
+    projectId: row.project_id ? String(row.project_id) : null,
     sourceIdeaId: row.source_idea_id,
     status: row.status,
     revision: row.revision,
@@ -152,6 +158,8 @@ function mapRowToSavedRecord(
 
 export async function persistValidationRun(params: {
   userId: string;
+  userEmail?: string;
+  userName?: string;
   existingValidationId?: string | null;
   input: ProjectValidatorInput;
   report: ProjectValidationReport;
@@ -159,6 +167,7 @@ export async function persistValidationRun(params: {
   changesSummary: string[];
 }): Promise<{
   id: string | null;
+  projectId: string | null;
   revision: number;
   createdAt: string;
   updatedAt: string;
@@ -169,6 +178,7 @@ export async function persistValidationRun(params: {
   if (!client) {
     return {
       id: null,
+      projectId: null,
       revision: 1,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -179,6 +189,24 @@ export async function persistValidationRun(params: {
   let validationId = params.existingValidationId ?? null;
   let nextRevision = 1;
   let createdAt = nowIso;
+
+  const centralRes = await ensureCentralProject({
+    userId: params.userId,
+    userEmail: params.userEmail,
+    userName: params.userName,
+    existingProjectId: params.input.projectId,
+    savedIdeaId: params.input.sourceIdeaId,
+    validationId,
+    title: params.input.projectName,
+    domain: params.input.domain,
+    ideaSummary: params.report.overview.summary || params.input.proposedSolution,
+    problemStatement: params.input.problemStatement,
+    proposedSolution: params.input.proposedSolution,
+    targetUsers: params.input.targetUsers,
+    techStack: params.input.techStack,
+    status: "Planning",
+  });
+  const centralProjectId = centralRes.projectId;
 
   if (validationId) {
     const { data: existing } = await client
@@ -213,6 +241,7 @@ export async function persistValidationRun(params: {
 
       const extendedPayload = {
         ...basePayload,
+        ...(centralProjectId ? { project_id: centralProjectId } : {}),
         source_idea_title: params.input.sourceIdeaTitle ?? "",
         draft_input: null,
         resolved_fixes: [],
@@ -234,7 +263,14 @@ export async function persistValidationRun(params: {
       }
 
       if (upErr) {
-        return { id: null, revision: 1, createdAt: nowIso, updatedAt: nowIso, dbWarning: upErr.message };
+        return {
+          id: null,
+          projectId: centralProjectId,
+          revision: 1,
+          createdAt: nowIso,
+          updatedAt: nowIso,
+          dbWarning: upErr.message,
+        };
       }
     } else {
       validationId = null;
@@ -264,6 +300,7 @@ export async function persistValidationRun(params: {
 
     const extendedInsert = {
       ...baseInsert,
+      ...(centralProjectId ? { project_id: centralProjectId } : {}),
       source_idea_title: params.input.sourceIdeaTitle ?? "",
       draft_input: null,
       resolved_fixes: [],
@@ -286,6 +323,7 @@ export async function persistValidationRun(params: {
     if (res.error || !res.data) {
       return {
         id: null,
+        projectId: centralProjectId,
         revision: 1,
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -301,17 +339,41 @@ export async function persistValidationRun(params: {
     validation_id: validationId,
     user_id: params.userId,
     revision: nextRevision,
-    input_snapshot: params.input,
+    input_snapshot: { ...params.input, projectId: centralProjectId },
     report: params.report,
     changes_summary: params.changesSummary,
   });
 
+  if (centralProjectId) {
+    await ensureCentralProject({
+      userId: params.userId,
+      existingProjectId: centralProjectId,
+      validationId,
+      savedIdeaId: params.input.sourceIdeaId,
+      title: params.input.projectName,
+    });
+  }
+
+  if (params.input.sourceIdeaId) {
+    await client
+      .from("saved_ideas")
+      .update({
+        validator_id: validationId,
+        status: "validated",
+        updated_at: nowIso,
+        ...(centralProjectId ? { project_id: centralProjectId } : {}),
+      })
+      .eq("id", params.input.sourceIdeaId)
+      .eq("user_id", params.userId);
+  }
+
   return {
     id: validationId,
+    projectId: centralProjectId,
     revision: nextRevision,
     createdAt,
     updatedAt: nowIso,
-    dbWarning: null,
+    dbWarning: centralRes.error,
   };
 }
 
@@ -464,6 +526,16 @@ export async function updateValidationRecord(
   }
 
   if (error) return { updated: false, updatedAt, error: error.message };
+  if (patch.projectName?.trim()) {
+    const { data: pvRow } = await client
+      .from("project_validations")
+      .select("project_id")
+      .eq("id", validationId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    const pid = (pvRow as { project_id?: string | null } | null)?.project_id;
+    if (pid) await syncCentralProjectTitle(userId, pid, patch.projectName);
+  }
   return { updated: true, updatedAt, error: null };
 }
 

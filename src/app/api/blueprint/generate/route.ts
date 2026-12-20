@@ -102,6 +102,8 @@ export async function POST(req: NextRequest) {
 
     const created = await createBlueprintRecord({
       userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
       context: validated.context,
       sections,
     });

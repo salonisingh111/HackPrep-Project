@@ -25,10 +25,21 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const qLower = query.trim().toLowerCase();
+  const isArchiveOnly = category === "Hackathon Archive";
+  const showResources = !isArchiveOnly;
+  const showArchive = category === "All Resources" || isArchiveOnly;
   const filteredResources = resources.filter((r) => {
     const catOk = category === "All Resources" || r.category.toLowerCase() === category.toLowerCase();
     const qOk = !qLower || `${r.title} ${r.description} ${r.category}`.toLowerCase().includes(qLower);
     return catOk && qOk;
+  });
+  const filteredWinners = winners.filter((w) => {
+    if (!qLower) return true;
+    return `${w.projectName} ${w.hackathonName} ${w.problemStatement} ${w.techStack.join(" ")}`.toLowerCase().includes(qLower);
+  });
+  const filteredBookmarks = bookmarks.filter((b) => {
+    if (!qLower) return true;
+    return `${b.title} ${b.category} ${b.url}`.toLowerCase().includes(qLower);
   });
 
   const saveBookmark = async (payload: { title: string; url: string; category: string; resourceId?: string; resourceKey?: string }) => {
@@ -74,15 +85,15 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
       {errorMsg && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-4 py-2.5 text-xs text-danger-text">{errorMsg}</p>}
 
       <section className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-text-main"><Bookmark className="h-4 w-4 text-accent-primary" /> Saved Resource Bookmarks ({bookmarks.length})</div>
+        <div className="flex items-center gap-2 text-sm font-semibold text-text-main"><Bookmark className="h-4 w-4 text-accent-primary" /> Saved Resource Bookmarks ({filteredBookmarks.length})</div>
         <form onSubmit={(e) => { e.preventDefault(); void saveBookmark({ title, url, category: "Custom" }); }} className="grid gap-3 sm:grid-cols-[1fr_1.2fr_auto]">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Bookmark title..." aria-label="Bookmark title" />
           <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://docs.example.com" aria-label="Bookmark URL" />
           <Button type="submit" variant="secondary" disabled={!title.trim()}><Plus className="h-4 w-4" /> Save Bookmark</Button>
         </form>
-        {bookmarks.length > 0 ? (
+        {filteredBookmarks.length > 0 ? (
           <ul className="grid gap-2.5 sm:grid-cols-2">
-            {bookmarks.map((bm) => (
+            {filteredBookmarks.map((bm) => (
               <li key={bm.id} className="flex items-center justify-between gap-2 rounded-xl border border-border-main bg-bg-secondary p-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-text-main">{bm.title}</p>
@@ -92,29 +103,33 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
               </li>
             ))}
           </ul>
-        ) : <p className="text-xs text-text-muted">No saved bookmarks yet.</p>}
+        ) : <p className="text-xs text-text-muted">{bookmarks.length > 0 ? "No bookmarks match your search." : "No saved bookmarks yet."}</p>}
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
-          <div className="flex items-center gap-2 text-base font-semibold text-text-main"><BookOpen className="h-5 w-5 text-accent-primary" /> Verified Developer Resources ({filteredResources.length})</div>
-          {filteredResources.length > 0 ? filteredResources.map((r) => (
-            <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-border-main bg-bg-secondary p-3.5">
-              <div><p className="text-sm font-semibold text-text-main">{r.title}</p><p className="text-xs text-text-secondary">{r.description}</p></div>
-              <Button type="button" size="sm" variant="ghost" onClick={() => void saveBookmark({ title: r.title, url: r.url, category: r.category, resourceId: r.id, resourceKey: `res:${r.id}` })}><Bookmark className="h-3.5 w-3.5" /></Button>
-            </div>
-          )) : <p className="text-xs text-text-secondary">No verified entries in <code className="font-mono">public_resources</code> yet.</p>}
-        </div>
+      <section className={cn("grid gap-6", showResources && showArchive ? "lg:grid-cols-2" : "grid-cols-1")}>
+        {showResources && (
+          <div className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
+            <div className="flex items-center gap-2 text-base font-semibold text-text-main"><BookOpen className="h-5 w-5 text-accent-primary" /> Verified Developer Resources ({filteredResources.length})</div>
+            {filteredResources.length > 0 ? filteredResources.map((r) => (
+              <div key={r.id} className="flex items-start justify-between gap-3 rounded-xl border border-border-main bg-bg-secondary p-3.5">
+                <div><p className="text-sm font-semibold text-text-main">{r.title}</p><p className="text-xs text-text-secondary">{r.description}</p></div>
+                <Button type="button" size="sm" variant="ghost" aria-label={`Bookmark ${r.title}`} onClick={() => void saveBookmark({ title: r.title, url: r.url, category: r.category, resourceId: r.id, resourceKey: `res:${r.id}` })}><Bookmark className="h-3.5 w-3.5" /></Button>
+              </div>
+            )) : <p className="text-xs text-text-secondary">{resources.length > 0 ? "No resources match your search or category." : <>No verified entries in <code className="font-mono">public_resources</code> yet.</>}</p>}
+          </div>
+        )}
 
-        <div id="hackathon-archive" className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
-          <div className="flex items-center gap-2 text-base font-semibold text-text-main"><Trophy className="h-5 w-5 text-accent-primary" /> Hackathon Winners Archive ({winners.length})</div>
-          {winners.length > 0 ? winners.map((w) => (
-            <div key={w.id} className="rounded-xl border border-border-main bg-bg-secondary p-3.5">
-              <p className="text-sm font-semibold text-text-main">{w.projectName} ({w.year})</p>
-              <p className="text-xs text-text-secondary">{w.hackathonName} · {w.problemStatement}</p>
-            </div>
-          )) : <p className="text-xs text-text-secondary">No verified winning projects in <code className="font-mono">hackathon_winners</code> yet.</p>}
-        </div>
+        {showArchive && (
+          <div id="hackathon-archive" className="space-y-3 rounded-2xl border border-border-main bg-bg-card p-6">
+            <div className="flex items-center gap-2 text-base font-semibold text-text-main"><Trophy className="h-5 w-5 text-accent-primary" /> Hackathon Winners Archive ({filteredWinners.length})</div>
+            {filteredWinners.length > 0 ? filteredWinners.map((w) => (
+              <div key={w.id} className="rounded-xl border border-border-main bg-bg-secondary p-3.5">
+                <p className="text-sm font-semibold text-text-main">{w.projectName} ({w.year})</p>
+                <p className="text-xs text-text-secondary">{w.hackathonName} · {w.problemStatement}</p>
+              </div>
+            )) : <p className="text-xs text-text-secondary">{winners.length > 0 ? "No winning projects match your search." : <>No verified winning projects in <code className="font-mono">hackathon_winners</code> yet.</>}</p>}
+          </div>
+        )}
       </section>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import type { SavedBlueprintRecord } from "@/lib/blueprint/types";
 import { ValidatorToast } from "@/components/project-validator/ValidatorToast";
 import { ApisSection } from "./ApisSection";
@@ -19,6 +20,7 @@ import { TeamSection } from "./TeamSection";
 import { useBlueprintWorkspace } from "./useBlueprintWorkspace";
 
 export function BlueprintWorkspaceClient({ initialRecord }: { initialRecord: SavedBlueprintRecord }) {
+  const router = useRouter();
   const ws = useBlueprintWorkspace(initialRecord);
 
   return (
@@ -115,6 +117,7 @@ export function BlueprintWorkspaceClient({ initialRecord }: { initialRecord: Sav
           isSaving={ws.isSaving} isReadOnly={ws.isReadOnly} canUndoRegen={ws.canUndoRegen}
           isSummaryUnlocked={ws.isSummaryUnlocked} isPulsing={ws.isSummaryUnlocked && ws.status !== "approved"}
           onSave={ws.saveBlueprint} onExportPdf={ws.exportPdf} onUndoRegen={ws.undoLastRegen}
+          onSendApprovedChanges={() => router.push(`/project-builder/blueprint/${encodeURIComponent(ws.id)}/handoff`)}
         />
       </div>
 

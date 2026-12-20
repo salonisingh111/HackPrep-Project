@@ -109,12 +109,14 @@ export interface DiscoveryIdea {
   relevanceReason: string;
   domain?: string;
   generatedIdeaId?: string;
+  projectId?: string | null;
 }
 
 export type SavedIdeaWorkflowStatus = "saved" | "validated" | "archived";
 
 export interface SavedDiscoveryIdeaRecord {
   id: string;
+  projectId?: string | null;
   requestId: string | null;
   generatedIdeaId: string | null;
   customTitle: string | null;

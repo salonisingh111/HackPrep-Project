@@ -154,6 +154,8 @@ export async function POST(req: NextRequest) {
 
     const saved = await persistValidationRun({
       userId: user.id,
+      userEmail: user.email,
+      userName: user.fullName,
       existingValidationId,
       input: validatedInput.input,
       report,
@@ -162,13 +164,18 @@ export async function POST(req: NextRequest) {
     });
 
     const refreshed = saved.id ? await loadValidationById(user.id, saved.id) : null;
+    const responseInput = refreshed?.record?.input ?? {
+      ...validatedInput.input,
+      projectId: saved.projectId ?? validatedInput.input.projectId ?? null,
+    };
 
     return NextResponse.json({
       data: {
         validationId: saved.id,
+        projectId: saved.projectId,
         revision: saved.revision,
         status: refreshed?.record?.status ?? "validated",
-        input: validatedInput.input,
+        input: responseInput,
         report,
         revisions: refreshed?.record?.revisions ?? [],
         createdAt: saved.createdAt,

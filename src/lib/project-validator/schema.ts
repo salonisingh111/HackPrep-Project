@@ -106,6 +106,10 @@ export function validateValidatorInput(
   const judgingCriteria = cleanStr(obj.judgingCriteria, MAX_MED);
   const techStack = cleanArr(obj.techStack, 14, 50);
   const teamSkills = cleanArr(obj.teamSkills, 20, 50);
+  const projectId =
+    typeof obj.projectId === "string" && /^[0-9a-f-]{36}$/i.test(obj.projectId.trim())
+      ? obj.projectId.trim()
+      : null;
   const sourceIdeaId =
     typeof obj.sourceIdeaId === "string" && /^[0-9a-f-]{36}$/i.test(obj.sourceIdeaId.trim())
       ? obj.sourceIdeaId.trim()
@@ -121,6 +125,7 @@ export function validateValidatorInput(
 
   return {
     input: {
+      projectId,
       sourceIdeaId,
       sourceIdeaTitle,
       projectName,

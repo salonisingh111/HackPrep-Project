@@ -92,6 +92,8 @@ export function useSavedDiscoveryIdeas(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          projectId: rec.projectId ?? null,
+          savedIdeaId: rec.id,
           title: rec.customTitle || rec.idea.title,
           ideaSummary: `${rec.idea.concept}\n\nProblem: ${rec.idea.problem}\nSolution: ${rec.idea.solution}`,
         }),
