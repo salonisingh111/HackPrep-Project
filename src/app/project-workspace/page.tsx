@@ -14,7 +14,7 @@ export default async function ProjectWorkspacePage({ searchParams }: ProjectWork
   const user = await getAuthenticatedUser();
   if (!user) redirect("/?redirectTo=%2Fproject-workspace");
 
-  const [params, data] = await Promise.all([searchParams, loadWorkspaceHubData(user.id)]);
+  const [params, data] = await Promise.all([searchParams, loadWorkspaceHubData(user.id, Boolean(user.isAdmin))]);
   if (params.projectId) {
     const matched = data.projects.find(
       (p) => p.id === params.projectId || p.centralProjectId === params.projectId

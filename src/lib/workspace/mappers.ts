@@ -178,7 +178,8 @@ export function mapProjectRow(
   r: Record<string, unknown>,
   counts: WorkspaceTaskCounts,
   members: WorkspaceMember[],
-  latestBlueprintRevision: number | null
+  latestBlueprintRevision: number | null,
+  extra?: { overdueCount?: number; nextMilestone?: { title: string; dueDate: string | null } | null }
 ): WorkspaceProjectSummary {
   const rawStatus = String(r.status ?? "active");
   const status: WorkspaceProjectStatus =
@@ -202,6 +203,8 @@ export function mapProjectRow(
     createdAt: String(r.created_at ?? ""),
     updatedAt: String(r.updated_at ?? ""),
     counts,
+    overdueCount: extra?.overdueCount ?? 0,
+    nextMilestone: extra?.nextMilestone ?? null,
     members,
   };
 }

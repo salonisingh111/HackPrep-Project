@@ -11,7 +11,7 @@ export default async function WorkspaceHubPage() {
   if (!user) redirect("/?redirectTo=%2Fworkspace");
 
   const displayName = user.fullName.trim() || user.email.split("@")[0] || "Builder";
-  const data = await loadWorkspaceHubData(user.id);
+  const data = await loadWorkspaceHubData(user.id, Boolean(user.isAdmin));
 
   return (
     <AppShell pageTitle="Project Workspace" userName={displayName} userEmail={user.email}>

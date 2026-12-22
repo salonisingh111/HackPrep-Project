@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 
 interface ImportBlueprintModalProps {
   isOpen: boolean;
+  initialBlueprintId?: string;
   blueprints: ImportableBlueprintSummary[];
   teams: WorkspaceTeamSummary[];
   onClose: () => void;
@@ -16,9 +17,10 @@ interface ImportBlueprintModalProps {
 }
 
 export function ImportBlueprintModal({
-  isOpen, blueprints, teams, onClose, onImported,
+  isOpen, initialBlueprintId, blueprints, teams, onClose, onImported,
 }: ImportBlueprintModalProps) {
-  const [blueprintId, setBlueprintId] = React.useState(blueprints[0]?.id ?? "");
+  const approvedBlueprints = React.useMemo(() => blueprints.filter((b) => b.status === "approved"), [blueprints]);
+  const [blueprintId, setBlueprintId] = React.useState(initialBlueprintId || approvedBlueprints[0]?.id || "");
   const [teamId, setTeamId] = React.useState<string>("");
   const [hackathonName, setHackathonName] = React.useState("");
   const [deadline, setDeadline] = React.useState("");
@@ -29,10 +31,12 @@ export function ImportBlueprintModal({
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (isOpen && !blueprintId && blueprints[0]?.id) setBlueprintId(blueprints[0].id);
-  }, [isOpen, blueprintId, blueprints]);
+    if (!isOpen) return;
+    if (initialBlueprintId && approvedBlueprints.some((b) => b.id === initialBlueprintId)) setBlueprintId(initialBlueprintId);
+    else if (!blueprintId && approvedBlueprints[0]?.id) setBlueprintId(approvedBlueprints[0].id);
+  }, [isOpen, initialBlueprintId, blueprintId, approvedBlueprints]);
 
-  const selectedBp = blueprints.find((b) => b.id === blueprintId) ?? null;
+  const selectedBp = approvedBlueprints.find((b) => b.id === blueprintId) ?? null;
   const selectedTeam = teams.find((t) => t.id === teamId) ?? null;
 
   React.useEffect(() => {
@@ -68,28 +72,21 @@ export function ImportBlueprintModal({
     <div role="dialog" aria-modal="true" aria-labelledby="import-bp-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs">
       <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-border-main bg-bg-card p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Layers className="h-5 w-5 text-accent-primary" aria-hidden="true" />
-            <h2 id="import-bp-title" className="text-base font-bold text-text-main">Import from Technical Blueprint</h2>
-          </div>
-          <button type="button" aria-label="Close modal" onClick={onClose} className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main text-text-secondary hover:text-text-main">
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2"><Layers className="h-5 w-5 text-accent-primary" aria-hidden="true" /><h2 id="import-bp-title" className="text-base font-bold text-text-main">Import from Technical Blueprint</h2></div>
+          <button type="button" aria-label="Close modal" onClick={onClose} className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main text-text-secondary hover:text-text-main"><X className="h-4 w-4" aria-hidden="true" /></button>
         </div>
 
-        {blueprints.length === 0 ? (
+        {approvedBlueprints.length === 0 ? (
           <div className="space-y-3 rounded-xl border border-dashed border-border-main p-6 text-center text-xs text-text-secondary">
-            <p>You have no saved Technical Blueprints yet.</p>
-            <Button asChild size="sm"><Link href="/project-builder/blueprint/new">Create a Technical Blueprint</Link></Button>
+            <p>You have no approved Technical Blueprints yet. Draft blueprints cannot be imported.</p>
+            <Button asChild size="sm"><Link href="/project-builder/blueprint">Open Technical Blueprint</Link></Button>
           </div>
         ) : (
           <div className="space-y-3 text-xs">
             <div className="space-y-1">
-              <label htmlFor="imp-bp" className="font-semibold text-text-main">Select blueprint</label>
+              <label htmlFor="imp-bp" className="font-semibold text-text-main">Select approved blueprint</label>
               <select id="imp-bp" value={blueprintId} onChange={(e) => setBlueprintId(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-border-main bg-input-bg px-3 text-text-main">
-                {blueprints.map((b) => (
-                  <option key={b.id} value={b.id}>{b.projectName} · Rev {b.revision} ({b.taskCount} tasks)</option>
-                ))}
+                {approvedBlueprints.map((b) => <option key={b.id} value={b.id}>{b.projectName} · Rev {b.revision} ({b.taskCount} tasks)</option>)}
               </select>
             </div>
             <div className="space-y-1">

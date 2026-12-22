@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Calendar, Layers, Users } from "lucide-react";
+import { AlertTriangle, ArrowRight, Calendar, Flag, Layers, Users } from "lucide-react";
 import type { WorkspaceProjectSummary } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +13,9 @@ function formatDeadline(iso: string | null): string {
 }
 
 export function WorkspaceProjectCard({ project }: { project: WorkspaceProjectSummary }) {
-  const { counts, members } = project;
+  const { counts, members, nextMilestone } = project;
+  const pct = counts.total > 0 ? Math.round((counts.done / counts.total) * 100) : 0;
+
   return (
     <article className="hp-report-enter flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] transition-colors duration-150 hover:border-accent-primary/40">
       <div className="space-y-3">
@@ -42,20 +44,32 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProjectSum
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 rounded-xl border border-border-main bg-bg-secondary/70 p-2.5 text-center text-xs">
-          <div>
-            <p className="font-bold text-text-main">{counts.todo}</p>
-            <p className="text-[11px] text-text-muted">To do</p>
+        <div className="space-y-1.5 rounded-xl border border-border-main bg-bg-secondary/65 p-3 text-xs">
+          <div className="flex items-center justify-between">
+            <span className="font-medium text-text-main">{counts.done}/{counts.total} tasks completed</span>
+            <span className="text-[11px] font-semibold text-text-secondary">{pct}%</span>
           </div>
-          <div>
-            <p className="font-bold text-text-main">{counts.inProgress}</p>
-            <p className="text-[11px] text-text-muted">In progress</p>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-border-main">
+            <div className="h-full rounded-full bg-accent-primary transition-all" style={{ width: `${pct}%` }} />
           </div>
-          <div>
-            <p className="font-bold text-accent-primary">{counts.done}</p>
-            <p className="text-[11px] text-text-muted">Done</p>
+          <div className="flex items-center justify-between pt-1 text-[11px] text-text-muted">
+            <span>{counts.todo} todo · {counts.inProgress} active</span>
+            {counts.blocked > 0 ? (
+              <span className="inline-flex items-center gap-1 font-semibold text-warning-text">
+                <AlertTriangle className="h-3 w-3" aria-hidden="true" /> {counts.blocked} blocked
+              </span>
+            ) : (
+              <span>0 blocked</span>
+            )}
           </div>
         </div>
+
+        <p className="flex items-center gap-1.5 truncate text-[11px] text-text-secondary">
+          <Flag className="h-3.5 w-3.5 shrink-0 text-accent-primary" aria-hidden="true" />
+          <span className="truncate">
+            Next milestone: {nextMilestone ? `${nextMilestone.title}${nextMilestone.dueDate ? ` (${formatDeadline(nextMilestone.dueDate)})` : ""}` : "None scheduled"}
+          </span>
+        </p>
       </div>
 
       <div className="flex items-center justify-between gap-3 border-t border-border-main pt-3">

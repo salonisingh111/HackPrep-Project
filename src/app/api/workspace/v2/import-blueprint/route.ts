@@ -40,6 +40,12 @@ export async function POST(req: NextRequest) {
   if (!bpRes.record) {
     return NextResponse.json({ data: null, error: bpRes.errorMessage ?? "Blueprint not found." }, { status: 404 });
   }
+  if (bpRes.record.status !== "approved") {
+    return NextResponse.json(
+      { data: null, error: "Draft blueprints cannot be imported. Approve this Technical Blueprint first." },
+      { status: 400 }
+    );
+  }
 
   const validationRes = bpRes.record.sourceValidationId
     ? await loadValidationById(user.id, bpRes.record.sourceValidationId)

@@ -71,6 +71,8 @@ export interface WorkspaceProjectSummary {
   createdAt: string;
   updatedAt: string;
   counts: WorkspaceTaskCounts;
+  overdueCount: number;
+  nextMilestone: { title: string; dueDate: string | null } | null;
   members: WorkspaceMember[];
 }
 
@@ -273,4 +275,5 @@ export interface WorkspaceHubData {
   blueprints: ImportableBlueprintSummary[];
   teams: WorkspaceTeamSummary[];
   missingTables: string[];
+  isAdmin: boolean;
 }

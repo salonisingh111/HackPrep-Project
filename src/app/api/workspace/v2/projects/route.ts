@@ -53,9 +53,11 @@ export async function POST(req: NextRequest) {
   });
 
   if (error || !data) {
-    const msg = error?.message ?? "Failed to create workspace project.";
-    const status = msg.toLowerCase().includes("could not find") ? 503 : msg.includes("not a member") ? 403 : 500;
-    return NextResponse.json({ data: null, error: msg }, { status });
+    const rawMsg = error?.message ?? "Failed to create workspace project.";
+    const isMissingTable = rawMsg.toLowerCase().includes("could not find") || rawMsg.toLowerCase().includes("does not exist");
+    const status = isMissingTable ? 503 : rawMsg.includes("not a member") ? 403 : 500;
+    const safeMsg = isMissingTable && !user.isAdmin ? "Project Workspace is temporarily unavailable." : rawMsg;
+    return NextResponse.json({ data: null, error: safeMsg }, { status });
   }
 
   const result = data as { projectId?: string };

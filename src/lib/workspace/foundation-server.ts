@@ -144,16 +144,21 @@ export async function loadAccessibleWorkspaceProjects(
     new Set(rawProjects.map((p) => p.blueprint_id).filter(Boolean).map(String))
   );
 
-  const [tasksRes, bpRes] = await Promise.all([
+  const [tasksRes, bpRes, milesRes] = await Promise.all([
     projectIds.length > 0
-      ? client.from("workspace_tasks").select("project_id, status, is_blocked").in("project_id", projectIds)
+      ? client.from("workspace_tasks").select("project_id, status, is_blocked, due_date").in("project_id", projectIds)
       : Promise.resolve({ data: [], error: null }),
     blueprintIds.length > 0
       ? client.from("project_blueprints").select("id, revision").in("id", blueprintIds)
       : Promise.resolve({ data: [], error: null }),
+    projectIds.length > 0
+      ? client.from("workspace_milestones").select("project_id, title, due_date, is_completed, sort").in("project_id", projectIds).eq("is_completed", false).order("due_date", { ascending: true, nullsFirst: false }).order("sort", { ascending: true })
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   const countsMap = new Map<string, WorkspaceTaskCounts>();
+  const overdueMap = new Map<string, number>();
+  const todayStr = new Date().toISOString().slice(0, 10);
   if (Array.isArray(tasksRes.data)) {
     for (const row of tasksRes.data as Record<string, unknown>[]) {
       const pid = String(row.project_id);
@@ -164,7 +169,23 @@ export async function loadAccessibleWorkspaceProjects(
       else if (st === "in_progress") cur.inProgress += 1;
       else cur.todo += 1;
       if (Boolean(row.is_blocked) && st !== "done") cur.blocked += 1;
+      if (st !== "done" && row.due_date && String(row.due_date).slice(0, 10) < todayStr) {
+        overdueMap.set(pid, (overdueMap.get(pid) ?? 0) + 1);
+      }
       countsMap.set(pid, cur);
+    }
+  }
+
+  const nextMilestoneMap = new Map<string, { title: string; dueDate: string | null }>();
+  if (Array.isArray(milesRes.data)) {
+    for (const m of milesRes.data as Record<string, unknown>[]) {
+      const pid = String(m.project_id);
+      if (!nextMilestoneMap.has(pid)) {
+        nextMilestoneMap.set(pid, {
+          title: String(m.title ?? ""),
+          dueDate: m.due_date ? String(m.due_date) : null,
+        });
+      }
     }
   }
 
@@ -190,16 +211,19 @@ export async function loadAccessibleWorkspaceProjects(
     };
     const members = team ? team.members : [ownerFallback];
     const bid = p.blueprint_id ? String(p.blueprint_id) : null;
-    return mapProjectRow(p, countsMap.get(pid) ?? emptyTaskCounts(), members, bid ? (bpRevMap.get(bid) ?? null) : null);
+    return mapProjectRow(p, countsMap.get(pid) ?? emptyTaskCounts(), members, bid ? (bpRevMap.get(bid) ?? null) : null, {
+      overdueCount: overdueMap.get(pid) ?? 0,
+      nextMilestone: nextMilestoneMap.get(pid) ?? null,
+    });
   });
 
   return { projects, teams, missingTables };
 }
 
-export async function loadWorkspaceHubData(userId: string): Promise<WorkspaceHubData> {
+export async function loadWorkspaceHubData(userId: string, isAdmin = false): Promise<WorkspaceHubData> {
   const ctx = await getWorkspaceClient();
   if (!ctx) {
-    return { projects: [], blueprints: [], teams: [], missingTables: ["supabase_env_not_configured"] };
+    return { projects: [], blueprints: [], teams: [], missingTables: ["supabase_env_not_configured"], isAdmin };
   }
 
   const [{ projects, teams, missingTables }, bpList] = await Promise.all([
@@ -228,7 +252,7 @@ export async function loadWorkspaceHubData(userId: string): Promise<WorkspaceHub
     existingActiveProjectId: activeByBp.get(`${bp.id}:${bp.revision}`) ?? null,
   }));
 
-  return { projects, blueprints, teams, missingTables };
+  return { projects, blueprints, teams, missingTables, isAdmin };
 }
 
 export async function loadWorkspaceProjectDetail(
