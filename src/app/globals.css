@@ -285,6 +285,10 @@ html.hp-theme-transition *::after {
   60% { transform: scale(1.03); box-shadow: 0 0 0 10px rgba(245, 130, 13, 0); }
   100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(245, 130, 13, 0); }
 }
+@keyframes hp-hub-enter {
+  0% { opacity: 0; transform: translate3d(0, 14px, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
 
 .hp-wave-slow { animation: wave-drift-slow 40s linear infinite; will-change: transform; }
 .hp-wave-medium { animation: wave-drift-medium 28s linear infinite; will-change: transform; }
@@ -323,6 +327,10 @@ html.hp-theme-transition *::after {
 .hp-presence-pulse { animation: hp-presence-pulse 2s ease-in-out infinite; }
 .hp-composer-collapse { transition: opacity 220ms ease-out, transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
 .hp-pulse-once { animation: hp-pulse-once 650ms cubic-bezier(0.22, 1, 0.36, 1) 1; }
+.hp-hub-enter { animation: hp-hub-enter 450ms ease-out both; }
+.hp-cross-fade { animation: hp-loader-fade 200ms ease-out both; }
+.hp-hover-card { transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 150ms ease-out; }
+.hp-hover-card:hover { transform: translate3d(0, -2px, 0); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14); }
 .hp-row-collapse { transition: opacity 250ms ease-out, transform 250ms ease-out; }
 .hp-count-fade { transition: opacity 180ms ease-out; }
 .hp-tab-hidden .hp-drop-slot-pulse,
@@ -370,11 +378,14 @@ html.hp-theme-transition *::after {
   .hp-restored-flash,
   .hp-feed-slide,
   .hp-presence-pulse,
-  .hp-pulse-once {
+  .hp-pulse-once,
+  .hp-hub-enter,
+  .hp-cross-fade {
     animation: none !important;
   }
   .hp-board-card,
   .hp-overview-card,
+  .hp-hover-card,
   .hp-diamond-move,
   .hp-timeline-bar,
   .hp-composer-collapse,

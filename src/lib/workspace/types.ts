@@ -51,6 +51,7 @@ export interface WorkspaceTaskCounts {
   inProgress: number;
   done: number;
   blocked: number;
+  missingEstimateCount: number;
 }
 
 export interface WorkspaceProjectSummary {
@@ -270,10 +271,22 @@ export interface WorkspaceProjectFullData {
   missingTables: string[];
 }
 
+export type WorkspaceLoadStatus = "ok" | "setup_missing" | "auth_expired" | "server_error";
+
+export interface WorkspaceSetupHealth {
+  tables: { name: string; exists: boolean; rlsEnabled: boolean }[];
+  functions: { name: string; exists: boolean }[];
+  missingTables: string[];
+  missingFunctions: string[];
+}
+
 export interface WorkspaceHubData {
+  status: WorkspaceLoadStatus;
+  errorDetails: string | null;
   projects: WorkspaceProjectSummary[];
   blueprints: ImportableBlueprintSummary[];
   teams: WorkspaceTeamSummary[];
   missingTables: string[];
+  setupHealth: WorkspaceSetupHealth;
   isAdmin: boolean;
 }

@@ -16,7 +16,10 @@ export async function GET() {
   const user = await getAuthenticatedUser();
   if (!user) return NextResponse.json({ data: null, error: "Authentication required." }, { status: 401 });
 
-  const hub = await loadWorkspaceHubData(user.id);
+  const hub = await loadWorkspaceHubData(user.id, Boolean(user.isAdmin));
+  if (hub.status === "auth_expired") {
+    return NextResponse.json({ data: null, error: "Session expired." }, { status: 401 });
+  }
   return NextResponse.json({ data: hub, error: null }, { status: 200 });
 }
 

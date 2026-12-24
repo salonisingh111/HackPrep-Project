@@ -19,7 +19,7 @@ import type {
 } from "./types";
 
 export function emptyTaskCounts(): WorkspaceTaskCounts {
-  return { total: 0, todo: 0, inProgress: 0, done: 0, blocked: 0 };
+  return { total: 0, todo: 0, inProgress: 0, done: 0, blocked: 0, missingEstimateCount: 0 };
 }
 
 export function mapTaskRow(r: Record<string, unknown>): WorkspaceTask {

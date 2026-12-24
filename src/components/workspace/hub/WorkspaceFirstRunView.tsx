@@ -8,8 +8,13 @@ import { WorkspaceManualCreateCard } from "./WorkspaceManualCreateCard";
 
 interface WorkspaceFirstRunViewProps {
   data: WorkspaceHubData;
+  isPreparing: boolean;
+  isCheckingSetup: boolean;
   manualNameRef: React.RefObject<HTMLInputElement | null>;
+  onCheckAgain: () => void;
   onConfirmImport: (blueprintId: string) => void;
+  onCreateStart: (title: string) => void;
+  onCreateFail: (message: string) => void;
   onCreated: (projectId: string) => void;
 }
 
@@ -20,7 +25,7 @@ const STEPS = [
 ];
 
 export function WorkspaceFirstRunView({
-  data, manualNameRef, onConfirmImport, onCreated,
+  data, isPreparing, isCheckingSetup, manualNameRef, onCheckAgain, onConfirmImport, onCreateStart, onCreateFail, onCreated,
 }: WorkspaceFirstRunViewProps) {
   const deadlineInputRef = React.useRef<HTMLInputElement | null>(null);
   const [enteredDeadline, setEnteredDeadline] = React.useState("");
@@ -35,11 +40,9 @@ export function WorkspaceFirstRunView({
 
   return (
     <div className="space-y-6">
-      <section className="hp-report-enter grid gap-6 rounded-2xl border border-accent-primary/45 bg-accent-soft/20 p-6 shadow-[var(--shadow-card)] lg:grid-cols-[1.1fr_1fr] lg:items-center">
+      <section style={{ animationDelay: "60ms" }} className="hp-hub-enter grid gap-6 rounded-2xl border border-accent-primary/45 bg-accent-soft/20 p-6 shadow-[var(--shadow-card)] lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div className="space-y-2">
-          <p className="text-[11px] font-bold tracking-wider text-accent-primary uppercase">
-            No workspace projects yet
-          </p>
+          <p className="text-[11px] font-bold tracking-wider text-accent-primary uppercase">No workspace projects yet</p>
           <h2 className="text-xl font-bold text-text-main sm:text-2xl">Start your first workspace</h2>
           <p className="max-w-md text-xs leading-relaxed text-text-secondary sm:text-sm">
             Planning is done in Project Builder. This is where your team builds, tracks and submits the project.
@@ -49,9 +52,7 @@ export function WorkspaceFirstRunView({
         <ol className="space-y-3">
           {STEPS.map((st) => (
             <li key={st.num} className="flex items-start gap-3">
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-primary text-xs font-bold text-accent-primary-fg">
-                {st.num}
-              </span>
+              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-primary text-xs font-bold text-accent-primary-fg">{st.num}</span>
               <div>
                 <p className="text-xs font-bold text-text-main">{st.title}</p>
                 <p className="text-[11px] text-text-secondary">{st.desc}</p>
@@ -62,13 +63,16 @@ export function WorkspaceFirstRunView({
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <WorkspaceBlueprintSelectCard blueprints={data.blueprints} onConfirmImport={onConfirmImport} />
+        <WorkspaceBlueprintSelectCard blueprints={data.blueprints} isPreparing={isPreparing} onConfirmImport={onConfirmImport} />
         <WorkspaceManualCreateCard
           teams={data.teams}
           isAdmin={data.isAdmin}
+          isPreparing={isPreparing}
           nameInputRef={manualNameRef}
           deadlineInputRef={deadlineInputRef}
           onDeadlineChanged={setEnteredDeadline}
+          onCreateStart={onCreateStart}
+          onCreateFail={onCreateFail}
           onCreated={onCreated}
         />
       </div>
@@ -78,7 +82,9 @@ export function WorkspaceFirstRunView({
         hasApprovedBlueprint={hasApprovedBlueprint}
         hasKnownDeadline={hasKnownDeadline}
         isAdmin={data.isAdmin}
-        missingTables={data.missingTables}
+        setupHealth={data.setupHealth}
+        isCheckingSetup={isCheckingSetup}
+        onCheckAgain={onCheckAgain}
         onFocusDeadline={focusDeadline}
       />
     </div>

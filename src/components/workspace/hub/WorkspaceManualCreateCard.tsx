@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { Loader2 } from "lucide-react";
 import type { WorkspaceTeamSummary } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,14 +10,17 @@ import { Input } from "@/components/ui/input";
 interface WorkspaceManualCreateCardProps {
   teams: WorkspaceTeamSummary[];
   isAdmin: boolean;
+  isPreparing: boolean;
   nameInputRef: React.RefObject<HTMLInputElement | null>;
   deadlineInputRef: React.RefObject<HTMLInputElement | null>;
   onDeadlineChanged: (val: string) => void;
+  onCreateStart: (title: string) => void;
+  onCreateFail: (message: string) => void;
   onCreated: (projectId: string) => void;
 }
 
 export function WorkspaceManualCreateCard({
-  teams, isAdmin, nameInputRef, deadlineInputRef, onDeadlineChanged, onCreated,
+  teams, isAdmin, isPreparing, nameInputRef, deadlineInputRef, onDeadlineChanged, onCreateStart, onCreateFail, onCreated,
 }: WorkspaceManualCreateCardProps) {
   const [name, setName] = React.useState("");
   const [hackathonName, setHackathonName] = React.useState("");
@@ -27,12 +31,14 @@ export function WorkspaceManualCreateCard({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreparing) return;
     if (name.trim().length < 2) {
       setErrorMsg("Project name must be at least 2 characters.");
       return;
     }
     setIsBusy(true);
     setErrorMsg(null);
+    onCreateStart("Creating your project workspace...");
     try {
       const res = await fetch("/api/workspace/v2/projects", {
         method: "POST",
@@ -47,20 +53,26 @@ export function WorkspaceManualCreateCard({
       });
       const json = (await res.json()) as { data?: { projectId?: string }; error: string | null };
       if (!res.ok || json.error || !json.data?.projectId) {
-        const isSchemaErr = res.status === 503 || (json.error ?? "").toLowerCase().includes("could not find");
-        setErrorMsg(isSchemaErr && !isAdmin ? "Project Workspace is temporarily unavailable. Retry." : (json.error ?? "Failed to create project."));
+        const isSchemaErr = res.status === 503 || (json.error ?? "").toLowerCase().includes("unavailable");
+        const msg = isSchemaErr && !isAdmin
+          ? "Project Workspace is being prepared. Please try again shortly."
+          : (json.error ?? "Failed to create project.");
+        setErrorMsg(msg);
+        onCreateFail(msg);
         return;
       }
       onCreated(json.data.projectId);
     } catch {
-      setErrorMsg("Network error while creating project.");
+      const msg = "Network error while creating project. Check your connection and retry.";
+      setErrorMsg(msg);
+      onCreateFail(msg);
     } finally {
       setIsBusy(false);
     }
   };
 
   return (
-    <section className="flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
+    <section style={{ animationDelay: "180ms" }} className="hp-hub-enter hp-hover-card flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
       <div className="space-y-4">
         <div>
           <h2 className="text-lg font-bold text-text-main">Create project manually</h2>
@@ -70,14 +82,7 @@ export function WorkspaceManualCreateCard({
         <form id="manual-create-form" onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div className="space-y-1">
             <label htmlFor="hub-man-name" className="font-semibold text-text-main">Project name</label>
-            <Input
-              ref={nameInputRef}
-              id="hub-man-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Smart Grocery Billing"
-              required
-            />
+            <Input ref={nameInputRef} id="hub-man-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Smart Grocery Billing" required />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -87,13 +92,7 @@ export function WorkspaceManualCreateCard({
             </div>
             <div className="space-y-1">
               <label htmlFor="hub-man-due" className="font-semibold text-text-main">Submission deadline (optional)</label>
-              <Input
-                ref={deadlineInputRef}
-                id="hub-man-due"
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => { setDeadline(e.target.value); onDeadlineChanged(e.target.value); }}
-              />
+              <Input ref={deadlineInputRef} id="hub-man-due" type="datetime-local" value={deadline} onChange={(e) => { setDeadline(e.target.value); onDeadlineChanged(e.target.value); }} />
             </div>
           </div>
 
@@ -111,7 +110,8 @@ export function WorkspaceManualCreateCard({
 
           {errorMsg && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMsg}</p>}
 
-          <Button type="submit" variant="secondary" disabled={isBusy || name.trim().length < 2} className="w-full justify-start">
+          <Button type="submit" variant="secondary" disabled={isPreparing || isBusy || name.trim().length < 2} className="w-full justify-start active:scale-[0.97]">
+            {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             {isBusy ? "Creating project..." : "Create project"}
           </Button>
         </form>

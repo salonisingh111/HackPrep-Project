@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronRight, Layers, Plus, Search } from "lucide-react";
-import type { WorkspaceProjectStatus, WorkspaceProjectSummary } from "@/lib/workspace/types";
+import type { WorkspaceProjectStatus, WorkspaceProjectSummary, WorkspaceSetupHealth } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -12,15 +12,16 @@ import { WorkspaceProjectCard } from "../WorkspaceProjectCard";
 interface WorkspaceProjectsViewProps {
   projects: WorkspaceProjectSummary[];
   isAdmin: boolean;
-  missingTables: string[];
+  setupHealth: WorkspaceSetupHealth;
+  onCheckAgain: () => void;
   onOpenImport: () => void;
   onOpenManual: () => void;
 }
 
-type SortKey = "updated" | "deadline" | "name";
+type SortKey = "deadline" | "updated" | "name";
 
 export function WorkspaceProjectsView({
-  projects, isAdmin, missingTables, onOpenImport, onOpenManual,
+  projects, isAdmin, setupHealth, onCheckAgain, onOpenImport, onOpenManual,
 }: WorkspaceProjectsViewProps) {
   const [statusFilter, setStatusFilter] = React.useState<WorkspaceProjectStatus>("active");
   const [query, setQuery] = React.useState("");
@@ -52,7 +53,7 @@ export function WorkspaceProjectsView({
   return (
     <div className="space-y-6">
       {attentionProjects.length > 0 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-border bg-warning-bg px-4 py-3 text-xs text-warning-text">
+        <section style={{ animationDelay: "60ms" }} className="hp-hub-enter flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-warning-border bg-warning-bg px-4 py-3 text-xs text-warning-text">
           <div className="flex items-center gap-2 font-semibold">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Needs attention across projects:</span>
@@ -86,31 +87,32 @@ export function WorkspaceProjectsView({
           </div>
           <select aria-label="Sort projects" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)} className="min-h-[42px] rounded-lg border border-border-main bg-input-bg px-3 text-xs text-text-main">
             <option value="updated">Sort: Recently updated</option>
-            <option value="deadline">Sort: Nearest deadline</option>
+            <option value="deadline">Sort: Deadline soonest</option>
             <option value="name">Sort: Name (A–Z)</option>
           </select>
         </div>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((project) => <WorkspaceProjectCard key={project.id} project={project} />)}
-        <article className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border-main bg-bg-card/50 p-6 text-center">
+        {filtered.map((project, idx) => <WorkspaceProjectCard key={project.id} project={project} index={idx} />)}
+        <article style={{ animationDelay: `${Math.min(filtered.length, 6) * 60}ms` }} className="hp-hub-enter flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border-main bg-bg-card/50 p-6 text-center">
           <p className="text-sm font-bold text-text-main">New project</p>
           <p className="text-xs text-text-secondary">Import an approved Technical Blueprint or start a blank workspace.</p>
           <div className="flex flex-wrap justify-center gap-2">
-            <Button type="button" size="sm" onClick={onOpenImport}><Layers className="h-3.5 w-3.5" aria-hidden="true" /> Import Blueprint</Button>
-            <Button type="button" size="sm" variant="secondary" onClick={onOpenManual}><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Create Manually</Button>
+            <Button type="button" size="sm" onClick={onOpenImport} className="active:scale-[0.97]"><Layers className="h-3.5 w-3.5" aria-hidden="true" /> Import Blueprint</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={onOpenManual} className="active:scale-[0.97]"><Plus className="h-3.5 w-3.5" aria-hidden="true" /> Create Manually</Button>
           </div>
         </article>
       </div>
 
       {isAdmin && (
         <details className="group rounded-xl border border-border-main bg-bg-card px-4 py-3 text-xs text-text-secondary">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium text-text-secondary hover:text-text-main">
-            <ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" aria-hidden="true" /> Setup status (visible to admins only)
+          <summary className="flex min-h-[36px] cursor-pointer list-none items-center justify-between gap-2 font-medium text-text-secondary hover:text-text-main">
+            <span className="inline-flex items-center gap-1.5"><ChevronRight className="h-3.5 w-3.5 transition-transform group-open:rotate-90" aria-hidden="true" /> Setup status (visible to admins only)</span>
+            <button type="button" onClick={(e) => { e.preventDefault(); onCheckAgain(); }} className="text-[11px] font-semibold text-accent-primary hover:underline">Check again</button>
           </summary>
           <p className="mt-2 border-t border-border-main pt-2 text-[11px]">
-            {missingTables.length > 0 ? `Missing tables: ${missingTables.join(", ")}` : "All Project Workspace database tables are initialized."}
+            Tables: {setupHealth.tables.filter((t) => t.exists).length}/{setupHealth.tables.length} · Functions: {setupHealth.functions.filter((f) => f.exists).length}/{setupHealth.functions.length}
           </p>
         </details>
       )}

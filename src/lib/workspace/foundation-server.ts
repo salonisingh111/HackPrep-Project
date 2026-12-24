@@ -6,6 +6,7 @@ import { loadValidationById } from "@/lib/project-validator/server";
 import { isMissingSchemaRelation } from "@/lib/settings/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { computeBlueprintTaskDiff, extractBlueprintDocMap } from "./blueprint-import";
+import { classifyWorkspaceError, emptySetupHealth, probeWorkspaceSetupHealth } from "./error-classifier";
 import {
   emptyTaskCounts,
   mapActivityRow,
@@ -119,6 +120,8 @@ export async function loadAccessibleWorkspaceProjects(
   projects: WorkspaceProjectSummary[];
   teams: WorkspaceTeamSummary[];
   missingTables: string[];
+  loadStatus: "ok" | "setup_missing" | "auth_expired" | "server_error";
+  errorDetails: string | null;
 }> {
   const missingTables: string[] = [];
   const [{ teams, profileMap }, projRes] = await Promise.all([
@@ -127,10 +130,17 @@ export async function loadAccessibleWorkspaceProjects(
   ]);
 
   if (projRes.error) {
-    if (isMissingSchemaRelation(projRes.error.code, projRes.error.message)) {
+    const classified = classifyWorkspaceError(projRes.error.code, projRes.error.message);
+    if (classified === "setup_missing") {
       missingTables.push("workspace_projects");
     }
-    return { projects: [], teams, missingTables };
+    return {
+      projects: [],
+      teams,
+      missingTables,
+      loadStatus: classified,
+      errorDetails: `${projRes.error.code ?? "ERR"}: ${projRes.error.message}`,
+    };
   }
 
   const teamIds = new Set(teams.map((t) => t.id));
@@ -146,7 +156,7 @@ export async function loadAccessibleWorkspaceProjects(
 
   const [tasksRes, bpRes, milesRes] = await Promise.all([
     projectIds.length > 0
-      ? client.from("workspace_tasks").select("project_id, status, is_blocked, due_date").in("project_id", projectIds)
+      ? client.from("workspace_tasks").select("project_id, status, is_blocked, due_date, estimate_hours").in("project_id", projectIds)
       : Promise.resolve({ data: [], error: null }),
     blueprintIds.length > 0
       ? client.from("project_blueprints").select("id, revision").in("id", blueprintIds)
@@ -169,6 +179,9 @@ export async function loadAccessibleWorkspaceProjects(
       else if (st === "in_progress") cur.inProgress += 1;
       else cur.todo += 1;
       if (Boolean(row.is_blocked) && st !== "done") cur.blocked += 1;
+      if (st !== "done" && (row.estimate_hours === null || row.estimate_hours === undefined)) {
+        cur.missingEstimateCount += 1;
+      }
       if (st !== "done" && row.due_date && String(row.due_date).slice(0, 10) < todayStr) {
         overdueMap.set(pid, (overdueMap.get(pid) ?? 0) + 1);
       }
@@ -217,18 +230,28 @@ export async function loadAccessibleWorkspaceProjects(
     });
   });
 
-  return { projects, teams, missingTables };
+  return { projects, teams, missingTables, loadStatus: "ok", errorDetails: null };
 }
 
 export async function loadWorkspaceHubData(userId: string, isAdmin = false): Promise<WorkspaceHubData> {
   const ctx = await getWorkspaceClient();
   if (!ctx) {
-    return { projects: [], blueprints: [], teams: [], missingTables: ["supabase_env_not_configured"], isAdmin };
+    return {
+      status: "setup_missing",
+      errorDetails: "Supabase environment variables are not configured.",
+      projects: [],
+      blueprints: [],
+      teams: [],
+      missingTables: ["supabase_env_not_configured"],
+      setupHealth: emptySetupHealth(),
+      isAdmin,
+    };
   }
 
-  const [{ projects, teams, missingTables }, bpList] = await Promise.all([
+  const [{ projects, teams, missingTables, loadStatus, errorDetails }, bpList, setupHealth] = await Promise.all([
     loadAccessibleWorkspaceProjects(ctx.client, userId),
     loadBlueprintsForUser(userId),
+    isAdmin ? probeWorkspaceSetupHealth(ctx.client) : Promise.resolve(emptySetupHealth()),
   ]);
 
   const activeByBp = new Map<string, string>();
@@ -252,7 +275,17 @@ export async function loadWorkspaceHubData(userId: string, isAdmin = false): Pro
     existingActiveProjectId: activeByBp.get(`${bp.id}:${bp.revision}`) ?? null,
   }));
 
-  return { projects, blueprints, teams, missingTables, isAdmin };
+  const finalStatus = isAdmin && setupHealth.missingTables.length > 0 && loadStatus === "ok" ? "setup_missing" : loadStatus;
+  return {
+    status: finalStatus,
+    errorDetails,
+    projects,
+    blueprints,
+    teams,
+    missingTables: isAdmin && setupHealth.missingTables.length > 0 ? setupHealth.missingTables : missingTables,
+    setupHealth,
+    isAdmin,
+  };
 }
 
 export async function loadWorkspaceProjectDetail(

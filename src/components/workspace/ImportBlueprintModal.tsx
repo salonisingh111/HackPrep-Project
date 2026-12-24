@@ -2,22 +2,18 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Layers, X } from "lucide-react";
+import { AlertTriangle, Layers, Loader2, X } from "lucide-react";
 import type { ImportableBlueprintSummary, WorkspaceTeamSummary } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 interface ImportBlueprintModalProps {
-  isOpen: boolean;
-  initialBlueprintId?: string;
-  blueprints: ImportableBlueprintSummary[];
-  teams: WorkspaceTeamSummary[];
-  onClose: () => void;
-  onImported: (projectId: string) => void;
+  isOpen: boolean; initialBlueprintId?: string; blueprints: ImportableBlueprintSummary[]; teams: WorkspaceTeamSummary[];
+  onClose: () => void; onImportStart: (title: string) => void; onImportFail: (msg: string) => void; onImported: (projectId: string) => void;
 }
 
 export function ImportBlueprintModal({
-  isOpen, initialBlueprintId, blueprints, teams, onClose, onImported,
+  isOpen, initialBlueprintId, blueprints, teams, onClose, onImportStart, onImportFail, onImported,
 }: ImportBlueprintModalProps) {
   const approvedBlueprints = React.useMemo(() => blueprints.filter((b) => b.status === "approved"), [blueprints]);
   const [blueprintId, setBlueprintId] = React.useState(initialBlueprintId || approvedBlueprints[0]?.id || "");
@@ -51,6 +47,7 @@ export function ImportBlueprintModal({
   const submitImport = async (forceDuplicate = false) => {
     if (!selectedBp) return;
     setIsBusy(true); setErrorMsg(null);
+    onImportStart(`Importing "${selectedBp.projectName}" into Project Workspace...`);
     try {
       const res = await fetch("/api/workspace/v2/import-blueprint", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -61,11 +58,19 @@ export function ImportBlueprintModal({
         }),
       });
       const json = (await res.json()) as { data?: { projectId?: string; existingProjectId?: string }; error: string | null };
-      if (res.status === 409) { setDupProjectId(json.data?.existingProjectId ?? "existing"); setErrorMsg(json.error ?? "Active project already exists."); return; }
-      if (!res.ok || json.error || !json.data?.projectId) { setErrorMsg(json.error ?? "Import failed. Nothing was created."); return; }
+      if (res.status === 409) {
+        const msg = json.error ?? "Active project already exists for this blueprint revision.";
+        setDupProjectId(json.data?.existingProjectId ?? "existing"); setErrorMsg(msg); onImportFail(msg); return;
+      }
+      if (!res.ok || json.error || !json.data?.projectId) {
+        const msg = json.error ?? "Import failed. Nothing was created.";
+        setErrorMsg(msg); onImportFail(msg); return;
+      }
       onImported(json.data.projectId);
-    } catch { setErrorMsg("Network error during atomic import."); }
-    finally { setIsBusy(false); }
+    } catch {
+      const msg = "Network error during atomic import. Nothing was created.";
+      setErrorMsg(msg); onImportFail(msg);
+    } finally { setIsBusy(false); }
   };
 
   return (
@@ -122,17 +127,15 @@ export function ImportBlueprintModal({
               <div role="alert" className="space-y-2 rounded-xl border border-warning-border bg-warning-bg p-3 text-warning-text">
                 <p className="flex items-center gap-1.5 font-semibold"><AlertTriangle className="h-4 w-4 shrink-0" /> {errorMsg || "An active workspace project already exists for this blueprint revision."}</p>
                 {dupProjectId && (
-                  <label className="flex cursor-pointer items-center gap-2 text-[11px]">
-                    <input type="checkbox" checked={allowDuplicate} onChange={(e) => setAllowDuplicate(e.target.checked)} className="h-4 w-4 accent-accent-primary" />
-                    Confirm creating another workspace project from this revision
-                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-[11px]"><input type="checkbox" checked={allowDuplicate} onChange={(e) => setAllowDuplicate(e.target.checked)} className="h-4 w-4 accent-accent-primary" /> Confirm creating another workspace project</label>
                 )}
               </div>
             )}
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-              <Button type="button" size="sm" disabled={isBusy || !selectedBp || (Boolean(dupProjectId) && !allowDuplicate)} onClick={() => void submitImport()}>
+              <Button type="button" size="sm" disabled={isBusy || !selectedBp || (Boolean(dupProjectId) && !allowDuplicate)} onClick={() => void submitImport()} className="active:scale-[0.97]">
+                {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
                 {isBusy ? "Importing..." : "Create Workspace Project"}
               </Button>
             </div>

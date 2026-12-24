@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 
 interface WorkspaceBlueprintSelectCardProps {
   blueprints: ImportableBlueprintSummary[];
+  isPreparing: boolean;
   onConfirmImport: (blueprintId: string) => void;
 }
 
-export function WorkspaceBlueprintSelectCard({ blueprints, onConfirmImport }: WorkspaceBlueprintSelectCardProps) {
+export function WorkspaceBlueprintSelectCard({ blueprints, isPreparing, onConfirmImport }: WorkspaceBlueprintSelectCardProps) {
   const firstReady = blueprints.find((b) => b.status === "approved")?.id ?? "";
   const [selectedId, setSelectedId] = React.useState(firstReady);
 
@@ -20,10 +21,10 @@ export function WorkspaceBlueprintSelectCard({ blueprints, onConfirmImport }: Wo
   }, [firstReady, selectedId]);
 
   const approvedList = blueprints.filter((b) => b.status === "approved");
-  const isSelectionReady = approvedList.some((b) => b.id === selectedId);
+  const isSelectionReady = !isPreparing && approvedList.some((b) => b.id === selectedId);
 
   return (
-    <section className="flex flex-col justify-between gap-4 rounded-2xl border border-accent-primary/45 bg-bg-card p-6 shadow-[var(--shadow-card)]">
+    <section style={{ animationDelay: "120ms" }} className="hp-hub-enter hp-hover-card flex flex-col justify-between gap-4 rounded-2xl border border-accent-primary/45 bg-bg-card p-6 shadow-[var(--shadow-card)]">
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-text-main">Import from Technical Blueprint</h2>
@@ -37,7 +38,7 @@ export function WorkspaceBlueprintSelectCard({ blueprints, onConfirmImport }: Wo
 
         {blueprints.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border-main bg-bg-secondary/50 p-5 text-center text-xs text-text-secondary">
-            No Technical Blueprints created yet. Approve a blueprint in Project Builder to import it here.
+            You do not have any Technical Blueprints yet. Create and approve a blueprint first to import it here.
           </div>
         ) : (
           <ul className="space-y-2.5">
@@ -50,16 +51,16 @@ export function WorkspaceBlueprintSelectCard({ blueprints, onConfirmImport }: Wo
                     type="button"
                     disabled={!isReady}
                     onClick={() => { if (isReady) setSelectedId(bp.id); }}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
+                    className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
                       isSelected
-                        ? "border-accent-primary bg-accent-soft/30"
+                        ? "border-accent-primary bg-accent-soft/35"
                         : isReady
                           ? "border-border-main bg-bg-secondary/55 hover:border-accent-primary/40"
                           : "cursor-not-allowed border-border-main bg-bg-secondary/35 opacity-75"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${isSelected ? "border-accent-primary" : "border-border-main"}`}>
+                      <span className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 ${isSelected ? "border-accent-primary" : "border-border-main"}`}>
                         {isSelected && <span className="h-2 w-2 rounded-full bg-accent-primary" />}
                       </span>
                       <div className="min-w-0">
@@ -83,16 +84,20 @@ export function WorkspaceBlueprintSelectCard({ blueprints, onConfirmImport }: Wo
           </ul>
         )}
 
-        <div className="rounded-xl border border-border-main bg-bg-secondary/60 px-3.5 py-2.5 text-xs text-text-secondary">
-          Creates tasks, milestones, documents and a submission checklist. Nothing is created until you confirm.
-        </div>
+        {blueprints.length > 0 && (
+          <div className="rounded-xl border border-border-main bg-bg-secondary/60 px-3.5 py-2.5 text-xs text-text-secondary">
+            Creates tasks, milestones, documents and a submission checklist. Nothing is created until you confirm.
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 pt-1">
-        <Button type="button" size="sm" disabled={!isSelectionReady} onClick={() => onConfirmImport(selectedId)}>
-          <Layers className="h-4 w-4" aria-hidden="true" /> Import selected blueprint
-        </Button>
-        <Button asChild type="button" size="sm" variant="secondary">
+        {blueprints.length > 0 && (
+          <Button type="button" size="sm" disabled={!isSelectionReady} onClick={() => onConfirmImport(selectedId)} className="active:scale-[0.97]">
+            <Layers className="h-4 w-4" aria-hidden="true" /> Import selected blueprint
+          </Button>
+        )}
+        <Button asChild type="button" size="sm" variant={blueprints.length === 0 ? "primary" : "secondary"} className="active:scale-[0.97]">
           <Link href="/project-builder/blueprint">No approved blueprint? Open Technical Blueprint</Link>
         </Button>
       </div>
