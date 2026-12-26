@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { X } from "lucide-react";
 import type { WorkspaceTeamSummary } from "@/lib/workspace/types";
+import { parseTeamSelection } from "@/lib/workspace/team-presets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { WorkspaceTeamSelect } from "./hub/WorkspaceTeamSelect";
 
 interface ManualProjectModalProps {
   isOpen: boolean;
@@ -16,17 +17,21 @@ interface ManualProjectModalProps {
 
 export function ManualProjectModal({ isOpen, teams, onClose, onCreated }: ManualProjectModalProps) {
   const [name, setName] = React.useState("");
-  const [teamId, setTeamId] = React.useState("");
+  const [teamSelection, setTeamSelection] = React.useState("");
+  const [customTeamName, setCustomTeamName] = React.useState("");
   const [hackathonName, setHackathonName] = React.useState("");
   const [deadline, setDeadline] = React.useState("");
   const [isBusy, setIsBusy] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   if (!isOpen) return null;
+  const isCustomInvalid = teamSelection === "preset:custom" && customTeamName.trim().length < 2;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim().length < 2) { setErrorMsg("Project name must be at least 2 characters."); return; }
+    if (isCustomInvalid) { setErrorMsg("Team name must be at least 2 characters."); return; }
+    const { teamId, teamPreset } = parseTeamSelection(teamSelection);
     setIsBusy(true);
     setErrorMsg(null);
     try {
@@ -35,7 +40,9 @@ export function ManualProjectModal({ isOpen, teams, onClose, onCreated }: Manual
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          teamId: teamId || null,
+          teamId,
+          teamPreset,
+          customTeamName: teamPreset === "custom" ? customTeamName.trim() : null,
           hackathonName: hackathonName.trim() || null,
           submissionDeadline: deadline ? new Date(deadline).toISOString() : null,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -69,14 +76,16 @@ export function ManualProjectModal({ isOpen, teams, onClose, onCreated }: Manual
             <label htmlFor="man-name" className="font-semibold text-text-main">Project name *</label>
             <Input id="man-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Campus Energy Saver" required />
           </div>
-          <div className="space-y-1">
-            <label htmlFor="man-team" className="font-semibold text-text-main">Team Hub team (optional)</label>
-            <select id="man-team" value={teamId} onChange={(e) => setTeamId(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-border-main bg-input-bg px-3 text-text-main">
-              <option value="">Solo project</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.members.length} members)</option>)}
-            </select>
-            {!teamId && <Link href="/team-hub" className="inline-block text-[11px] text-accent-primary hover:underline">Find teammates in Team Hub</Link>}
-          </div>
+          <WorkspaceTeamSelect
+            id="man-team"
+            label="Team"
+            value={teamSelection}
+            customTeamName={customTeamName}
+            teams={teams}
+            isDisabled={isBusy}
+            onChangeSelection={setTeamSelection}
+            onChangeCustomTeamName={setCustomTeamName}
+          />
           <div className="space-y-1">
             <label htmlFor="man-hack" className="font-semibold text-text-main">Hackathon name</label>
             <Input id="man-hack" value={hackathonName} onChange={(e) => setHackathonName(e.target.value)} placeholder="Optional" />
@@ -91,7 +100,7 @@ export function ManualProjectModal({ isOpen, teams, onClose, onCreated }: Manual
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>Cancel</Button>
-          <Button type="submit" size="sm" disabled={isBusy || name.trim().length < 2}>
+          <Button type="submit" size="sm" disabled={isBusy || name.trim().length < 2 || isCustomInvalid}>
             {isBusy ? "Creating..." : "Create Project"}
           </Button>
         </div>

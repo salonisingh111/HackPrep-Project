@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Clock3, Layers, Loader2, Plus, RefreshCw } from "lucide-react";
+import { AlertTriangle, Layers, Loader2, Plus, RefreshCw } from "lucide-react";
 import type { WorkspaceHubData } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
@@ -52,7 +52,6 @@ export function WorkspaceHubClient({ initialData }: { initialData: WorkspaceHubD
     router.push(`/workspace/${encodeURIComponent(projectId)}/overview`);
   };
 
-  const isPreparingForUser = !hubData.isAdmin && hubData.status === "setup_missing";
   const showNetworkError = hubData.status === "server_error" || Boolean(retryErrMsg);
 
   if (isRetrying && showNetworkError) return <WorkspaceHubSkeleton />;
@@ -66,30 +65,21 @@ export function WorkspaceHubClient({ initialData }: { initialData: WorkspaceHubD
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
           {hubData.projects.length === 0 ? (
-            <Button type="button" variant="secondary" size="sm" disabled={isPreparingForUser} onClick={() => { manualNameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); manualNameRef.current?.focus(); }} className="active:scale-[0.97]">
+            <Button type="button" variant="secondary" size="sm" onClick={() => { manualNameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); manualNameRef.current?.focus(); }} className="active:scale-[0.97]">
               Create project manually
             </Button>
           ) : (
             <>
-              <Button type="button" variant="secondary" size="sm" disabled={isPreparingForUser} onClick={() => { setImportBlueprintId(undefined); setIsImportOpen(true); }} className="active:scale-[0.97]">
+              <Button type="button" variant="secondary" size="sm" onClick={() => { setImportBlueprintId(undefined); setIsImportOpen(true); }} className="active:scale-[0.97]">
                 <Layers className="h-4 w-4" aria-hidden="true" /> Import from Technical Blueprint
               </Button>
-              <Button type="button" size="sm" disabled={isPreparingForUser} onClick={() => setIsManualOpen(true)} className="active:scale-[0.97]">
+              <Button type="button" size="sm" onClick={() => setIsManualOpen(true)} className="active:scale-[0.97]">
                 <Plus className="h-4 w-4" aria-hidden="true" /> Create project manually
               </Button>
             </>
           )}
         </div>
       </header>
-
-      {isPreparingForUser && (
-        <div role="status" className="hp-row-collapse flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-main bg-bg-card px-5 py-3.5 text-xs text-text-main shadow-[var(--shadow-card)]">
-          <span className="inline-flex items-center gap-2"><Clock3 className="h-4 w-4 text-accent-primary" aria-hidden="true" /> Project Workspace is being prepared. Please try again shortly.</span>
-          <Button type="button" size="sm" variant="secondary" disabled={isRetrying} onClick={() => void reloadHubData(true)} className="active:scale-[0.97]">
-            {isRetrying ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />} Retry
-          </Button>
-        </div>
-      )}
 
       {showNetworkError && (
         <div role="alert" className="hp-row-collapse flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger-border bg-danger-bg px-5 py-3.5 text-xs text-danger-text">
@@ -103,7 +93,7 @@ export function WorkspaceHubClient({ initialData }: { initialData: WorkspaceHubD
       {hubData.projects.length === 0 ? (
         <WorkspaceFirstRunView
           data={hubData}
-          isPreparing={isPreparingForUser}
+          isPreparing={false}
           isCheckingSetup={isRetrying}
           manualNameRef={manualNameRef}
           onCheckAgain={() => void reloadHubData(false)}

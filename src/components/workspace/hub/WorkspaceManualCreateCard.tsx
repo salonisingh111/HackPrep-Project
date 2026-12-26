@@ -1,11 +1,12 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import type { WorkspaceTeamSummary } from "@/lib/workspace/types";
+import { parseTeamSelection } from "@/lib/workspace/team-presets";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { WorkspaceTeamSelect } from "./WorkspaceTeamSelect";
 
 interface WorkspaceManualCreateCardProps {
   teams: WorkspaceTeamSummary[];
@@ -25,9 +26,12 @@ export function WorkspaceManualCreateCard({
   const [name, setName] = React.useState("");
   const [hackathonName, setHackathonName] = React.useState("");
   const [deadline, setDeadline] = React.useState("");
-  const [teamId, setTeamId] = React.useState("");
+  const [teamSelection, setTeamSelection] = React.useState("");
+  const [customTeamName, setCustomTeamName] = React.useState("");
   const [isBusy, setIsBusy] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+
+  const isCustomInvalid = teamSelection === "preset:custom" && customTeamName.trim().length < 2;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +40,11 @@ export function WorkspaceManualCreateCard({
       setErrorMsg("Project name must be at least 2 characters.");
       return;
     }
+    if (isCustomInvalid) {
+      setErrorMsg("Team name must be at least 2 characters.");
+      return;
+    }
+    const { teamId, teamPreset } = parseTeamSelection(teamSelection);
     setIsBusy(true);
     setErrorMsg(null);
     onCreateStart("Creating your project workspace...");
@@ -45,7 +54,9 @@ export function WorkspaceManualCreateCard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: name.trim(),
-          teamId: teamId || null,
+          teamId,
+          teamPreset,
+          customTeamName: teamPreset === "custom" ? customTeamName.trim() : null,
           hackathonName: hackathonName.trim() || null,
           submissionDeadline: deadline ? new Date(deadline).toISOString() : null,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -53,10 +64,7 @@ export function WorkspaceManualCreateCard({
       });
       const json = (await res.json()) as { data?: { projectId?: string }; error: string | null };
       if (!res.ok || json.error || !json.data?.projectId) {
-        const isSchemaErr = res.status === 503 || (json.error ?? "").toLowerCase().includes("unavailable");
-        const msg = isSchemaErr && !isAdmin
-          ? "Project Workspace is being prepared. Please try again shortly."
-          : (json.error ?? "Failed to create project.");
+        const msg = json.error ?? "Failed to create project.";
         setErrorMsg(msg);
         onCreateFail(msg);
         return;
@@ -96,21 +104,19 @@ export function WorkspaceManualCreateCard({
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label htmlFor="hub-man-team" className="font-semibold text-text-main">Team</label>
-            <select id="hub-man-team" value={teamId} onChange={(e) => setTeamId(e.target.value)} className="min-h-[44px] w-full rounded-lg border border-border-main bg-input-bg px-3 text-text-main">
-              <option value="">Working solo</option>
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.members.length} members)</option>)}
-            </select>
-            <p className="pt-0.5 text-[11px] text-text-secondary">
-              Teams and invites are managed in Team Hub.{" "}
-              <Link href="/team-hub" className="font-semibold text-accent-primary hover:underline">Open Team Hub</Link>
-            </p>
-          </div>
+          <WorkspaceTeamSelect
+            id="hub-man-team"
+            value={teamSelection}
+            customTeamName={customTeamName}
+            teams={teams}
+            isDisabled={isPreparing || isBusy}
+            onChangeSelection={setTeamSelection}
+            onChangeCustomTeamName={setCustomTeamName}
+          />
 
           {errorMsg && <p role="alert" className="rounded-xl border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger-text">{errorMsg}</p>}
 
-          <Button type="submit" variant="secondary" disabled={isPreparing || isBusy || name.trim().length < 2} className="w-full justify-start active:scale-[0.97]">
+          <Button type="submit" variant="primary" disabled={isPreparing || isBusy || name.trim().length < 2 || isCustomInvalid} className="w-full justify-center active:scale-[0.97]">
             {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             {isBusy ? "Creating project..." : "Create project"}
           </Button>
