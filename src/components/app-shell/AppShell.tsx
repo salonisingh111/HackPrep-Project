@@ -3,6 +3,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { NavigationLoader } from "@/components/ui/NavigationLoader";
 import { AppSidebar } from "./AppSidebar";
 import { LogoutConfirmDialog } from "./LogoutConfirmDialog";
 import { MobileSidebarDrawer } from "./MobileSidebarDrawer";
@@ -19,18 +20,36 @@ interface AppShellProps {
 }
 
 export function AppShell({
-  pageTitle,
-  userName,
-  userEmail,
-  unreadNotificationsCount = 0,
-  searchQuery,
-  onSearchChange,
-  children,
+  pageTitle, userName, userEmail, unreadNotificationsCount = 0, searchQuery, onSearchChange, children,
 }: AppShellProps) {
   const pathname = usePathname();
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = React.useState(false);
   const [isLogoutOpen, setIsLogoutOpen] = React.useState(false);
+  const [navState, setNavState] = React.useState<{ isOpen: boolean; label: string; isSlow: boolean }>({
+    isOpen: false, label: "", isSlow: false,
+  });
+  const slowTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearNavLoader = React.useCallback(() => {
+    if (slowTimerRef.current) { clearTimeout(slowTimerRef.current); slowTimerRef.current = null; }
+    setNavState({ isOpen: false, label: "", isSlow: false });
+  }, []);
+
+  React.useEffect(() => {
+    clearNavLoader();
+  }, [pathname, clearNavLoader]);
+
+  React.useEffect(() => () => { if (slowTimerRef.current) clearTimeout(slowTimerRef.current); }, []);
+
+  const handleNavigateModule = (label: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0 || pathname === href) return;
+    if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    setNavState({ isOpen: true, label, isSlow: false });
+    slowTimerRef.current = setTimeout(() => {
+      setNavState((cur) => (cur.isOpen ? { ...cur, isSlow: true } : cur));
+    }, 5000);
+  };
 
   return (
     <div className="flex min-h-screen w-full bg-bg-main text-text-main">
@@ -39,6 +58,7 @@ export function AppShell({
         isCollapsed={isSidebarCollapsed}
         isLoggingOut={false}
         onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        onNavigateModule={handleNavigateModule}
         onLogout={() => setIsLogoutOpen(true)}
       />
 
@@ -47,18 +67,11 @@ export function AppShell({
         pathname={pathname}
         isLoggingOut={false}
         onClose={() => setIsMobileDrawerOpen(false)}
-        onLogout={() => {
-          setIsMobileDrawerOpen(false);
-          setIsLogoutOpen(true);
-        }}
+        onNavigateModule={handleNavigateModule}
+        onLogout={() => { setIsMobileDrawerOpen(false); setIsLogoutOpen(true); }}
       />
 
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-out",
-          isSidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-64"
-        )}
-      >
+      <div className={cn("flex min-w-0 flex-1 flex-col transition-[padding] duration-300 ease-out", isSidebarCollapsed ? "lg:pl-[76px]" : "lg:pl-64")}>
         <TopHeader
           pageTitle={pageTitle}
           userName={userName}
@@ -78,12 +91,16 @@ export function AppShell({
         </main>
       </div>
 
-      <LogoutConfirmDialog
-        isOpen={isLogoutOpen}
-        userEmail={userEmail}
-        userName={userName}
-        onOpenChange={setIsLogoutOpen}
+      <NavigationLoader
+        isOpen={navState.isOpen}
+        title={navState.label ? `Opening ${navState.label}` : "Opening module"}
+        stageText={navState.label ? `Loading ${navState.label} workspace...` : "Loading..."}
+        isSlow={navState.isSlow}
+        onCancel={clearNavLoader}
+        onStay={clearNavLoader}
       />
+
+      <LogoutConfirmDialog isOpen={isLogoutOpen} userEmail={userEmail} userName={userName} onOpenChange={setIsLogoutOpen} />
     </div>
   );
 }

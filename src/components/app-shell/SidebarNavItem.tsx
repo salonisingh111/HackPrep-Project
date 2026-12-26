@@ -8,7 +8,7 @@ interface SidebarNavItemProps {
   item: AppNavItem;
   isActive: boolean;
   isCollapsed: boolean;
-  onNavigate?: () => void;
+  onNavigate?: (label: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function SidebarNavItem({
@@ -22,7 +22,7 @@ export function SidebarNavItem({
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onClick={(e) => onNavigate?.(item.label, item.href, e)}
       title={isCollapsed ? item.label : undefined}
       aria-current={isActive ? "page" : undefined}
       className={cn(

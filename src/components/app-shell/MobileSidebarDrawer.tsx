@@ -12,6 +12,7 @@ interface MobileSidebarDrawerProps {
   pathname: string;
   isLoggingOut: boolean;
   onClose: () => void;
+  onNavigateModule?: (label: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
   onLogout: () => void;
 }
 
@@ -20,6 +21,7 @@ export function MobileSidebarDrawer({
   pathname,
   isLoggingOut,
   onClose,
+  onNavigateModule,
   onLogout,
 }: MobileSidebarDrawerProps) {
   return (
@@ -42,7 +44,7 @@ export function MobileSidebarDrawer({
         <div className="flex h-16 items-center justify-between border-b border-divider px-4">
           <Link
             href="/dashboard"
-            onClick={onClose}
+            onClick={(e) => { onClose(); onNavigateModule?.("Dashboard", "/dashboard", e); }}
             className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold text-text-main"
           >
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-primary/35 bg-bg-card text-accent-primary">
@@ -70,7 +72,7 @@ export function MobileSidebarDrawer({
                   item={item}
                   pathname={pathname}
                   isCollapsed={false}
-                  onNavigate={onClose}
+                  onNavigate={(lbl, href, e) => { onClose(); onNavigateModule?.(lbl, href, e); }}
                 />
               ) : (
                 <SidebarNavItem
@@ -82,7 +84,7 @@ export function MobileSidebarDrawer({
                     (item.href === "/project-workspace" && (pathname === "/workspace" || pathname.startsWith("/workspace/")))
                   }
                   isCollapsed={false}
-                  onNavigate={onClose}
+                  onNavigate={(lbl, href, e) => { onClose(); onNavigateModule?.(lbl, href, e); }}
                 />
               )
             )}
@@ -96,7 +98,7 @@ export function MobileSidebarDrawer({
                   item={item}
                   isActive={pathname === item.href}
                   isCollapsed={false}
-                  onNavigate={onClose}
+                  onNavigate={(lbl, href, e) => { onClose(); onNavigateModule?.(lbl, href, e); }}
                 />
               ))}
             </nav>

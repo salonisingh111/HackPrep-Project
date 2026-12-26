@@ -12,6 +12,7 @@ interface AppSidebarProps {
   isCollapsed: boolean;
   isLoggingOut: boolean;
   onToggleCollapse: () => void;
+  onNavigateModule?: (label: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
   onLogout: () => void;
 }
 
@@ -20,6 +21,7 @@ export function AppSidebar({
   isCollapsed,
   isLoggingOut,
   onToggleCollapse,
+  onNavigateModule,
   onLogout,
 }: AppSidebarProps) {
   return (
@@ -47,6 +49,7 @@ export function AppSidebar({
       >
         <Link
           href="/dashboard"
+          onClick={(e) => onNavigateModule?.("Dashboard", "/dashboard", e)}
           className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold tracking-tight text-text-main"
           title={isCollapsed ? "HackPrep" : undefined}
         >
@@ -72,6 +75,7 @@ export function AppSidebar({
                   item={item}
                   pathname={pathname}
                   isCollapsed={isCollapsed}
+                  onNavigate={onNavigateModule}
                 />
               ) : (
                 <SidebarNavItem
@@ -83,6 +87,7 @@ export function AppSidebar({
                     (item.href === "/project-workspace" && (pathname === "/workspace" || pathname.startsWith("/workspace/")))
                   }
                   isCollapsed={isCollapsed}
+                  onNavigate={onNavigateModule}
                 />
               )
             )}
@@ -102,6 +107,7 @@ export function AppSidebar({
                 item={item}
                 isActive={pathname === item.href}
                 isCollapsed={isCollapsed}
+                onNavigate={onNavigateModule}
               />
             ))}
           </nav>

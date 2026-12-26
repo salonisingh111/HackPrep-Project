@@ -10,7 +10,7 @@ interface SidebarNavGroupProps {
   item: AppNavItem;
   pathname: string;
   isCollapsed: boolean;
-  onNavigate?: () => void;
+  onNavigate?: (label: string, href: string, e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
 export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: SidebarNavGroupProps) {
@@ -54,9 +54,9 @@ export function SidebarNavGroup({ item, pathname, isCollapsed, onNavigate }: Sid
           <li key={sub.href}>
             <Link
               href={sub.href}
-              onClick={() => {
+              onClick={(e) => {
                 if (isCollapsed) setIsOpen(false);
-                onNavigate?.();
+                onNavigate?.(sub.label, sub.href, e);
               }}
               aria-current={isSubActive ? "page" : undefined}
               className={cn(

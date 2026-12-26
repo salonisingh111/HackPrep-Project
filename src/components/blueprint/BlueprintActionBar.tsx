@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, BookmarkCheck, Download, Loader2, RotateCcw } from "lucide-react";
+import { formatUtcTimeLabel } from "@/lib/blueprint/normalize";
 import type { BlueprintStatus } from "@/lib/blueprint/types";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -37,7 +38,7 @@ export function BlueprintActionBar({
   onUndoRegen,
   onSendApprovedChanges,
 }: BlueprintActionBarProps) {
-  const timeStr = new Date(savedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const timeStr = formatUtcTimeLabel(savedAt);
 
   return (
     <footer className="flex flex-col justify-between gap-3 rounded-2xl border border-border-main bg-bg-card px-6 py-4 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">

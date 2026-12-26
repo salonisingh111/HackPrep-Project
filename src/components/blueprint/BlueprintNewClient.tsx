@@ -8,6 +8,7 @@ import type { BlueprintProjectContext } from "@/lib/blueprint/types";
 import { BLUEPRINT_HANDOFF_STORAGE_KEY } from "@/lib/project-validator/mappers";
 import { resolveBlueprintHandoffFromStorage } from "@/lib/blueprint/mappers";
 import { Button } from "@/components/ui/button";
+import { BlueprintErrorBoundary } from "./BlueprintErrorBoundary";
 import { BlueprintGenerationOverlay } from "./BlueprintGenerationOverlay";
 import { BlueprintImportedCard } from "./BlueprintImportedCard";
 import { BlueprintNewFormFields } from "./BlueprintNewFormFields";
@@ -71,6 +72,7 @@ export function BlueprintNewClient({
   };
 
   return (
+    <BlueprintErrorBoundary fallbackTitle="Unable to load Technical Blueprint builder">
     <div className="relative min-h-[calc(100vh-8rem)] pb-12">
       <BlueprintWaveBackdrop />
       <div className="hp-page-rise relative z-10 mx-auto max-w-[920px] space-y-6">
@@ -123,5 +125,6 @@ export function BlueprintNewClient({
         )}
       </div>
     </div>
+    </BlueprintErrorBoundary>
   );
 }

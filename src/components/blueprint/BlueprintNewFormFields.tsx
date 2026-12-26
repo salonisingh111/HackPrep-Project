@@ -102,13 +102,8 @@ export function BlueprintNewFormFields({ context, isDisabled, onChange }: Bluepr
         <span className="text-xs font-semibold text-text-main">Preferred technologies</span>
         <div className="flex flex-wrap gap-1.5">
           {DISCOVERY_TECH_OPTIONS.filter((t) => t !== "No Preference").map((tech) => {
-            const active = context.preferredTechnologies.includes(tech);
-            const { domainOptions, teamSizeOptions, durationOptions } = React.useMemo(
-    () => getBlueprintFieldOptions(context),
-    [context]
-  );
-
-  return (
+            const active = (context.preferredTechnologies ?? []).includes(tech);
+            return (
               <button key={tech} type="button" disabled={isDisabled} onClick={() => toggleTech(tech)} className={cn("inline-flex min-h-[34px] items-center gap-1 rounded-full border px-3 text-xs", active ? "border-accent-primary bg-accent-soft text-accent-primary" : "border-border-main bg-bg-secondary text-text-secondary")}>
                 {active && <Check className="h-3 w-3" aria-hidden="true" />}{tech}
               </button>

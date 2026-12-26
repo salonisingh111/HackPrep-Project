@@ -1,13 +1,6 @@
+import { downloadBlocksAsPdf, safePdfFilename, type PdfBlock } from "@/lib/pdf/download-pdf";
 import { parseDevelopmentTime } from "./time-scale";
 import type { ProjectValidationReport, ProjectValidatorInput } from "./types";
-
-function escHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 /**
  * Formats the complete structured validation report as clean Markdown.
@@ -130,58 +123,51 @@ export function buildValidationShortSummary(
 }
 
 /**
- * Opens a clean print-ready PDF dialog for the validation report.
+ * Directly downloads a clean multi-page PDF of the project validation report.
  */
 export function openValidationPrintWindow(
   input: ProjectValidatorInput,
   report: ProjectValidationReport,
   revision: number
 ): boolean {
-  if (typeof window === "undefined") return false;
-  const win = window.open("", "_blank", "noopener,noreferrer,width=920,height=780");
-  if (!win) return false;
-
   const scale = parseDevelopmentTime(input.developmentTime);
-  const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<title>${escHtml(input.projectName)} — Project Validation Report</title>
-<style>
-  body { font-family: Inter, system-ui, sans-serif; color: #101828; margin: 36px; line-height: 1.5; font-size: 13px; }
-  h1 { font-size: 22px; margin: 0 0 4px; }
-  h2 { font-size: 15px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #EAECF0; }
-  .meta { color: #667085; font-size: 12px; margin-bottom: 16px; }
-  .disclaimer { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #F2F4F7; font-size: 11px; color: #475467; }
-  .box { border: 1px solid #EAECF0; border-radius: 10px; padding: 14px; background: #F9FAFB; margin: 12px 0; }
-  ul, ol { margin: 6px 0; padding-left: 18px; }
-  li { margin: 4px 0; }
-  @media print { body { margin: 20px; } }
-</style>
-</head>
-<body>
-  <h1>${escHtml(input.projectName)}</h1>
-  <div class="meta">Domain: ${escHtml(input.domain)} · Team: ${escHtml(input.teamSize)} · Time: ${escHtml(input.developmentTime)} · Revision ${revision}</div>
-  <span class="disclaimer">AI guidance, not verified fact</span>
-  <div class="box">
-    <strong>Verdict: ${escHtml(report.verdict.label)}</strong>
-    <p>${escHtml(report.verdict.original_idea_assessment)}</p>
-    <p><strong>Recommended MVP:</strong> ${escHtml(report.verdict.recommended_mvp_summary)}</p>
-  </div>
-  <h2>Readiness Checks</h2>
-  <ul>${report.readiness_checks.map((c) => `<li><strong>${escHtml(c.name.replace("_", " "))}</strong>: ${c.level === null ? "Not assessed" : `Level ${c.level} (${escHtml(c.label)})`} — ${escHtml(c.reason)}</li>`).join("")}</ul>
-  <h2>Fix Checklist</h2>
-  <ol>${report.fix_items.map((f) => `<li>[${escHtml(f.priority)}] ${escHtml(f.title)}</li>`).join("")}</ol>
-  <h2>Risks</h2>
-  <ul>${report.risks.map((r) => `<li><strong>${escHtml(r.title)}</strong> (Likelihood: ${escHtml(r.likelihood)}, Impact: ${escHtml(r.impact)}) — ${escHtml(r.mitigation)}</li>`).join("")}</ul>
-  <h2>Build Plan (${escHtml(scale.label)})</h2>
-  <ul>${report.build_plan.map((p) => `<li><strong>${escHtml(p.phase)}</strong>: ${p.unit === "hours" ? `Hour ${p.start}–${p.end}` : `Day ${p.start}–${p.end}`}</li>`).join("")}</ul>
-  <script>window.onload = () => { window.print(); };</script>
-</body>
-</html>`;
+  const blocks: PdfBlock[] = [
+    { type: "title", text: `${input.projectName} — Project Validation Report` },
+    { type: "subtitle", text: `Domain: ${input.domain} | Team: ${input.teamSize} | Time: ${input.developmentTime} | Revision ${revision} | AI guidance, not verified fact` },
+    { type: "divider" },
+    { type: "heading", text: `Verdict: ${report.verdict.label}` },
+    { type: "text", text: report.verdict.original_idea_assessment },
+    { type: "text", text: `Recommended MVP: ${report.verdict.recommended_mvp_summary}` },
+    { type: "heading", text: "Readiness Checks" },
+    ...report.readiness_checks.map((c): PdfBlock => ({
+      type: "bullet",
+      text: `${c.name.replace("_", " ")}: ${c.level === null ? "Not assessed" : `Level ${c.level} (${c.label})`} — ${c.reason}`,
+    })),
+    { type: "heading", text: "Fix Checklist" },
+    ...report.fix_items.map((f, idx): PdfBlock => ({
+      type: "bullet",
+      text: `${idx + 1}. [${f.priority.toUpperCase()}] ${f.title}`,
+    })),
+    { type: "heading", text: "Feasibility Assessment" },
+    ...report.feasibility.map((f): PdfBlock => ({
+      type: "bullet",
+      text: `${f.factor.replace("_", " ")} (${f.status.replace("_", " ")}): ${f.explanation}`,
+    })),
+    { type: "heading", text: "Feature Prioritisation" },
+    { type: "text", text: `MVP Summary: ${report.features.mvp_summary}` },
+    { type: "bullet", text: `Must Have: ${report.features.must_have.map((f) => f.title).join(", ") || "None"}` },
+    { type: "bullet", text: `Postpone / Remove: ${report.features.postpone_or_remove.map((f) => f.title).join(", ") || "None"}` },
+    { type: "heading", text: "Risks" },
+    ...report.risks.map((r): PdfBlock => ({
+      type: "bullet",
+      text: `${r.title} (${r.likelihood}/${r.impact}) — Mitigation: ${r.mitigation}`,
+    })),
+    { type: "heading", text: `Build Plan (${scale.label})` },
+    ...report.build_plan.map((p): PdfBlock => ({
+      type: "bullet",
+      text: `${p.phase}: ${p.unit === "hours" ? `Hour ${p.start}-${p.end}` : `Day ${p.start}-${p.end}`}`,
+    })),
+  ];
 
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  return true;
+  return downloadBlocksAsPdf(safePdfFilename(`${input.projectName}-validation-rev-${revision}`), blocks);
 }

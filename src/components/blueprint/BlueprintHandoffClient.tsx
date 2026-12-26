@@ -7,6 +7,7 @@ import { areAllCoreSectionsReviewed, computeRoadmapDueDateIso, countUnverifiedAp
 import type { SavedBlueprintRecord } from "@/lib/blueprint/types";
 import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
+import { BlueprintErrorBoundary } from "./BlueprintErrorBoundary";
 import { BlueprintProgressTracker } from "./BlueprintProgressTracker";
 import { BlueprintWaveBackdrop } from "./BlueprintWaveBackdrop";
 import { HandoffConfirmModal } from "./HandoffConfirmModal";
@@ -63,10 +64,14 @@ export function BlueprintHandoffClient({ record }: { record: SavedBlueprintRecor
       setIsConfirmOpen(false);
       emitNotificationsUpdated();
       if (mode === "approve_and_send") setSuccessInfo({ projectId: json.data?.projectId ?? null, count: json.data?.insertedCount ?? selectedRows.length });
+    } catch {
+      setErrorMsg("Network error while handing off tasks. Please retry.");
+      setIsConfirmOpen(false);
     } finally { setIsBusy(false); }
   };
 
   return (
+    <BlueprintErrorBoundary fallbackTitle="Unable to load Approve & Handoff">
     <div className="relative min-h-[calc(100vh-8rem)] pb-12">
       <BlueprintWaveBackdrop />
       <div className="relative z-10 mx-auto max-w-[1160px] space-y-6">
@@ -137,5 +142,6 @@ export function BlueprintHandoffClient({ record }: { record: SavedBlueprintRecor
         keepLinked={keepLinked} isBusy={isBusy} onConfirm={() => void submitApprove("approve_and_send")} onCancel={() => setIsConfirmOpen(false)}
       />
     </div>
+    </BlueprintErrorBoundary>
   );
 }

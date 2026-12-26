@@ -42,8 +42,8 @@ export function ReportExportBar({ input, report, revision, onNotify }: ReportExp
         variant="secondary"
         size="sm"
         onClick={() => {
-          const opened = openValidationPrintWindow(input, report, revision);
-          if (!opened) onNotify("Allow pop-ups to download the PDF report.");
+          const downloaded = openValidationPrintWindow(input, report, revision);
+          onNotify(downloaded ? "PDF report downloaded." : "Unable to download PDF report.");
         }}
       >
         <Download className="h-3.5 w-3.5" aria-hidden="true" />

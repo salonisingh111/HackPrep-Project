@@ -31,13 +31,13 @@ export function SavedBlueprintsList({
   const visible = React.useMemo(() => {
     const q = query.trim().toLowerCase();
     return blueprints.filter((b) => {
+      if (!b || !b.id) return false;
       if (statusFilter !== "all" && b.status !== statusFilter) return false;
       if (!q) return true;
-      return (
-        b.projectContext.projectName.toLowerCase().includes(q) ||
-        b.projectContext.domain.toLowerCase().includes(q) ||
-        b.sections.summary.mvp_scope.toLowerCase().includes(q)
-      );
+      const name = (b.projectContext?.projectName ?? "").toLowerCase();
+      const domain = (b.projectContext?.domain ?? "").toLowerCase();
+      const scope = (b.sections?.summary?.mvp_scope ?? "").toLowerCase();
+      return name.includes(q) || domain.includes(q) || scope.includes(q);
     });
   }, [blueprints, query, statusFilter]);
 

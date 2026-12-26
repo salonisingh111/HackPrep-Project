@@ -3,6 +3,7 @@ import { getDbClient } from "@/lib/notifications/server";
 import { loadValidationHistory } from "@/lib/project-validator/server";
 import { ensureCentralProject, syncCentralProjectTitle } from "@/lib/projects/central";
 import { deriveBlueprintSummary, validateBlueprintSections } from "./schema";
+import { normalizeBlueprintContext, normalizeBlueprintStatus, normalizeSectionStatus } from "./normalize";
 import {
   INITIAL_SECTION_STATUS,
   type BlueprintProjectContext,
@@ -41,45 +42,50 @@ function mapRow(
   row: RawBlueprintRow,
   revisions: BlueprintRevisionEntry[] = []
 ): SavedBlueprintRecord | null {
-  const ctx = row.project_context;
-  const validated = validateBlueprintSections(row.sections, ctx, { allowUserVerified: true });
-  if (!validated.sections) return null;
+  try {
+    const ctx = normalizeBlueprintContext(row.project_context, row.linked_project_id);
+    const validated = validateBlueprintSections(row.sections, ctx, { allowUserVerified: true });
+    if (!validated.sections) return null;
 
-  return {
-    id: row.id,
-    sourceValidationId: row.source_validation_id,
-    sourceIdeaId: row.source_idea_id,
-    projectContext: {
-      ...ctx,
-      projectId: row.linked_project_id ?? ctx.projectId ?? null,
-    },
-    sections: validated.sections,
-    sectionStatus: { ...INITIAL_SECTION_STATUS, ...(row.section_status ?? {}) },
-    status: row.status,
-    revision: row.revision ?? 1,
-    approvedRevision: row.approved_revision ?? null,
-    linkedProjectId: row.linked_project_id ?? null,
-    linkedWorkspaceId: row.linked_workspace_id ?? null,
-    approvedAt: row.approved_at ?? null,
-    revisions,
-    createdAt: row.created_at,
-    updatedAt: row.updated_at,
-  };
+    return {
+      id: String(row.id),
+      sourceValidationId: row.source_validation_id ?? null,
+      sourceIdeaId: row.source_idea_id ?? null,
+      projectContext: ctx,
+      sections: validated.sections,
+      sectionStatus: normalizeSectionStatus(row.section_status),
+      status: normalizeBlueprintStatus(row.status),
+      revision: typeof row.revision === "number" && Number.isFinite(row.revision) ? row.revision : 1,
+      approvedRevision: typeof row.approved_revision === "number" ? row.approved_revision : null,
+      linkedProjectId: row.linked_project_id ?? null,
+      linkedWorkspaceId: row.linked_workspace_id ?? null,
+      approvedAt: row.approved_at ?? null,
+      revisions,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function loadImportableValidations(userId: string): Promise<ImportableValidationSummary[]> {
-  const res = await loadValidationHistory(userId);
-  return res.records.map((r) => ({
-    id: r.id,
-    projectId: r.projectId ?? r.input.projectId ?? null,
-    revision: r.revision,
-    projectName: r.input.projectName,
-    domain: r.input.domain,
-    verdictLabel: r.report.verdict.label,
-    teamSize: r.input.teamSize,
-    developmentTime: r.input.developmentTime,
-    updatedAt: r.updatedAt,
-  }));
+  try {
+    const res = await loadValidationHistory(userId);
+    return (res.records ?? []).map((r) => ({
+      id: r.id,
+      projectId: r.projectId ?? r.input?.projectId ?? null,
+      revision: r.revision ?? 1,
+      projectName: r.input?.projectName || "Untitled Project",
+      domain: r.input?.domain || "Open Innovation",
+      verdictLabel: r.report?.verdict?.label || "Validated",
+      teamSize: r.input?.teamSize || "2 Members",
+      developmentTime: r.input?.developmentTime || "2 Weeks",
+      updatedAt: r.updatedAt,
+    }));
+  } catch {
+    return [];
+  }
 }
 
 export async function countBlueprintsForUser(userId: string): Promise<number> {
@@ -158,19 +164,23 @@ export async function loadBlueprintById(
       id: string;
       revision: number;
       sections: unknown;
-      project_context?: BlueprintProjectContext;
+      project_context?: unknown;
       created_at: string;
     }[]) {
-      const ctx = rr.project_context ?? typed.project_context;
-      const v = validateBlueprintSections(rr.sections, ctx, { allowUserVerified: true });
-      if (v.sections) {
-        revisions.push({
-          id: rr.id,
-          revision: rr.revision,
-          sections: v.sections,
-          projectContext: ctx,
-          createdAt: rr.created_at,
-        });
+      try {
+        const ctx = normalizeBlueprintContext(rr.project_context ?? typed.project_context, typed.linked_project_id);
+        const v = validateBlueprintSections(rr.sections, ctx, { allowUserVerified: true });
+        if (v.sections) {
+          revisions.push({
+            id: rr.id,
+            revision: rr.revision,
+            sections: v.sections,
+            projectContext: ctx,
+            createdAt: rr.created_at,
+          });
+        }
+      } catch {
+        // Skip malformed revision entries instead of crashing page load
       }
     }
   }

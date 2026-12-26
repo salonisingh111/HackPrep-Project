@@ -9,6 +9,8 @@ import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
 import { ValidatorToast } from "@/components/project-validator/ValidatorToast";
 import { cn } from "@/lib/utils";
+import { BlueprintDeleteModal } from "./BlueprintDeleteModal";
+import { BlueprintErrorBoundary } from "./BlueprintErrorBoundary";
 import { BlueprintWaveBackdrop } from "./BlueprintWaveBackdrop";
 import { SavedBlueprintsList } from "./SavedBlueprintsList";
 import { ValidatorImportModal } from "./ValidatorImportModal";
@@ -63,16 +65,24 @@ export function BlueprintHubClient({
   };
 
   const handleDelete = async (id: string) => {
-    const res = await fetch(`/api/blueprint?id=${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (res.ok) {
-      setBlueprints((prev) => prev.filter((b) => b.id !== id));
-      emitNotificationsUpdated();
-      showToast("Blueprint deleted");
+    try {
+      const res = await fetch(`/api/blueprint?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      if (res.ok) {
+        setBlueprints((prev) => prev.filter((b) => b.id !== id));
+        emitNotificationsUpdated();
+        showToast("Blueprint deleted");
+      } else {
+        showToast("Unable to delete blueprint.");
+      }
+    } catch {
+      showToast("Network error while deleting blueprint.");
+    } finally {
+      setConfirmDelete(null);
     }
-    setConfirmDelete(null);
   };
 
   return (
+    <BlueprintErrorBoundary fallbackTitle="Unable to display Technical Blueprints">
     <div className="relative min-h-[calc(100vh-8rem)] pb-12">
       <BlueprintWaveBackdrop />
       <div className="relative z-10 mx-auto max-w-[1160px] space-y-6">
@@ -136,19 +146,9 @@ export function BlueprintHubClient({
         )}
       </div>
       <ValidatorImportModal isOpen={isImportOpen} validations={validations} onSelect={(id) => router.push(`/project-builder/blueprint/new?from=${encodeURIComponent(id)}`)} onClose={() => setIsImportOpen(false)} />
-      {confirmDelete && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-xl">
-            <h3 className="text-base font-bold text-text-main">Delete blueprint?</h3>
-            <p className="text-xs text-text-secondary">Removes &ldquo;{confirmDelete.projectContext.projectName}&rdquo; and revisions. Existing Workspace tasks stay untouched.</p>
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmDelete(null)}>Cancel</Button>
-              <Button type="button" size="sm" className="bg-rose-600 text-white hover:bg-rose-700" onClick={() => void handleDelete(confirmDelete.id)}>Delete</Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BlueprintDeleteModal blueprint={confirmDelete} onCancel={() => setConfirmDelete(null)} onConfirm={(id) => void handleDelete(id)} />
       <ValidatorToast message={toastMsg} />
     </div>
+    </BlueprintErrorBoundary>
   );
 }

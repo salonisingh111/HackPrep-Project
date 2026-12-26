@@ -7,6 +7,7 @@ import { ApisSection } from "./ApisSection";
 import { ArchitectureSection } from "./ArchitectureSection";
 import { BlueprintActionBar } from "./BlueprintActionBar";
 import { BlueprintContextDrawer } from "./BlueprintContextDrawer";
+import { BlueprintErrorBoundary } from "./BlueprintErrorBoundary";
 import { BlueprintSectionIndex } from "./BlueprintSectionIndex";
 import { BlueprintWaveBackdrop } from "./BlueprintWaveBackdrop";
 import { BlueprintWorkspaceHeader } from "./BlueprintWorkspaceHeader";
@@ -30,6 +31,7 @@ export function BlueprintWorkspaceClient({
   const ws = useBlueprintWorkspace(initialRecord);
 
   return (
+    <BlueprintErrorBoundary fallbackTitle="Unable to display this Technical Blueprint">
     <div className="relative min-h-[calc(100vh-8rem)] pb-12">
       <BlueprintWaveBackdrop />
       <div className="relative z-10 mx-auto max-w-[1160px] space-y-6">
@@ -140,5 +142,6 @@ export function BlueprintWorkspaceClient({
       />
       <ValidatorToast message={ws.toastMsg} />
     </div>
+    </BlueprintErrorBoundary>
   );
 }

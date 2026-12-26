@@ -267,9 +267,8 @@ export function useBlueprintWorkspace(initialRecord: SavedBlueprintRecord) {
     saveContextOnly,
     saveAndRegenerateAll,
     exportPdf: () => {
-      if (!openBlueprintPrintWindow(displayedContext, displayedSections, viewedRevision)) {
-        notify("Allow pop-ups to export PDF.");
-      }
+      const ok = openBlueprintPrintWindow(displayedContext, displayedSections, viewedRevision);
+      notify(ok ? "Blueprint PDF downloaded." : "Unable to download blueprint PDF.");
     },
   };
 }

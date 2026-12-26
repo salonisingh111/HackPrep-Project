@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { Search, ShieldCheck, X } from "lucide-react";
+import { formatUtcDateLabel } from "@/lib/blueprint/normalize";
 import type { ImportableValidationSummary } from "@/lib/blueprint/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,7 +88,7 @@ export function ValidatorImportModal({
                   </span>
                 </div>
                 <p className="text-xs text-text-muted">
-                  {item.domain} · {item.teamSize} · {item.developmentTime} · Updated {new Date(item.updatedAt).toLocaleDateString()}
+                  {item.domain} · {item.teamSize} · {item.developmentTime} · Updated {formatUtcDateLabel(item.updatedAt)}
                 </p>
               </button>
             ))

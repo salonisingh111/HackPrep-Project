@@ -1,3 +1,5 @@
+import { downloadMarkdownAsPdf, safePdfFilename } from "@/lib/pdf/download-pdf";
+
 export interface DecisionEntry {
   id: string;
   decision: string;
@@ -110,32 +112,5 @@ function inlineFormat(s: string): string {
 }
 
 export function exportDocumentAsPdf(title: string, markdown: string): void {
-  if (typeof window === "undefined") return;
-  const html = `<!doctype html><html><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title>
-  <style>body{font-family:Inter,system-ui,sans-serif;padding:32px;color:#172b22;line-height:1.6}h1{font-size:22px;margin:0 0 12px}h2{font-size:17px;margin:18px 0 8px}h3{font-size:14px;margin:14px 0 6px}pre{background:#f4f7f4;padding:12px;border-radius:8px;overflow:auto}code{font-family:monospace;font-size:12px}ul{padding-left:20px}</style>
-  </head><body>${renderMarkdownHtml(markdown)}</body></html>`;
-
-  const w = window.open("", "_blank", "width=840,height=720");
-  if (w) {
-    w.opener = null;
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 200);
-    return;
-  }
-
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "0";
-  iframe.srcdoc = html;
-  document.body.appendChild(iframe);
-  iframe.onload = () => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-    setTimeout(() => iframe.remove(), 1000);
-  };
+  downloadMarkdownAsPdf(safePdfFilename(title), title, markdown);
 }
