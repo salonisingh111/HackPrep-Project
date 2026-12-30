@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Award, MapPin, Search, Send, Users } from "lucide-react";
 import type { TeamHubData } from "@/lib/teams/server";
 import { Button } from "@/components/ui/button";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { Input } from "@/components/ui/input";
 import { TeamCreateForm } from "./TeamCreateForm";
 import { TeamSidebarRequests } from "./TeamSidebarRequests";
@@ -33,35 +34,25 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const json = (await res.json()) as { data: unknown; error: string | null };
-      if (!res.ok || json.error) {
-        setErrorMsg(json.error ?? "Action failed.");
-        return;
-      }
+      if (!res.ok || json.error) return setErrorMsg(json.error ?? "Action failed.");
       setStatusMsg(okText);
       router.refresh();
-    } catch {
-      setErrorMsg("Network error while contacting Team Hub API.");
-    }
+    } catch { setErrorMsg("Network error while contacting Team Hub API."); }
   };
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
       <header className="hp-fade-up flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-text-main">
-            Team <span className="hp-gradient-text">Hub</span>
-          </h1>
+          <h1 className="text-2xl font-bold text-text-main">Team <span className="hp-gradient-text">Hub</span></h1>
           <p className="mt-1 text-sm text-text-secondary">Create your team, find hackathon teammates by skills, and send invites.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="secondary" className="active:scale-[0.98]"><Link href="/settings">Visibility Settings</Link></Button>
           <Button asChild variant="secondary" className="active:scale-[0.98]"><Link href="/profile">Your Skills &amp; Bio</Link></Button>
+          <ContextualHelpLink articleId="team-find-teammates" label="Guide" />
         </div>
       </header>
 

@@ -5,7 +5,7 @@
 create table if not exists public.workspace_projects (
   id uuid primary key default gen_random_uuid(),
   team_id uuid null references public.teams (id) on delete set null,
-  owner_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  owner_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   central_project_id uuid null references public.projects (id) on delete set null,
   blueprint_id uuid null references public.project_blueprints (id) on delete set null,
   blueprint_revision integer null,
@@ -94,7 +94,7 @@ create table if not exists public.workspace_tasks (
   source text not null default 'manual' check (source in ('blueprint', 'manual')),
   blueprint_ref text null,
   position numeric not null default 0,
-  created_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  created_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   completed_at timestamptz null
@@ -125,7 +125,7 @@ create table if not exists public.task_comments (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.workspace_tasks (id) on delete cascade,
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  author_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  author_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   body text not null check (char_length(trim(body)) >= 1),
   created_at timestamptz not null default now()
 );
@@ -156,7 +156,7 @@ create table if not exists public.documents (
   title text not null check (char_length(trim(title)) >= 1),
   content text not null default '',
   source_blueprint_section text null,
-  updated_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  updated_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   updated_at timestamptz not null default now()
 );
 
@@ -168,7 +168,7 @@ create table if not exists public.document_versions (
   document_id uuid not null references public.documents (id) on delete cascade,
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
   content text not null default '',
-  saved_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  saved_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   saved_at timestamptz not null default now()
 );
 
@@ -179,7 +179,7 @@ create index if not exists document_versions_doc_saved_idx
 create table if not exists public.checkins (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  user_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  user_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   did text not null check (char_length(trim(did)) >= 1),
   next text not null check (char_length(trim(next)) >= 1),
   blockers text null,
@@ -192,7 +192,7 @@ create index if not exists checkins_project_created_idx
 create table if not exists public.activity_events (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  actor_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  actor_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   type text not null,
   entity_type text not null,
   entity_id text null,

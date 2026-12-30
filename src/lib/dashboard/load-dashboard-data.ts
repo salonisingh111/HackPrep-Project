@@ -70,6 +70,15 @@ function createEmptyDashboard(missingTables: string[]): DashboardData {
       hasTeam: false,
       hasActiveDevelopment: false,
     },
+    journey: {
+      hasSavedIdea: false,
+      hasValidation: false,
+      hasBlueprint: false,
+      hasApprovedBlueprint: false,
+      hasTeam: false,
+      hasWorkspaceProject: false,
+      hasSubmissionReady: false,
+    },
     missingTables,
     hasSavedIdeas: false,
   };
@@ -110,7 +119,7 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
   }
 
   // User-scoped relational tables support both login_database text IDs and Supabase Auth UUIDs.
-  const [projectsRes, teamsRes, ownedTeamsRes, workspacesRes, tasksRes, notifRes, ideasRes] =
+  const [projectsRes, teamsRes, ownedTeamsRes, workspacesRes, tasksRes, notifRes, ideasRes, valsRes, bpsRes, wsV2Res] =
     await Promise.all([
       client
         .from("projects")
@@ -132,6 +141,9 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
         .order("created_at", { ascending: false })
         .limit(10),
       client.from("saved_ideas").select("id").eq("user_id", userId).limit(1),
+      client.from("project_validations").select("id").eq("user_id", userId).limit(1),
+      client.from("project_blueprints").select("id, status").eq("user_id", userId).limit(10),
+      client.from("workspace_projects").select("id, status").eq("owner_id", userId).limit(10),
     ]);
 
   if (projectsRes.error && isMissingRelationError(projectsRes.error.code, projectsRes.error.message)) {
@@ -333,8 +345,15 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
     : [];
 
   const pendingTasksCount = tasks.filter((t) => t.status !== "completed").length;
-  const myTeamsCount = Array.isArray(teamsRes.data) ? teamsRes.data.length : 0;
+  const myTeamsCount = authorizedTeamIds.length;
   const hasSavedIdeas = Array.isArray(ideasRes.data) && ideasRes.data.length > 0;
+  const hasValidation = !valsRes.error && Array.isArray(valsRes.data) && valsRes.data.length > 0;
+  const bpRows = !bpsRes.error && Array.isArray(bpsRes.data) ? (bpsRes.data as { status?: string }[]) : [];
+  const hasBlueprint = bpRows.length > 0;
+  const hasApprovedBlueprint = bpRows.some((b) => b.status === "approved");
+  const wsV2Rows = !wsV2Res.error && Array.isArray(wsV2Res.data) ? (wsV2Res.data as { status?: string }[]) : [];
+  const hasWorkspaceProject = wsV2Rows.length > 0 || projects.length > 0;
+  const hasSubmissionReady = projects.some((p) => p.status === "Submission Ready") || wsV2Rows.some((w) => w.status === "submitted");
 
   return {
     summary: {
@@ -355,6 +374,15 @@ export async function loadDashboardData(userId: string): Promise<DashboardData> 
       hasIdeaOrProject: hasSavedIdeas || projects.length > 0,
       hasTeam: myTeamsCount > 0,
       hasActiveDevelopment: projects.some((p) => p.status === "Development" || p.totalTasks > 0),
+    },
+    journey: {
+      hasSavedIdea: hasSavedIdeas,
+      hasValidation,
+      hasBlueprint,
+      hasApprovedBlueprint,
+      hasTeam: myTeamsCount > 0,
+      hasWorkspaceProject,
+      hasSubmissionReady,
     },
     missingTables,
     hasSavedIdeas,

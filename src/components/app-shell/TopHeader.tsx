@@ -1,6 +1,7 @@
 "use client";
 
-import { Home, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import Link from "next/link";
+import { HelpCircle, Home, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { NotificationCenter } from "./NotificationCenter";
 import { ProfileDropdown } from "./ProfileDropdown";
@@ -62,6 +63,14 @@ export function TopHeader({
       </div>
 
       <div className="flex items-center gap-2">
+        <Link
+          href="/help"
+          aria-label="Help & Support"
+          title="Help & Support"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-border-main bg-bg-card text-text-secondary transition-colors duration-150 hover:border-accent-primary/45 hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          <HelpCircle className="h-4 w-4" aria-hidden="true" />
+        </Link>
         <ThemeSwitcher compact />
         <NotificationCenter initialUnreadCount={unreadNotificationsCount} />
         <ProfileDropdown userName={userName} userEmail={userEmail} isLoggingOut={isLoggingOut} onLogout={onLogout} />

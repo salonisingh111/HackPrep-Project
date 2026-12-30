@@ -2,6 +2,7 @@
 
 import { Download, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { cn } from "@/lib/utils";
 
 interface ValidatorPageHeaderProps {
@@ -60,6 +61,7 @@ export function ValidatorPageHeader({
           <Plus className="h-4 w-4" aria-hidden="true" />
           New project idea
         </Button>
+        <ContextualHelpLink articleId="project-validator" label="Guide" />
       </div>
     </header>
   );

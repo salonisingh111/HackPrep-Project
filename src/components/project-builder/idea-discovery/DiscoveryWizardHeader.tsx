@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertCircle, CheckCircle2, Cloud, RefreshCw, RotateCcw } from "lucide-react";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { cn } from "@/lib/utils";
 
 export type DraftSaveStatus = "idle" | "saving" | "saved" | "error";
@@ -104,6 +105,7 @@ export function DiscoveryWizardHeader({
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
+        <ContextualHelpLink articleId="idea-discovery" label="Guide" />
       </div>
     </header>
   );

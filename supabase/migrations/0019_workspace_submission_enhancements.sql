@@ -22,18 +22,22 @@ alter table if exists public.judging_criteria
   add column if not exists linked_doc_id uuid null references public.documents (id) on delete set null;
 
 drop policy if exists "Project members manage submission_items" on public.submission_items;
+drop policy if exists "Project members read submission_items" on public.submission_items;
 create policy "Project members read submission_items"
   on public.submission_items for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write submission_items" on public.submission_items;
 create policy "Project editors write submission_items"
   on public.submission_items for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage judging_criteria" on public.judging_criteria;
+drop policy if exists "Project members read judging_criteria" on public.judging_criteria;
 create policy "Project members read judging_criteria"
   on public.judging_criteria for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write judging_criteria" on public.judging_criteria;
 create policy "Project editors write judging_criteria"
   on public.judging_criteria for all to authenticated
   using (public.is_project_editor(project_id))

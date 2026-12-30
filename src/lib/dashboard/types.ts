@@ -86,6 +86,16 @@ export interface OnboardingState {
   hasActiveDevelopment: boolean;
 }
 
+export interface DashboardJourneyState {
+  hasSavedIdea: boolean;
+  hasValidation: boolean;
+  hasBlueprint: boolean;
+  hasApprovedBlueprint: boolean;
+  hasTeam: boolean;
+  hasWorkspaceProject: boolean;
+  hasSubmissionReady: boolean;
+}
+
 export type ProjectAttentionSeverity = "critical" | "warning";
 
 export interface ProjectAttentionItem {
@@ -113,6 +123,7 @@ export interface DashboardData {
   hasActiveProjects: boolean;
   archiveRecords: DashboardArchiveRecord[];
   onboarding: OnboardingState;
+  journey: DashboardJourneyState;
   missingTables: string[];
   hasSavedIdeas: boolean;
 }

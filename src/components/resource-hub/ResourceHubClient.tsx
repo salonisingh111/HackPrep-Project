@@ -6,6 +6,7 @@ import { Bookmark, BookOpen, ExternalLink, Plus, Search, Trash2, Trophy } from "
 import type { HackathonWinnerItem, PublicResourceItem, ResourceBookmarkItem } from "@/lib/resources/server";
 import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -72,10 +73,15 @@ export function ResourceHubClient({ resources, winners, bookmarks }: ResourceHub
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
       <section className="hp-fade-up rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
-        <h1 className="text-2xl font-bold text-text-main">
-          Resource <span className="hp-gradient-text">Hub</span>
-        </h1>
-        <p className="mt-1 text-sm text-text-secondary">Browse helpful APIs, frameworks, datasets, past hackathon winners, and save your own links.</p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-text-main">
+              Resource <span className="hp-gradient-text">Hub</span>
+            </h1>
+            <p className="mt-1 text-sm text-text-secondary">Browse helpful APIs, frameworks, datasets, past hackathon winners, and save your own links.</p>
+          </div>
+          <ContextualHelpLink articleId="resource-developer" label="Guide" />
+        </div>
         <div className="relative mt-4 max-w-xl">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search resources" placeholder="Search APIs, SDKs, datasets, or winning projects..." className="pl-9" />

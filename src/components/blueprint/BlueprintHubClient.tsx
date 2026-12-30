@@ -7,6 +7,7 @@ import { BookmarkCheck, Download, Layers, Plus } from "lucide-react";
 import type { ImportableValidationSummary, SavedBlueprintRecord } from "@/lib/blueprint/types";
 import { emitNotificationsUpdated } from "@/lib/notifications/client";
 import { Button } from "@/components/ui/button";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { ValidatorToast } from "@/components/project-validator/ValidatorToast";
 import { cn } from "@/lib/utils";
 import { BlueprintDeleteModal } from "./BlueprintDeleteModal";
@@ -120,6 +121,7 @@ export function BlueprintHubClient({
             <Button asChild size="sm">
               <Link href="/project-builder/blueprint/new"><Plus className="h-4 w-4" aria-hidden="true" /> Create new blueprint</Link>
             </Button>
+            <ContextualHelpLink articleId="technical-blueprint" label="Guide" />
           </div>
         </header>
 

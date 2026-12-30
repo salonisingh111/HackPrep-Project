@@ -4,7 +4,7 @@
 -- 1. Per-project Member Availability (for Team capacity until deadline)
 create table if not exists public.workspace_member_availability (
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  user_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  user_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   hours_available numeric not null check (hours_available >= 0 and hours_available <= 500),
   updated_at timestamptz not null default now(),
   primary key (project_id, user_id)

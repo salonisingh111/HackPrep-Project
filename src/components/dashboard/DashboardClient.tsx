@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell/AppShell";
 import { DashboardPipelineCard } from "./DashboardPipelineCard";
 import { DashboardWelcome } from "./DashboardWelcome";
 import { HackathonArchivePreview } from "./HackathonArchivePreview";
+import { HackPrepJourney } from "./HackPrepJourney";
 import { MyTasks } from "./MyTasks";
 import { OnboardingEmptyState } from "./OnboardingEmptyState";
 import { OverviewStats } from "./OverviewStats";
@@ -84,6 +85,7 @@ export function DashboardClient({
       <div className="mx-auto max-w-[1320px] space-y-6">
         <DashboardWelcome userName={userName} formattedDate={formattedDate} />
         <OverviewStats summary={liveSummary} />
+        <HackPrepJourney journey={initialData.journey} />
         <DashboardPipelineCard
           projects={initialData.projects}
           activeProjectsCount={liveSummary.activeProjectsCount}

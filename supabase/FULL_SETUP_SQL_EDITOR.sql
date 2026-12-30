@@ -1662,7 +1662,7 @@ $$;
 create table if not exists public.workspace_projects (
   id uuid primary key default gen_random_uuid(),
   team_id uuid null references public.teams (id) on delete set null,
-  owner_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  owner_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   central_project_id uuid null references public.projects (id) on delete set null,
   blueprint_id uuid null references public.project_blueprints (id) on delete set null,
   blueprint_revision integer null,
@@ -1751,7 +1751,7 @@ create table if not exists public.workspace_tasks (
   source text not null default 'manual' check (source in ('blueprint', 'manual')),
   blueprint_ref text null,
   position numeric not null default 0,
-  created_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  created_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   completed_at timestamptz null
@@ -1782,7 +1782,7 @@ create table if not exists public.task_comments (
   id uuid primary key default gen_random_uuid(),
   task_id uuid not null references public.workspace_tasks (id) on delete cascade,
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  author_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  author_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   body text not null check (char_length(trim(body)) >= 1),
   created_at timestamptz not null default now()
 );
@@ -1813,7 +1813,7 @@ create table if not exists public.documents (
   title text not null check (char_length(trim(title)) >= 1),
   content text not null default '',
   source_blueprint_section text null,
-  updated_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  updated_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   updated_at timestamptz not null default now()
 );
 
@@ -1825,7 +1825,7 @@ create table if not exists public.document_versions (
   document_id uuid not null references public.documents (id) on delete cascade,
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
   content text not null default '',
-  saved_by text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  saved_by text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   saved_at timestamptz not null default now()
 );
 
@@ -1836,7 +1836,7 @@ create index if not exists document_versions_doc_saved_idx
 create table if not exists public.checkins (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  user_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  user_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   did text not null check (char_length(trim(did)) >= 1),
   next text not null check (char_length(trim(next)) >= 1),
   blockers text null,
@@ -1849,7 +1849,7 @@ create index if not exists checkins_project_created_idx
 create table if not exists public.activity_events (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  actor_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete set null,
+  actor_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete set null,
   type text not null,
   entity_type text not null,
   entity_id text null,
@@ -2540,33 +2540,41 @@ $$;
 
 -- Tighten write policies on workspace_tasks, task_subtasks, task_comments to exclude viewer-role accounts
 drop policy if exists "Project members manage workspace_tasks" on public.workspace_tasks;
+drop policy if exists "Project members read workspace_tasks" on public.workspace_tasks;
 create policy "Project members read workspace_tasks"
   on public.workspace_tasks for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write workspace_tasks" on public.workspace_tasks;
 create policy "Project editors write workspace_tasks"
   on public.workspace_tasks for insert to authenticated
   with check (public.is_project_editor(project_id));
+drop policy if exists "Project editors update workspace_tasks" on public.workspace_tasks;
 create policy "Project editors update workspace_tasks"
   on public.workspace_tasks for update to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
+drop policy if exists "Project editors delete workspace_tasks" on public.workspace_tasks;
 create policy "Project editors delete workspace_tasks"
   on public.workspace_tasks for delete to authenticated
   using (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage task_subtasks" on public.task_subtasks;
+drop policy if exists "Project members read task_subtasks" on public.task_subtasks;
 create policy "Project members read task_subtasks"
   on public.task_subtasks for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write task_subtasks" on public.task_subtasks;
 create policy "Project editors write task_subtasks"
   on public.task_subtasks for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage task_comments" on public.task_comments;
+drop policy if exists "Project members read task_comments" on public.task_comments;
 create policy "Project members read task_comments"
   on public.task_comments for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write task_comments" on public.task_comments;
 create policy "Project editors write task_comments"
   on public.task_comments for all to authenticated
   using (public.is_project_editor(project_id))
@@ -2596,7 +2604,7 @@ end $$;
 -- 1. Per-project Member Availability (for Team capacity until deadline)
 create table if not exists public.workspace_member_availability (
   project_id uuid not null references public.workspace_projects (id) on delete cascade,
-  user_id text not null default (select auth.uid()::text) references public.user_profiles (user_id) on delete cascade,
+  user_id text not null default auth.uid()::text references public.user_profiles (user_id) on delete cascade,
   hours_available numeric not null check (hours_available >= 0 and hours_available <= 500),
   updated_at timestamptz not null default now(),
   primary key (project_id, user_id)
@@ -2723,18 +2731,22 @@ alter table if exists public.documents
   add column if not exists linked_task_ids uuid[] not null default '{}';
 
 drop policy if exists "Project members manage documents" on public.documents;
+drop policy if exists "Project members read documents" on public.documents;
 create policy "Project members read documents"
   on public.documents for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write documents" on public.documents;
 create policy "Project editors write documents"
   on public.documents for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage document_versions" on public.document_versions;
+drop policy if exists "Project members read document_versions" on public.document_versions;
 create policy "Project members read document_versions"
   on public.document_versions for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write document_versions" on public.document_versions;
 create policy "Project editors write document_versions"
   on public.document_versions for all to authenticated
   using (public.is_project_editor(project_id))
@@ -2788,12 +2800,15 @@ create unique index if not exists checkins_project_user_date_uidx
   on public.checkins (project_id, user_id, checkin_date);
 
 drop policy if exists "Project members manage checkins" on public.checkins;
+drop policy if exists "Project members read checkins" on public.checkins;
 create policy "Project members read checkins"
   on public.checkins for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors insert own checkins" on public.checkins;
 create policy "Project editors insert own checkins"
   on public.checkins for insert to authenticated
   with check (public.is_project_editor(project_id) and user_id = (select auth.uid()::text));
+drop policy if exists "Project editors update own checkins" on public.checkins;
 create policy "Project editors update own checkins"
   on public.checkins for update to authenticated
   using (public.is_project_editor(project_id) and user_id = (select auth.uid()::text))
@@ -2839,18 +2854,22 @@ alter table if exists public.judging_criteria
   add column if not exists linked_doc_id uuid null references public.documents (id) on delete set null;
 
 drop policy if exists "Project members manage submission_items" on public.submission_items;
+drop policy if exists "Project members read submission_items" on public.submission_items;
 create policy "Project members read submission_items"
   on public.submission_items for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write submission_items" on public.submission_items;
 create policy "Project editors write submission_items"
   on public.submission_items for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage judging_criteria" on public.judging_criteria;
+drop policy if exists "Project members read judging_criteria" on public.judging_criteria;
 create policy "Project members read judging_criteria"
   on public.judging_criteria for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write judging_criteria" on public.judging_criteria;
 create policy "Project editors write judging_criteria"
   on public.judging_criteria for all to authenticated
   using (public.is_project_editor(project_id))

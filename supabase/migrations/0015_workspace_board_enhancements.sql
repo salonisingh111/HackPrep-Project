@@ -53,33 +53,41 @@ $$;
 
 -- Tighten write policies on workspace_tasks, task_subtasks, task_comments to exclude viewer-role accounts
 drop policy if exists "Project members manage workspace_tasks" on public.workspace_tasks;
+drop policy if exists "Project members read workspace_tasks" on public.workspace_tasks;
 create policy "Project members read workspace_tasks"
   on public.workspace_tasks for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write workspace_tasks" on public.workspace_tasks;
 create policy "Project editors write workspace_tasks"
   on public.workspace_tasks for insert to authenticated
   with check (public.is_project_editor(project_id));
+drop policy if exists "Project editors update workspace_tasks" on public.workspace_tasks;
 create policy "Project editors update workspace_tasks"
   on public.workspace_tasks for update to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
+drop policy if exists "Project editors delete workspace_tasks" on public.workspace_tasks;
 create policy "Project editors delete workspace_tasks"
   on public.workspace_tasks for delete to authenticated
   using (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage task_subtasks" on public.task_subtasks;
+drop policy if exists "Project members read task_subtasks" on public.task_subtasks;
 create policy "Project members read task_subtasks"
   on public.task_subtasks for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write task_subtasks" on public.task_subtasks;
 create policy "Project editors write task_subtasks"
   on public.task_subtasks for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage task_comments" on public.task_comments;
+drop policy if exists "Project members read task_comments" on public.task_comments;
 create policy "Project members read task_comments"
   on public.task_comments for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write task_comments" on public.task_comments;
 create policy "Project editors write task_comments"
   on public.task_comments for all to authenticated
   using (public.is_project_editor(project_id))

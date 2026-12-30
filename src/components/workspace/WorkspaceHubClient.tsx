@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AlertTriangle, Layers, Loader2, Plus, RefreshCw } from "lucide-react";
 import type { WorkspaceHubData } from "@/lib/workspace/types";
 import { Button } from "@/components/ui/button";
+import { ContextualHelpLink } from "@/components/ui/ContextualHelpLink";
 import { NavigationLoader } from "@/components/ui/NavigationLoader";
 import { ImportBlueprintModal } from "./ImportBlueprintModal";
 import { ManualProjectModal } from "./ManualProjectModal";
@@ -72,16 +73,19 @@ export function WorkspaceHubClient({ initialData }: { initialData: WorkspaceHubD
           </p>
         </div>
 
-        {hubData.projects.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button type="button" variant="secondary" size="sm" onClick={() => { setImportBlueprintId(undefined); setIsImportOpen(true); }} className="active:scale-[0.97]">
-              <Layers className="h-4 w-4" aria-hidden="true" /> Import a Blueprint
-            </Button>
-            <Button type="button" size="sm" onClick={() => setIsManualOpen(true)} className="active:scale-[0.97]">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Create project
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-2.5">
+          {hubData.projects.length > 0 && (
+            <>
+              <Button type="button" variant="secondary" size="sm" onClick={() => { setImportBlueprintId(undefined); setIsImportOpen(true); }} className="active:scale-[0.97]">
+                <Layers className="h-4 w-4" aria-hidden="true" /> Import a Blueprint
+              </Button>
+              <Button type="button" size="sm" onClick={() => setIsManualOpen(true)} className="active:scale-[0.97]">
+                <Plus className="h-4 w-4" aria-hidden="true" /> Create project
+              </Button>
+            </>
+          )}
+          <ContextualHelpLink articleId="workspace-creation" label="Guide" />
+        </div>
       </header>
 
       {showNetworkError && (

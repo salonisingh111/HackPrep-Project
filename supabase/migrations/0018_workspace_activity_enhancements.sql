@@ -31,12 +31,15 @@ create unique index if not exists checkins_project_user_date_uidx
   on public.checkins (project_id, user_id, checkin_date);
 
 drop policy if exists "Project members manage checkins" on public.checkins;
+drop policy if exists "Project members read checkins" on public.checkins;
 create policy "Project members read checkins"
   on public.checkins for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors insert own checkins" on public.checkins;
 create policy "Project editors insert own checkins"
   on public.checkins for insert to authenticated
   with check (public.is_project_editor(project_id) and user_id = (select auth.uid()::text));
+drop policy if exists "Project editors update own checkins" on public.checkins;
 create policy "Project editors update own checkins"
   on public.checkins for update to authenticated
   using (public.is_project_editor(project_id) and user_id = (select auth.uid()::text))

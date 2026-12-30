@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronDown, LogOut, Settings, User } from "lucide-react";
+import { ChevronDown, HelpCircle, LogOut, Settings, User } from "lucide-react";
 
 interface ProfileDropdownProps {
   userName: string;
@@ -67,6 +67,11 @@ export function ProfileDropdown({ userName, userEmail, isLoggingOut, onLogout }:
           <Link href="/settings" role="menuitem" onClick={() => setIsOpen(false)} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main">
             <Settings className="h-4 w-4" aria-hidden="true" />
             Settings
+          </Link>
+
+          <Link href="/help" role="menuitem" onClick={() => setIsOpen(false)} className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 text-sm text-text-secondary transition-colors duration-150 hover:bg-bg-elevated hover:text-text-main">
+            <HelpCircle className="h-4 w-4" aria-hidden="true" />
+            Help &amp; Support
           </Link>
 
           <button

@@ -5,18 +5,22 @@ alter table if exists public.documents
   add column if not exists linked_task_ids uuid[] not null default '{}';
 
 drop policy if exists "Project members manage documents" on public.documents;
+drop policy if exists "Project members read documents" on public.documents;
 create policy "Project members read documents"
   on public.documents for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write documents" on public.documents;
 create policy "Project editors write documents"
   on public.documents for all to authenticated
   using (public.is_project_editor(project_id))
   with check (public.is_project_editor(project_id));
 
 drop policy if exists "Project members manage document_versions" on public.document_versions;
+drop policy if exists "Project members read document_versions" on public.document_versions;
 create policy "Project members read document_versions"
   on public.document_versions for select to authenticated
   using (public.is_project_member(project_id));
+drop policy if exists "Project editors write document_versions" on public.document_versions;
 create policy "Project editors write document_versions"
   on public.document_versions for all to authenticated
   using (public.is_project_editor(project_id))
