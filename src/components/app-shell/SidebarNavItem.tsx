@@ -26,17 +26,17 @@ export function SidebarNavItem({
       title={isCollapsed ? item.label : undefined}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors duration-150",
+        "group relative flex min-h-[44px] items-center gap-3 rounded-lg px-3 text-sm font-medium transition-all duration-150 active:scale-[0.985]",
         isCollapsed && "justify-center px-0",
         isActive
-          ? "bg-nav-active text-text-main font-semibold"
-          : "text-text-secondary hover:bg-bg-elevated/70 hover:text-text-main"
+          ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-fg)] font-semibold shadow-xs"
+          : "text-text-main/85 hover:translate-x-0.5 hover:bg-[var(--nav-hover-bg)] hover:text-text-main"
       )}
     >
       <Icon
         className={cn(
-          "h-[18px] w-[18px] shrink-0 transition-colors duration-150",
-          isActive ? "text-text-main" : "text-text-secondary group-hover:text-text-main"
+          "h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-105",
+          isActive ? "text-[var(--nav-active-fg)]" : "text-text-main/75 group-hover:text-text-main"
         )}
         aria-hidden="true"
       />

@@ -22,7 +22,9 @@ export function ValidatorPageHeader({
   return (
     <header className="hp-report-enter flex flex-wrap items-end justify-between gap-4 border-b border-border-main pb-5">
       <div>
-        <h1 className="text-2xl font-bold text-text-main sm:text-3xl">Project Validator</h1>
+        <h1 className="text-2xl font-bold text-text-main sm:text-3xl">
+          Project <span className="hp-gradient-text">Validator</span>
+        </h1>
         <p className="mt-1 text-sm text-text-secondary">
           Test an idea against your real constraints before you build it.
         </p>

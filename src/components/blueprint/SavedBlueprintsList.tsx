@@ -89,11 +89,11 @@ export function SavedBlueprintsList({
         </div>
       ) : (
         <div className="grid gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((bp) => {
+          {visible.map((bp, idx) => {
             const isDraft = bp.status === "draft";
             const isBusy = savingId === bp.id;
             return (
-              <article key={bp.id} className="flex flex-col justify-between gap-3 rounded-2xl border border-border-main bg-bg-card p-5 shadow-[var(--shadow-card)]">
+              <article key={bp.id} style={{ animationDelay: `${Math.min(idx, 6) * 50}ms` }} className="hp-fade-up hp-card-interactive flex flex-col justify-between gap-3 rounded-2xl border border-border-main bg-bg-card p-5 shadow-[var(--shadow-card)]">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-text-main">{bp.projectContext.projectName}</h2>

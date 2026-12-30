@@ -21,7 +21,7 @@ export function LoginBrandingColumn() {
         <h1 className="text-4xl font-bold tracking-[-0.03em] text-text-main sm:text-5xl lg:text-[3.35rem] lg:leading-[1.08]">
           <span className="block">Build Ideas.</span>
           <span className="block">Create Projects.</span>
-          <span className="block bg-gradient-to-r from-accent-primary to-accent-secondary bg-clip-text text-transparent">
+          <span className="hp-gradient-text hp-login-gradient block">
             Make Things Happen.
           </span>
         </h1>

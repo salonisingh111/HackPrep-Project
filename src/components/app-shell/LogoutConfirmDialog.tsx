@@ -71,7 +71,7 @@ export function LogoutConfirmDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !isLoggingOut && onOpenChange(open)}>
-      <DialogContent className="max-w-[440px] p-6 sm:p-7">
+      <DialogContent className="hp-modal-pop max-w-[440px] p-6 sm:p-7">
         <div className="flex flex-col items-center text-center">
           <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-accent-primary/25 bg-accent-soft text-accent-primary">
             <LogOut className="h-5 w-5" aria-hidden="true" />

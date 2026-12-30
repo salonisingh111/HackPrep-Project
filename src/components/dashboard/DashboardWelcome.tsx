@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, Plus } from "lucide-react";
+import { FolderKanban, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface DashboardWelcomeProps {
@@ -18,7 +18,7 @@ export function DashboardWelcome({ userName, formattedDate }: DashboardWelcomePr
           id="dashboard-welcome-heading"
           className="text-2xl font-semibold tracking-[-0.025em] text-text-main sm:text-[26px]"
         >
-          Workspace Overview
+          Workspace <span className="hp-gradient-text">Overview</span>
         </h1>
         <p className="text-xs text-text-secondary sm:text-sm">
           {userName} · {formattedDate}
@@ -26,17 +26,17 @@ export function DashboardWelcome({ userName, formattedDate }: DashboardWelcomePr
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <Button asChild variant="secondary" size="sm">
-          <Link href="/project-builder/idea-generator">
-            <Compass className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />
-            Explore Builder
+        <Button asChild variant="secondary" size="sm" className="active:scale-[0.98]">
+          <Link href="/project-workspace">
+            <FolderKanban className="h-3.5 w-3.5 text-text-secondary" aria-hidden="true" />
+            Open Workspace
           </Link>
         </Button>
 
-        <Button asChild size="sm">
+        <Button asChild size="sm" className="active:scale-[0.98]">
           <Link href="/project-builder/idea-generator">
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Create New Project
+            Find New Idea
           </Link>
         </Button>
       </div>

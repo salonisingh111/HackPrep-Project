@@ -88,7 +88,9 @@ export function BlueprintHubClient({
       <div className="relative z-10 mx-auto max-w-[1160px] space-y-6">
         <header className="hp-report-enter flex flex-wrap items-end justify-between gap-4 border-b border-border-main pb-5">
           <div>
-            <h1 className="text-2xl font-bold text-text-main sm:text-3xl">Technical Blueprint</h1>
+            <h1 className="text-2xl font-bold text-text-main sm:text-3xl">
+              Technical <span className="hp-gradient-text">Blueprint</span>
+            </h1>
             <p className="mt-1 text-sm text-text-secondary">
               Turn a validated idea into an architecture, schema, and delivery plan ready for Workspace.
             </p>

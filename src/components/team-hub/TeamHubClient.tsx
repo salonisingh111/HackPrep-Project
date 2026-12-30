@@ -52,14 +52,16 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6">
-      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 sm:flex-row sm:items-center">
+      <header className="hp-fade-up flex flex-col justify-between gap-4 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold text-text-main">Team Hub</h1>
-          <p className="mt-1 text-sm text-text-secondary">Create teams, discover opted-in builders, and coordinate invitations.</p>
+          <h1 className="text-2xl font-bold text-text-main">
+            Team <span className="hp-gradient-text">Hub</span>
+          </h1>
+          <p className="mt-1 text-sm text-text-secondary">Create your team, find hackathon teammates by skills, and send invites.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild variant="secondary"><Link href="/settings">Privacy Settings</Link></Button>
-          <Button asChild variant="secondary"><Link href="/profile">Edit Collaboration</Link></Button>
+          <Button asChild variant="secondary" className="active:scale-[0.98]"><Link href="/settings">Visibility Settings</Link></Button>
+          <Button asChild variant="secondary" className="active:scale-[0.98]"><Link href="/profile">Your Skills &amp; Bio</Link></Button>
         </div>
       </header>
 
@@ -91,8 +93,8 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
           )}
 
           {initialData.discoverableBuilders.length > 0 ? (
-            initialData.discoverableBuilders.map((b) => (
-              <article key={b.userId} className="rounded-2xl border border-border-main bg-bg-card p-6">
+            initialData.discoverableBuilders.map((b, idx) => (
+              <article key={b.userId} style={{ animationDelay: `${Math.min(idx, 6) * 55}ms` }} className="hp-fade-up hp-card-interactive rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-text-main">{b.fullName || b.username || "HackPrep Builder"}</h2>
@@ -116,15 +118,15 @@ export function TeamHubClient({ initialData, initialQuery, initialRole }: TeamHu
               </article>
             ))
           ) : (
-            <div className="rounded-2xl border border-dashed border-border-main bg-bg-card p-8 text-center">
+            <div className="hp-fade-up rounded-2xl border border-dashed border-border-main bg-bg-card p-8 text-center">
               <Users className="mx-auto mb-3 h-8 w-8 text-accent-primary" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-text-main">No discoverable profiles matched</h2>
-              <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">Only builders with Public Profile &amp; Discovery enabled appear here.</p>
+              <h2 className="text-base font-semibold text-text-main">No teammates found yet</h2>
+              <p className="mx-auto mt-1 max-w-md text-xs text-text-secondary">Teammates appear here once they turn on Profile Visibility &amp; Discovery in Settings.</p>
             </div>
           )}
 
-          {initialData.browseTeams.filter((t) => !t.isMember).map((team) => (
-            <article key={team.id} className="flex items-center justify-between gap-4 rounded-2xl border border-border-main bg-bg-secondary p-5">
+          {initialData.browseTeams.filter((t) => !t.isMember).map((team, idx) => (
+            <article key={team.id} style={{ animationDelay: `${Math.min(idx, 6) * 55}ms` }} className="hp-fade-up hp-card-interactive flex items-center justify-between gap-4 rounded-2xl border border-border-main bg-bg-secondary p-5">
               <div>
                 <h3 className="text-sm font-semibold text-text-main">{team.name}</h3>
                 <p className="text-xs text-text-secondary">{team.description || "Open hackathon team"}</p>

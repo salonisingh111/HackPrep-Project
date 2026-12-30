@@ -7,7 +7,7 @@ interface StatCardProps {
 
 export function StatCard({ label, count, highlight, detail }: StatCardProps) {
   return (
-    <div className="px-5 py-4">
+    <div className="px-5 py-4 transition-colors duration-150 hover:bg-bg-secondary/50">
       <p className="text-xs font-medium text-text-secondary">{label}</p>
       <p className="mt-1.5 text-[28px] leading-tight font-semibold tracking-tight tabular-nums text-text-main">
         {count}

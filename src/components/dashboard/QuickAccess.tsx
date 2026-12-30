@@ -24,13 +24,14 @@ export function QuickAccess() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {ACTIONS.map((action) => {
+        {ACTIONS.map((action, idx) => {
           const Icon = action.icon;
           return (
             <Link
               key={action.href}
               href={action.href}
-              className="group flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] transition-all duration-150 hover:-translate-y-0.5 hover:border-accent-primary/45"
+              style={{ animationDelay: `${idx * 55}ms` }}
+              className="hp-fade-up hp-card-interactive group flex flex-col justify-between rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)]"
             >
               <div>
                 <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-accent-primary/25 bg-bg-secondary text-accent-primary transition-colors duration-150 group-hover:border-accent-primary/50 group-hover:bg-accent-soft">

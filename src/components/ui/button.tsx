@@ -11,7 +11,9 @@ const buttonVariants = cva(
         primary:
           "bg-accent-primary text-accent-primary-fg shadow-xs hover:bg-accent-hover active:scale-[0.98]",
         secondary:
-          "border border-border-main bg-bg-card text-text-main hover:border-accent-primary/45 hover:bg-bg-secondary active:scale-[0.98]",
+          "border border-[var(--secondary-btn-border)] bg-[var(--secondary-btn-bg)] text-[var(--secondary-btn-text)] hover:bg-[var(--secondary-btn-hover)] active:scale-[0.98]",
+        outline:
+          "border border-border-main bg-transparent text-text-main hover:border-accent-primary/45 hover:bg-bg-secondary active:scale-[0.98]",
         ghost:
           "text-text-secondary hover:bg-bg-elevated hover:text-text-main",
         link: "min-h-[44px] px-0 text-accent-primary hover:text-accent-hover underline-offset-4 hover:underline",

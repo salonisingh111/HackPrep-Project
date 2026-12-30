@@ -76,7 +76,7 @@ export function NavigationLoader({
         aria-modal="true"
         aria-label={errorMsg ? "Navigation failed" : title}
         tabIndex={-1}
-        className="w-full max-w-[min(90vw,420px)] space-y-4 rounded-2xl border border-border-main bg-bg-card p-6 text-center text-text-main shadow-xl outline-none"
+        className="hp-modal-pop w-full max-w-[min(90vw,420px)] space-y-4 rounded-2xl border border-border-main bg-bg-card p-6 text-center text-text-main shadow-xl outline-none"
       >
         {errorMsg ? (
           <>
@@ -101,7 +101,7 @@ export function NavigationLoader({
                   cx="28"
                   cy="28"
                   r="23"
-                  stroke="#F5820D"
+                  stroke="var(--primary)"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray="96 150"

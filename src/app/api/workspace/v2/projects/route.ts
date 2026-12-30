@@ -8,6 +8,7 @@ import { buildTeamFromPreset } from "@/lib/workspace/team-presets";
 
 const CreateManualSchema = z.object({
   name: z.string().trim().min(2, "Project name must be at least 2 characters.").max(120),
+  description: z.string().trim().min(10, "Project description must be at least 10 characters.").max(1000).optional(),
   teamId: z.string().uuid().nullable().optional(),
   teamPreset: z.enum(["duo", "small", "squad", "open", "custom"]).nullable().optional(),
   customTeamName: z.string().trim().max(80).nullable().optional(),
@@ -100,11 +101,20 @@ export async function POST(req: NextRequest) {
     const isMissingTable = rawMsg.toLowerCase().includes("could not find") || rawMsg.toLowerCase().includes("does not exist");
     const status = isMissingTable ? 503 : rawMsg.includes("not a member") ? 403 : 500;
     const safeMsg = isMissingTable
-      ? "Workspace database setup required: run supabase/PROJECT_WORKSPACE_COMBINED_SETUP.sql in Supabase SQL Editor and retry."
-      : rawMsg;
+      ? "Project Workspace is temporarily unavailable right now. Please try again later."
+      : "Unable to create workspace project.";
     return NextResponse.json({ data: null, error: safeMsg }, { status });
   }
 
   const result = data as { projectId?: string };
+  if (result.projectId && parsed.data.description) {
+    await ctx.client.from("documents").insert({
+      project_id: result.projectId,
+      kind: "problem",
+      title: "Project Overview",
+      content: parsed.data.description,
+      updated_by: user.id,
+    });
+  }
   return NextResponse.json({ data: { projectId: result.projectId }, error: null }, { status: 201 });
 }

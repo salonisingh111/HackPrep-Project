@@ -28,7 +28,7 @@ export function AppSidebar({
     <aside
       aria-label="Workspace Sidebar"
       className={cn(
-        "hidden flex-col border-r border-border-main bg-bg-secondary transition-[width] duration-300 ease-out lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:h-screen",
+        "hidden flex-col border-r border-border-main bg-sidebar-bg transition-[width] duration-300 ease-out lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:h-screen",
         isCollapsed ? "w-[76px]" : "w-64"
       )}
     >

@@ -88,8 +88,14 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    const status = msg.includes("unauthorized") || msg.includes("not a member") ? 403 : 500;
-    return NextResponse.json({ data: null, error: msg }, { status });
+    const isMissingSchema = msg.toLowerCase().includes("could not find") || msg.toLowerCase().includes("does not exist");
+    const status = isMissingSchema ? 503 : msg.includes("unauthorized") || msg.includes("not a member") ? 403 : 500;
+    const safeMsg = isMissingSchema
+      ? "Project Workspace is temporarily unavailable right now. Please try again later."
+      : status === 403
+        ? "You do not have permission to import into the selected team."
+        : "Unable to import blueprint right now. Please try again.";
+    return NextResponse.json({ data: null, error: safeMsg }, { status });
   }
 
   const resObj = data as { projectId: string; centralProjectId: string | null; taskCount: number };

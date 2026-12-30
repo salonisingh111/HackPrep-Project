@@ -78,7 +78,9 @@ export function BlueprintNewClient({
       <div className="hp-page-rise relative z-10 mx-auto max-w-[920px] space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border-main pb-4">
           <div>
-            <h1 className="text-2xl font-bold text-text-main">Create Technical Blueprint</h1>
+            <h1 className="text-2xl font-bold text-text-main">
+              Create <span className="hp-gradient-text">Technical Blueprint</span>
+            </h1>
             <p className="mt-1 text-xs text-text-secondary">
               {isImported ? "Pre-filled from your Project Validator report." : "Enter project constraints to generate a tailored blueprint."}
             </p>

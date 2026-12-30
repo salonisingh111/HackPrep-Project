@@ -31,7 +31,7 @@ export function TopHeader({
   onLogout,
 }: TopHeaderProps) {
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-divider bg-bg-main/95 px-4 backdrop-blur-md sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-divider bg-header-bg px-4 backdrop-blur-md sm:px-6">
       <div className="flex min-w-0 items-center gap-2.5">
         <button
           type="button"

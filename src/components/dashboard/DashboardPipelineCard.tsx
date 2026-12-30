@@ -93,11 +93,11 @@ export function DashboardPipelineCard({
                   )}
                 >
                   <span
-                    className="relative flex w-3 items-end overflow-hidden rounded-t-xs bg-[var(--chart-bar-secondary)]"
-                    style={{ height: `${totalHeight}%` }}
+                    className="hp-bar-rise relative flex w-3 items-end overflow-hidden rounded-t-xs bg-[var(--chart-bar-secondary)]"
+                    style={{ height: `${totalHeight}%`, animationDelay: `${idx * 45}ms` }}
                   >
                     <span
-                      className="w-full bg-[var(--chart-bar-primary)]"
+                      className="w-full bg-[var(--chart-bar-primary)] transition-[height] duration-300"
                       style={{ height: `${doneHeight}%` }}
                     />
                   </span>

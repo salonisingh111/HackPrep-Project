@@ -41,8 +41,8 @@ export function DiscoveryIdeaCard({
     <article
       style={{ animationDelay: `${Math.min(index * 60, 240)}ms` }}
       className={cn(
-        "hp-fade-up flex flex-col justify-between rounded-2xl border bg-bg-card p-6 shadow-[var(--shadow-card)] transition-colors duration-150",
-        isCompared ? "border-accent-primary" : "border-border-main hover:border-accent-primary/45"
+        "hp-fade-up hp-card-interactive flex flex-col justify-between rounded-2xl border bg-bg-card p-6 shadow-[var(--shadow-card)]",
+        isCompared ? "border-accent-primary" : "border-border-main"
       )}
     >
       <div className="space-y-3.5">

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Sparkles, X } from "lucide-react";
+import { Layers, LogOut, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_NAV_ITEMS, MAIN_NAV_ITEMS } from "./nav-config";
 import { SidebarNavGroup } from "./SidebarNavGroup";
@@ -37,7 +37,7 @@ export function MobileSidebarDrawer({
       <aside
         aria-label="Mobile Navigation"
         className={cn(
-          "relative z-10 flex h-full w-64 flex-col border-r border-border-main bg-bg-secondary transition-transform duration-200 ease-out",
+          "relative z-10 flex h-full w-64 flex-col border-r border-border-main bg-sidebar-bg transition-transform duration-200 ease-out",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -47,8 +47,8 @@ export function MobileSidebarDrawer({
             onClick={(e) => { onClose(); onNavigateModule?.("Dashboard", "/dashboard", e); }}
             className="inline-flex min-h-[44px] items-center gap-2.5 text-base font-bold text-text-main"
           >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent-primary/35 bg-bg-card text-accent-primary">
-              <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-text-main text-bg-card">
+              <Layers className="h-4 w-4" aria-hidden="true" />
             </span>
             <span>HackPrep</span>
           </Link>

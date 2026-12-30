@@ -29,7 +29,7 @@ export function DiscoveryWizardHeader({
       <div>
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-2xl font-bold text-text-main sm:text-3xl">
-            Discover Your Next Project
+            Discover Your <span className="hp-gradient-text">Next Project</span>
           </h1>
           {draftStatus === "saving" && (
             <span className="inline-flex items-center gap-1 rounded-full border border-border-main bg-bg-card px-2.5 py-0.5 text-[11px] font-medium text-text-secondary">

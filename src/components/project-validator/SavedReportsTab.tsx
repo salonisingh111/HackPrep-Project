@@ -78,8 +78,8 @@ export function SavedReportsTab({
         </div>
       ) : (
         <ul className="space-y-2.5">
-          {visible.map((rec) => (
-            <li key={rec.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-main bg-bg-card p-4 shadow-[var(--shadow-card)]">
+          {visible.map((rec, idx) => (
+            <li key={rec.id} style={{ animationDelay: `${Math.min(idx, 6) * 50}ms` }} className="hp-fade-up hp-card-interactive flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-main bg-bg-card p-4 shadow-[var(--shadow-card)]">
               <div className="min-w-[240px] flex-1 space-y-1">
                 {editingId === rec.id ? (
                   <div className="flex items-center gap-2">

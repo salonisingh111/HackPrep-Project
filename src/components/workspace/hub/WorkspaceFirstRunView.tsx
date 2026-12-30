@@ -1,92 +1,95 @@
 "use client";
 
-import * as React from "react";
-import type { WorkspaceHubData } from "@/lib/workspace/types";
-import { WorkspaceBeforeStartCard } from "./WorkspaceBeforeStartCard";
-import { WorkspaceBlueprintSelectCard } from "./WorkspaceBlueprintSelectCard";
-import { WorkspaceManualCreateCard } from "./WorkspaceManualCreateCard";
+import { ArrowRight, FolderPlus, Layers } from "lucide-react";
+import type { ImportableBlueprintSummary } from "@/lib/workspace/types";
+import { Button } from "@/components/ui/button";
 
 interface WorkspaceFirstRunViewProps {
-  data: WorkspaceHubData;
-  isPreparing: boolean;
-  isCheckingSetup: boolean;
-  manualNameRef: React.RefObject<HTMLInputElement | null>;
-  onCheckAgain: () => void;
-  onConfirmImport: (blueprintId: string) => void;
-  onCreateStart: (title: string) => void;
-  onCreateFail: (message: string) => void;
-  onCreated: (projectId: string) => void;
+  blueprints: ImportableBlueprintSummary[];
+  onOpenImport: () => void;
+  onOpenManual: () => void;
 }
 
-const STEPS = [
-  { num: 1, title: "Import your approved blueprint", desc: "Roadmap tasks, milestones and documents arrive ready to use." },
-  { num: 2, title: "Assign work to your team", desc: "Tasks go to real members from Team Hub." },
-  { num: 3, title: "Track progress and submit", desc: "Follow blockers, deadlines and a final checklist." },
-];
+const FEATURES = [
+  { title: "Board", desc: "Manage tasks and their status." },
+  { title: "Timeline", desc: "Track milestones and deadlines." },
+  { title: "Docs", desc: "Organize project documentation." },
+  { title: "Activity", desc: "Follow team progress." },
+  { title: "Submission", desc: "Prepare the final submission checklist." },
+] as const;
 
 export function WorkspaceFirstRunView({
-  data, isPreparing, isCheckingSetup, manualNameRef, onCheckAgain, onConfirmImport, onCreateStart, onCreateFail, onCreated,
+  blueprints,
+  onOpenImport,
+  onOpenManual,
 }: WorkspaceFirstRunViewProps) {
-  const deadlineInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [enteredDeadline, setEnteredDeadline] = React.useState("");
-
-  const hasApprovedBlueprint = data.blueprints.some((b) => b.status === "approved");
-  const hasKnownDeadline = Boolean(enteredDeadline.trim());
-
-  const focusDeadline = () => {
-    deadlineInputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-    deadlineInputRef.current?.focus();
-  };
+  const approvedCount = blueprints.filter((b) => b.status === "approved").length;
 
   return (
-    <div className="space-y-6">
-      <section style={{ animationDelay: "60ms" }} className="hp-hub-enter grid gap-6 rounded-2xl border border-accent-primary/45 bg-accent-soft/20 p-6 shadow-[var(--shadow-card)] lg:grid-cols-[1.1fr_1fr] lg:items-center">
-        <div className="space-y-2">
-          <p className="text-[11px] font-bold tracking-wider text-accent-primary uppercase">No workspace projects yet</p>
-          <h2 className="text-xl font-bold text-text-main sm:text-2xl">Start your first workspace</h2>
-          <p className="max-w-md text-xs leading-relaxed text-text-secondary sm:text-sm">
-            Planning is done in Project Builder. This is where your team builds, tracks and submits the project.
-          </p>
-        </div>
+    <div className="space-y-8">
+      <div className="grid gap-6 md:grid-cols-2">
+        <section className="hp-fade-up hp-card-interactive flex flex-col justify-between gap-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:p-7">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-accent-primary/25 bg-accent-soft text-accent-primary">
+                <Layers className="h-5 w-5" aria-hidden="true" />
+              </span>
+              {approvedCount > 0 && (
+                <span className="rounded-full border border-accent-primary/35 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent-primary">
+                  {approvedCount} approved
+                </span>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-bold text-text-main">Import a Blueprint</h2>
+              <p className="text-sm leading-relaxed text-text-secondary">
+                Start with your approved project plan, tasks and milestones.
+              </p>
+            </div>
+          </div>
 
-        <ol className="space-y-3">
-          {STEPS.map((st) => (
-            <li key={st.num} className="flex items-start gap-3">
-              <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-primary text-xs font-bold text-accent-primary-fg">{st.num}</span>
-              <div>
-                <p className="text-xs font-bold text-text-main">{st.title}</p>
-                <p className="text-[11px] text-text-secondary">{st.desc}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+          <Button type="button" onClick={onOpenImport} className="w-full justify-center active:scale-[0.98] sm:w-auto sm:self-start">
+            View available blueprints
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <WorkspaceBlueprintSelectCard blueprints={data.blueprints} isPreparing={isPreparing} onConfirmImport={onConfirmImport} />
-        <WorkspaceManualCreateCard
-          teams={data.teams}
-          isAdmin={data.isAdmin}
-          isPreparing={isPreparing}
-          nameInputRef={manualNameRef}
-          deadlineInputRef={deadlineInputRef}
-          onDeadlineChanged={setEnteredDeadline}
-          onCreateStart={onCreateStart}
-          onCreateFail={onCreateFail}
-          onCreated={onCreated}
-        />
+        <section
+          style={{ animationDelay: "60ms" }}
+          className="hp-fade-up hp-card-interactive flex flex-col justify-between gap-6 rounded-2xl border border-border-main bg-bg-card p-6 shadow-[var(--shadow-card)] sm:p-7"
+        >
+          <div className="space-y-4">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border-main bg-bg-secondary text-text-main">
+              <FolderPlus className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="space-y-1.5">
+              <h2 className="text-lg font-bold text-text-main">Start from Scratch</h2>
+              <p className="text-sm leading-relaxed text-text-secondary">
+                Create a workspace and organize your project yourself.
+              </p>
+            </div>
+          </div>
+
+          <Button type="button" variant="secondary" onClick={onOpenManual} className="w-full justify-center active:scale-[0.98] sm:w-auto sm:self-start">
+            Create project
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </section>
       </div>
 
-      <WorkspaceBeforeStartCard
-        hasTeam={data.teams.length > 0}
-        hasApprovedBlueprint={hasApprovedBlueprint}
-        hasKnownDeadline={hasKnownDeadline}
-        isAdmin={data.isAdmin}
-        setupHealth={data.setupHealth}
-        isCheckingSetup={isCheckingSetup}
-        onCheckAgain={onCheckAgain}
-        onFocusDeadline={focusDeadline}
-      />
+      <section style={{ animationDelay: "120ms" }} className="hp-fade-up space-y-3 pt-1">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">
+          What your workspace includes
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {FEATURES.map((item) => (
+            <div key={item.title} className="rounded-xl border border-border-main bg-bg-card p-4">
+              <h3 className="text-xs font-semibold text-text-main">{item.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-text-secondary">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
