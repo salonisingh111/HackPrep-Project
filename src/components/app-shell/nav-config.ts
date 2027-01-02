@@ -37,9 +37,9 @@ export const MAIN_NAV_ITEMS: readonly AppNavItem[] = [
       { label: "Technical Blueprint", href: "/project-builder/blueprint", icon: Layers },
     ],
   },
-  { label: "Project Workspace", href: "/project-workspace", icon: FolderKanban },
   { label: "Team Hub", href: "/team-hub", icon: Users },
   { label: "Resource Hub", href: "/resource-hub", icon: BookOpen },
+  { label: "Project Workspace", href: "/project-workspace", icon: FolderKanban },
 ];
 
 export const ACCOUNT_NAV_ITEMS: readonly AppNavItem[] = [
